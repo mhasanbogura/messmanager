@@ -201,10 +201,11 @@ const App = {
         prof_device_theme:'Device Theme',prof_device_theme_hint:'Automatically switch theme based on system',
         prof_oled_theme:'OLED Theme',prof_oled_theme_hint:'Use OLED black backdrop for eye comfort',
         prof_language:'Language',prof_lang_desc:'Choose your preferred language',
+        prof_auto_update:'Auto Update',
         prof_account:'ACCOUNT',prof_leave_mess:'Leave Mess',prof_logout:'Sign out',prof_reset_pwd:'Reset password',prof_delete:'Delete account',
         prof_more:'MORE',prof_share_app:'Share App',prof_get_app:'Get Android App',prof_about:'About App',prof_contact:'Contact Developer',
         prof_elec_card:'Electricity Card',prof_manage_elec:'Add DESCO/NESCO Account',
-        prof_version:'Version 1.6.57 (build 904)',
+        prof_version:'Version 1.6.58 (build 907)',
         prof_update:'Update App',prof_download:'Download App',
         // Duty editor
         de_assign_dates:'Assign dates',de_yours:'yours',de_taken:'taken (tap to take over)',de_done:'Done',
@@ -377,10 +378,11 @@ const App = {
             prof_device_theme:'ডিভাইস থিম',prof_device_theme_hint:'সিস্টেমের সাথে স্বয়ংক্রিয়ভাবে থিম পরিবর্তন করুন',
             prof_oled_theme:'OLED থিম',prof_oled_theme_hint:'চোখের সুবিধার জন্য OLED ব্ল্যাক ব্যাকড্রপ ব্যবহার করুন',
             prof_language:'ভাষা',prof_lang_desc:'আপনার পছন্দের ভাষা নির্বাচন করুন',
+            prof_auto_update:'স্বয়ংক্রিয় আপডেট',
             prof_account:'অ্যাকাউন্ট',prof_leave_mess:'মেস ছাড়ুন',prof_logout:'সাইন আউট',prof_reset_pwd:'পাসওয়ার্ড রিসেট',prof_delete:'অ্যাকাউন্ট মুছুন',
             prof_more:'আরও',prof_share_app:'অ্যাপ শেয়ার',prof_get_app:'অ্যান্ড্রয়েড অ্যাপ নিন',prof_about:'অ্যাপ সম্পর্কে',prof_contact:'ডেভেলপারের সাথে যোগাযোগ',
             prof_elec_card:'বিদ্যুৎ কার্ড',prof_manage_elec:'DESCO/NESCO অ্যাকাউন্ট যোগ করুন',
-            prof_version:'ভার্সন 1.6.57 (বিল্ড 904)',
+            prof_version:'ভার্সন 1.6.58 (বিল্ড 907)',
             prof_update:'অ্যাপ আপডেট',prof_download:'ডাউনলোড অ্যাপ',
             // Duty editor
             de_assign_dates:'তারিখ নির্ধারণ',de_yours:'আপনার',de_taken:'নেওয়া হয়েছে (ক্লিক করে নিন)',de_done:'সম্পন্ন',
@@ -5362,6 +5364,12 @@ https://u2l.ai/MessManager
         }
         
         setTimeout(() => this._applyPlatformRows(), 200); // Small delay to ensure DOM is ready
+        const autoUpd = document.getElementById('prof-auto-update');
+        // Auto Update is ON by default: a fresh install (no stored choice) gets
+        // the launch scan; only an explicit "off" ('0') disables it.
+        const autoUpdPref = localStorage.getItem('mess_auto_update');
+        if (autoUpdPref === null) { try { localStorage.setItem('mess_auto_update', '1'); } catch (e) {} }
+        if (autoUpd) autoUpd.checked = autoUpdPref !== '0';
         this.loadElectricity();
         if (!this.currentUser) return;
         const u = this.currentUser;
@@ -5675,6 +5683,16 @@ https://u2l.ai/MessManager
         this.applyLanguage();
         this.toast(lang === 'en' ? 'Language: English' : 'Language: বাংলা', 'info');
     },
+    // Auto Update: on → scan on launch and show the forced update popup;
+    // off → no background scan and no popup (Update App row still checks).
+    toggleAutoUpdate(checked) {
+        localStorage.setItem('mess_auto_update', checked ? '1' : '0');
+        if (checked) {
+            this.checkAppUpdate();
+        } else {
+            this.toast('Auto update off', 'info');
+        }
+    },
     shareApp() {
         const text = `Check out Mess Manager — A simple web-based mess management application designed to help users organize shared-mess information, manage members, track meals and expenses, and calculate rent, utility, cook, and other bills all in one place.\n\nDownload: https://u2l.ai/MessManager`;
         if (window.Capacitor?.Plugins?.Share) {
@@ -5690,6 +5708,7 @@ https://u2l.ai/MessManager
 
         const shareRow = document.getElementById('row-share-app');
         const updateRow = document.getElementById('row-update-app');
+        const autoRow = document.getElementById('row-auto-update');
 
         // Share App is available on both: native uses the Share plugin,
         // web falls back to navigator.share or clipboard copy.
@@ -5712,6 +5731,9 @@ https://u2l.ai/MessManager
             // its markup handler (App.checkUpdate) untouched.
             if (!native) updateRow.onclick = () => { window.location.href = 'https://u2l.ai/MessManager'; };
         }
+        // Auto Update is app-only: only the APK can install its own update, so
+        // the browser build hides the row entirely.
+        if (autoRow) autoRow.style.display = native ? 'flex' : 'none';
     },
     /* ---------- Electricity card · DESCO / NESCO ---------- */
     _elecCfg: null,
@@ -7829,6 +7851,7 @@ https://u2l.ai/MessManager
     async checkAppUpdate() {
         if (this._updatingForUpdate) return;
         if (!this._isNativeApp()) return;
+        if (localStorage.getItem('mess_auto_update') === '0') return;
         const info = await this._scanDriveForUpdate();
         if (info && info.ok && info.available) this.showForcedUpdatePopup(info);
     },

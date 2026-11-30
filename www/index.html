@@ -6,7 +6,7 @@
     <meta name="theme-color" content="#0a0a0a">
     <title>Mess Manager</title>
     <link rel="icon" type="image/png" href="app-icon.png?v=1.4.40">
-    <link rel="stylesheet" href="style.css?v=202611282019">
+    <link rel="stylesheet" href="style.css?v=202611282240">
     <link href="fonts/material-icons.css" rel="stylesheet">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -627,6 +627,13 @@
                                 <span class="lt-text">EN</span>
                             </div>
                         </div>
+                        <div class="aprof-row" id="row-auto-update">
+                            <svg class="aprof-ico" width="22" height="22" viewBox="0 0 24 24" fill="currentColor"><path d="M12 4V1L8 5l4 4V6c3.31 0 6 2.69 6 6 0 1.01-.25 1.97-.7 2.8l1.46 1.46A7.93 7.93 0 0 0 20 12c0-4.42-3.58-8-8-8zm0 14c-3.31 0-6-2.69-6-6 0-1.01.25-1.97.7-2.8L5.24 7.74A7.93 7.93 0 0 0 4 12c0 4.42 3.58 8 8 8v3l4-4-4-4v3z"/></svg>
+                            <div class="aprof-text">
+                                <span class="aprof-label" data-lang-key="prof_auto_update">Auto Update</span>
+                            </div>
+                            <label class="toggle"><input type="checkbox" id="prof-auto-update" checked onchange="App.toggleAutoUpdate(this.checked)"><span class="toggle-slider"></span></label>
+                        </div>
                         <div class="aprof-row">
                             <span class="material-icons-round">bolt</span>
                             <div class="aprof-text">
@@ -732,6 +739,6 @@
     <script src="firebase-auth-compat.js" defer></script>
     <script src="firebase-database-compat.js" defer></script>
     <script src="firebase-config.js" defer></script>
-    <script src="app.js?v=202611282019" defer></script>
+    <script src="app.js?v=202611282240" defer></script>
 </body>
 </html>

@@ -310,9 +310,16 @@ task release {
             runCmd([gh, 'release', 'delete', tagName, '--yes'], repoRoot, false)
         }
         runCmd(['git', 'push', '--delete', 'origin', tagName], repoRoot, true) // may not exist
+        // Full release notes: RELEASE_NOTES.md at the repo root is embedded
+        // verbatim (New / Changes / Fixes), so every release carries the
+        // complete list rather than a one-line version stamp.
+        def notesFile = new File(repoRoot, 'RELEASE_NOTES.md')
+        def notesBody = notesFile.exists() ? notesFile.getText('UTF-8').trim() : ''
+        def releaseNotes = "Mess Manager v${v} build ${b}\nPackage: com.mahmuduls.messmanager" +
+                (notesBody ? "\n\n" + notesBody : '')
         runCmd([gh, 'release', 'create', tagName, new File(repoRoot, apkName).absolutePath,
                 '--title', "Mess Manager v${v} (build ${b})",
-                '--notes', "Mess Manager v${v} build ${b}\nPackage: com.mahmuduls.messmanager",
+                '--notes', releaseNotes,
                 '--latest'], repoRoot, false)
 
         println "Released ${tagName} on GitHub with ${apkName}"
@@ -355,8 +362,8 @@ android {
         applicationId "com.mahmuduls.messmanager"
         minSdkVersion rootProject.ext.minSdkVersion
         targetSdkVersion rootProject.ext.targetSdkVersion
-        versionCode 904
-        versionName "1.6.57"
+        versionCode 907
+        versionName "1.6.58"
         testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
         aaptOptions {
              ignoreAssetsPattern '!.svn:!.git:!.ds_store:!*.scc:.*:!CVS:!thumbs.db:!picasa.ini:!*~'
