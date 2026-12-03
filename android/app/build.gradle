@@ -299,6 +299,17 @@ task release {
             println 'WARNING: Google Drive store folder not found - skipping Drive deploy'
         }
 
+        // 2b. Archive this release's notes and clear the draft BEFORE the
+        // commit, so the previous release page stays documented, the next
+        // release starts empty, and the same text can never be published twice.
+        def notesFile = new File(repoRoot, 'RELEASE_NOTES.md')
+        def notesBody = notesFile.exists() ? notesFile.getText('UTF-8').trim() : ''
+        def releaseNotes = notesBody ? notesBody : 'No release notes were written for this build.'
+        def notesDir = new File(repoRoot, 'release-notes')
+        notesDir.mkdirs()
+        new File(notesDir, "v${v}.md").setText(releaseNotes + "\n", 'UTF-8')
+        notesFile.setText(emptyReleaseNotes(), 'UTF-8')
+
         // 3. Commit and push the source tree
         runCmd(['git', 'add', '-A'], repoRoot, true)
         runCmd(['git', 'commit', '-m', "v${v} build ${b}"], repoRoot, true) // no-op if nothing changed
@@ -310,18 +321,9 @@ task release {
             runCmd([gh, 'release', 'delete', tagName, '--yes'], repoRoot, false)
         }
         runCmd(['git', 'push', '--delete', 'origin', tagName], repoRoot, true) // may not exist
-                // This release's notes: RELEASE_NOTES.md only holds the items added
-        // since the last publish. They are archived to release-notes/v<ver>.md
-        // and the draft is cleared BEFORE the git commit (step 3), so the next
-        // release can never ship the same text again (prepareReleaseNotes
-        // refuses to publish an empty or recycled draft).
-        def notesFile = new File(repoRoot, 'RELEASE_NOTES.md')
-        def notesBody = notesFile.exists() ? notesFile.getText('UTF-8').trim() : ''
-        def releaseNotes = notesBody ? notesBody : 'No release notes were written for this build.'
-        def notesDir = new File(repoRoot, 'release-notes')
-        notesDir.mkdirs()
-        new File(notesDir, "v${v}.md").setText(releaseNotes + "\n", 'UTF-8')
-        notesFile.setText(emptyReleaseNotes(), 'UTF-8')
+                // This release's notes were read, archived to release-notes/v<ver>.md
+        // and the draft was cleared above (step 2b), so this commit holds both
+        // the archived notes and the fresh four-section draft.
         runCmd([gh, 'release', 'create', tagName, new File(repoRoot, apkName).absolutePath,
                 '--title', "Mess Manager v${v} (build ${b})",
                 '--notes', releaseNotes,
@@ -412,8 +414,8 @@ android {
         applicationId "com.mahmuduls.messmanager"
         minSdkVersion rootProject.ext.minSdkVersion
         targetSdkVersion rootProject.ext.targetSdkVersion
-        versionCode 979
-        versionName "1.6.82"
+        versionCode 982
+        versionName "1.6.83"
         testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
         aaptOptions {
              ignoreAssetsPattern '!.svn:!.git:!.ds_store:!*.scc:.*:!CVS:!thumbs.db:!picasa.ini:!*~'
