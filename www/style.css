@@ -4480,8 +4480,11 @@ img, canvas { max-width: 100%; }
 
 /* The offline banner owns the bottom strip of the screen, so every floating
    Add button (money, expense, meal, notice, meal-modal footer) is lifted above
-   it while the warning is shown, instead of sitting underneath it. */
-.abazar-fab, .anotice-fab, .btn-fab, .aam-footer {
-    bottom: calc(var(--nav-top) + var(--g-btm) + var(--conn-banner-h, 0px));
+   it while the warning is shown, instead of sitting underneath it. The banner
+   is 40px tall today, so a 50px minimum keeps the button clear of it even
+   while the banner is still laying itself out. */
+body.conn-offline .abazar-fab, body.conn-offline .anotice-fab,
+body.conn-offline .btn-fab, body.conn-offline .aam-footer {
+    bottom: calc(var(--nav-top) + var(--g-btm) + max(var(--conn-banner-h, 0px), 50px));
     transition: bottom .3s ease;
 }
