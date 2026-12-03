@@ -266,7 +266,7 @@ const App = {
         prof_account:'ACCOUNT',prof_leave_mess:'Leave Mess',prof_logout:'Sign out',prof_reset_pwd:'Reset password',prof_delete:'Delete account',
         prof_more:'MORE',prof_share_app:'Share App',prof_get_app:'Get Android App',prof_about:'About App',prof_contact:'Contact Developer',
         prof_elec_card:'Electricity Card',prof_manage_elec:'Add DESCO/NESCO Account',
-        prof_version:'Version 1.6.75 (build 958)',
+        prof_version:'Version 1.6.76 (build 961)',
         prof_update:'Update App',prof_download:'Download App',
         // Duty editor
         de_assign_dates:'Assign dates',de_yours:'yours',de_taken:'taken (tap to take over)',de_done:'Done',
@@ -443,7 +443,7 @@ const App = {
             prof_account:'অ্যাকাউন্ট',prof_leave_mess:'মেস ছাড়ুন',prof_logout:'সাইন আউট',prof_reset_pwd:'পাসওয়ার্ড রিসেট',prof_delete:'অ্যাকাউন্ট মুছুন',
             prof_more:'আরও',prof_share_app:'অ্যাপ শেয়ার',prof_get_app:'অ্যান্ড্রয়েড অ্যাপ নিন',prof_about:'অ্যাপ সম্পর্কে',prof_contact:'ডেভেলপারের সাথে যোগাযোগ',
             prof_elec_card:'বিদ্যুৎ কার্ড',prof_manage_elec:'DESCO/NESCO অ্যাকাউন্ট যোগ করুন',
-            prof_version:'ভার্সন 1.6.75 (বিল্ড 958)',
+            prof_version:'ভার্সন 1.6.76 (বিল্ড 961)',
             prof_update:'অ্যাপ আপডেট',prof_download:'ডাউনলোড অ্যাপ',
             // Duty editor
             de_assign_dates:'তারিখ নির্ধারণ',de_yours:'আপনার',de_taken:'নেওয়া হয়েছে (ক্লিক করে নিন)',de_done:'সম্পন্ন',
@@ -540,7 +540,17 @@ const App = {
             return;
         }
         try { await auth.setPersistence(firebase.auth.Auth.Persistence.LOCAL); } catch (e) {}
-        try { await db.enablePersistence({ synchronizeTabs: true }); } catch (e) {}
+        this._bootMark('persist');
+        // The on-disk Firebase cache is a nice-to-have: the app keeps its own
+        // localStorage copy of every page, so the first screen must not wait on
+        // opening IndexedDB. Give it a short window, then carry on without it.
+        try {
+            await Promise.race([
+                db.enablePersistence({ synchronizeTabs: true }).catch(() => {}),
+                new Promise(r => setTimeout(r, 600))
+            ]);
+        } catch (e) {}
+        this._bootMark('persistDb');
         try { db.goOnline(); } catch (e) {}
         this._bootMark('db');
         try {
@@ -942,6 +952,10 @@ const App = {
         const uid = this.currentUser.uid;
         const key = this._keyFor(this.currentUser);
         if (!key || key === uid) return;
+        // Once this account's record lives under its e-mail key the check would
+        // only re-read two nodes and return, which cost the launch over a second.
+        const doneKey = 'mess_acct_email_done_' + key;
+        try { if (localStorage.getItem(doneKey) === '1') return; } catch (e) {}
         try {
             const [oldSnap, curSnap] = await Promise.all([
                 db.ref(`users/${uid}`).once('value'),
@@ -949,7 +963,7 @@ const App = {
             ]);
             const old = oldSnap.val() || null;
             const cur = curSnap.val() || null;
-            if (!old && cur) return;
+            if (!old && cur) { try { localStorage.setItem(doneKey, '1'); } catch (e) {} return; }
             const merged = Object.assign({}, old || {}, cur || {});
             merged.name = merged.name || this.currentUser.displayName || '';
             merged.email = this.currentUser.email || merged.email || '';
@@ -961,6 +975,7 @@ const App = {
             }
             if (!merged.currentMess && old && old.currentMess) merged.currentMess = old.currentMess;
             await db.ref(`users/${key}`).set(merged);
+            try { localStorage.setItem(doneKey, '1'); } catch (e) {}
             if (old) { try { await db.ref(`users/${uid}`).remove(); } catch (e) { /* keep legacy copy */ } }
         } catch (e) {
             // Only the old rules should switch us back: a network hiccup must not.
@@ -969,6 +984,34 @@ const App = {
                 this._keyMode = 'uid';
             }
         }
+    },
+
+    // Background half of the automatic mess restore (see enterMess): the app is
+    // already on screen, so this only has to notice a membership that is gone
+    // or a role that changed.
+    async _verifyRestoredMember(mid, check) {
+        try {
+            const self = await check;
+            if (this.messId !== mid) return;
+            if (!self) {
+                try { localStorage.removeItem('mess_last_' + this.myKey()); } catch (e3) {}
+                try { await db.ref(`users/${this.myKey()}/messes/${mid}`).remove(); } catch (e2) {}
+                try { await db.ref(`users/${this.myKey()}/currentMess`).remove(); } catch (e2) {}
+                this._userMessesCacheUpdate(mid, null);
+                this.toast('You are no longer a member of this mess', 'error');
+                this.messId = null;
+                this._stopMessLive();
+                return this.loadMyMesses();
+            }
+            const role = self.row.role || 'member';
+            if (role !== this.userRole) {
+                this.userRole = role;
+                try { localStorage.setItem(`mess_role_${mid}`, role); } catch (e2) {}
+            }
+            if (role === 'admin') {
+                try { await this._migrateMessToEmailKeys(mid); } catch (e2) {}
+            }
+        } catch (e) {}
     },
 
     // This account's member row for a mess. Rows written by older versions are
@@ -1442,6 +1485,15 @@ const App = {
         try {
             if (!offline) {
                 if (!opts || !opts.skipMemberCheck) {
+                    if (opts && opts.restored) {
+                        // Automatic restore of the last mess: open it at once from
+                        // the cached settings and check the membership behind the
+                        // scenes. The check still drops a stale hint back to the
+                        // mess list, but it no longer delays the first screen by a
+                        // network round trip.
+                        this._verifyRestoredMember(mid, this._selfMemberRow(mid));
+                        this._bootMark('member');
+                    } else {
                     const self = await this._selfMemberRow(mid);
                     if (!self) {
                         try { localStorage.removeItem('mess_last_' + this.myKey()); } catch (e3) {}
@@ -1457,6 +1509,7 @@ const App = {
                     roleFromRow = self.row.role || 'member';
                     if (roleFromRow === 'admin') {
                         try { await this._migrateMessToEmailKeys(mid); } catch (e2) {}
+                    }
                     }
                 }
                 // Remember the single active mess for this user.
