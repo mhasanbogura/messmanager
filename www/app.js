@@ -258,7 +258,7 @@ const App = {
         prof_account:'ACCOUNT',prof_leave_mess:'Leave Mess',prof_logout:'Sign out',prof_reset_pwd:'Reset password',prof_delete:'Delete account',
         prof_more:'MORE',prof_share_app:'Share App',prof_get_app:'Get Android App',prof_about:'About App',prof_contact:'Contact Developer',
         prof_elec_card:'Electricity Card',prof_manage_elec:'Add DESCO/NESCO Account',
-        prof_version:'Version 1.6.64 (build 925)',
+        prof_version:'Version 1.6.65 (build 928)',
         prof_update:'Update App',prof_download:'Download App',
         // Duty editor
         de_assign_dates:'Assign dates',de_yours:'yours',de_taken:'taken (tap to take over)',de_done:'Done',
@@ -435,7 +435,7 @@ const App = {
             prof_account:'অ্যাকাউন্ট',prof_leave_mess:'মেস ছাড়ুন',prof_logout:'সাইন আউট',prof_reset_pwd:'পাসওয়ার্ড রিসেট',prof_delete:'অ্যাকাউন্ট মুছুন',
             prof_more:'আরও',prof_share_app:'অ্যাপ শেয়ার',prof_get_app:'অ্যান্ড্রয়েড অ্যাপ নিন',prof_about:'অ্যাপ সম্পর্কে',prof_contact:'ডেভেলপারের সাথে যোগাযোগ',
             prof_elec_card:'বিদ্যুৎ কার্ড',prof_manage_elec:'DESCO/NESCO অ্যাকাউন্ট যোগ করুন',
-            prof_version:'ভার্সন 1.6.64 (বিল্ড 925)',
+            prof_version:'ভার্সন 1.6.65 (বিল্ড 928)',
             prof_update:'অ্যাপ আপডেট',prof_download:'ডাউনলোড অ্যাপ',
             // Duty editor
             de_assign_dates:'তারিখ নির্ধারণ',de_yours:'আপনার',de_taken:'নেওয়া হয়েছে (ক্লিক করে নিন)',de_done:'সম্পন্ন',
@@ -1792,8 +1792,10 @@ const App = {
         if (!this.messId) return;
         const div = document.getElementById('notices-list');
         try {
-            const snap = await db.ref(`messes/${this.messId}/notices`).orderByChild('createdAt').limitToLast(50).once('value');
-            if (!snap.exists()) {
+            const noticeData = this._applyPending(`messes/${this.messId}/notices`, await this._dbGet(`messes/${this.messId}/notices`, 'notices'));
+            const noticeArr = Object.entries(noticeData).map(([key, v]) => Object.assign({ key }, v || {}))
+                .sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0)).slice(0, 50);
+            if (!noticeArr.length) {
                 div.innerHTML = `<div class="anotice-empty">
                     <span class="material-icons-round">push_pin</span>
                     <h3>The board is empty</h3>
@@ -1801,9 +1803,7 @@ const App = {
                 </div>`;
                 return;
             }
-            const arr = [];
-            snap.forEach(s => { arr.unshift({ key: s.key, ...s.val() }); });
-            div.innerHTML = arr.map(n => {
+            div.innerHTML = noticeArr.map(n => {
                 const when = n.createdAt ? new Date(n.createdAt).toLocaleString('en-US', { day: 'numeric', month: 'short', year: 'numeric', hour: 'numeric', minute: '2-digit', hour12: true }) : '';
                 return `<div class="anotice-card">
                     <p>${this.esc(n.body || '')}</p>
@@ -1829,14 +1829,17 @@ const App = {
         this._hintOffline();
         const body = document.getElementById('notice-body').value.trim();
         if (!body) { this.toast('Write something first', 'error'); return; }
-        try {
-            await db.ref(`messes/${this.messId}/notices`).push({
-                body,
-                author: this.currentUser?.displayName || 'Manager',
-                createdAt: Date.now()
-            });
-            this.closeModal(); this._cacheClearAll(); this.loadNotices(); this.toast('Notice pinned!', 'success');
-        } catch (e) { this.toast(this.errText(e), 'error'); }
+        const offline = this._offline();
+        this._saveWrite(`messes/${this.messId}/notices`, {
+            body,
+            author: this.currentUser?.displayName || 'Manager',
+            createdAt: Date.now()
+        }, 'push');
+        this.closeModal();
+        this._cacheClearAll();
+        this.loadNotices();
+        if (offline) this.toast("You're offline. Syncs automatically.", 'info');
+        else this.toast('Notice pinned!', 'success');
     },
 
     async deleteNotice(key) {
@@ -3099,7 +3102,7 @@ https://u2l.ai/MessManager
         try {
             const members = await this._dbGet(`messes/${this.messId}/members`, 'members');
             const mids = Object.keys(members).filter(id => id.startsWith('member_')).sort((a, b) => (members[a]?.name || '').localeCompare((members[b]?.name || '')));
-            const allMeals = await this._dbGet(`messes/${this.messId}/meals`, 'meals_month');
+            const allMeals = this._applyPending(`messes/${this.messId}/meals`, await this._dbGet(`messes/${this.messId}/meals`, 'meals_month'));
             const memberData = {};
             const orphanData = {};
             const nameToMid = {};
@@ -3481,10 +3484,11 @@ https://u2l.ai/MessManager
     aamPickDate() { this._pickAppDate(this._aamDate, v => this.aamOnDateChange(v)); },
 
     async aamSave() {
-        this._hintOffline();
         if (!this.messId || !this._aamData) return;
         const dateKey = this._aamDate;
         let saved = 0;
+        const offline = this._offline();
+        const writes = [];
         const userName = this.currentUser?.displayName || 'Unknown';
         const specialAmount = parseFloat(this._aamSpecialAmount) || 0;
         const specialSelected = this._aamSpecialSelected || [];
@@ -3493,17 +3497,17 @@ https://u2l.ai/MessManager
             if (m.breakfast || m.lunch || m.dinner || m.special) {
                 const mealPayload = { lunch: m.lunch, dinner: m.dinner, breakfast: m.breakfast };
                 if (m.special !== undefined) mealPayload.special = m.special || 0;
-                await db.ref(`messes/${this.messId}/meals/${dateKey}/${name}`).update(mealPayload);
+                writes.push(this._saveWrite(`messes/${this.messId}/meals/${dateKey}/${name}`, mealPayload, 'update'));
                 const meals = [];
                 if (m.breakfast) meals.push('Breakfast');
                 if (m.lunch) meals.push('Lunch');
                 if (m.dinner) meals.push('Dinner');
                 if (m.special) meals.push('Special');
-                await db.ref(`messes/${this.messId}/mealHistory`).push({
+                writes.push(this._saveWrite(`messes/${this.messId}/mealHistory`, {
                     member: name, date: dateKey, type: meals.join(', '),
                     count: (m.breakfast || 0) + (m.lunch || 0) + (m.dinner || 0) + (m.special || 0),
                     action: 'added', user: userName, createdAt: Date.now()
-                });
+                }, 'push'));
                 saved++;
             }
         }
@@ -3514,22 +3518,28 @@ https://u2l.ai/MessManager
                 const share = Math.round((specialAmount / specialSelected.length) * 100) / 100;
                 /* Editing a saved cost for this date replaces its old shares. */
                 for (const k of (this._aamSpecialKeys || [])) {
-                    await db.ref(`messes/${this.messId}/bazarItems/${k}`).remove();
+                    writes.push(this._saveWrite(`messes/${this.messId}/bazarItems/${k}`, null, 'remove'));
                 }
                 this._aamSpecialKeys = [];
                 for (const name of specialSelected) {
-                    await db.ref(`messes/${this.messId}/bazarItems`).push({
+                    writes.push(this._saveWrite(`messes/${this.messId}/bazarItems`, {
                         name: 'Special Meal', cost: share,
                         memberId: this._aamSpecialMoneyBy || 'Manager', splitWith: name,
                         date: dateKey, category: 'bazar', addedBy: userName, createdAt: Date.now()
-                    });
+                    }, 'push'));
                 }
                 this._aamSpecialAmount = '';
                 saved += specialSelected.length;
             }
         }
-        if (saved) { try { this.closeModal(); } catch(e) {} this._skipCache.add('meals_month'); this._cacheClearAll(); this.toast(`${saved} member meal${saved>1?'s':''} saved!`, 'success'); this.navigate('meals'); }
-        else this.toast('Set at least one meal', 'error');
+        if (!saved) { this.toast('Set at least one meal', 'error'); return; }
+        // Close first and write afterwards: the form never waits on the network.
+        try { this.closeModal(); } catch (e) {}
+        this._skipCache.add('meals_month');
+        this._cacheClearAll();
+        if (offline) this.toast("You're offline. Syncs automatically.", 'info');
+        else Promise.allSettled(writes).then(() => this.toast(`${saved} member meal${saved > 1 ? 's' : ''} saved!`, 'success'));
+        this.navigate('meals');
         if (specialAmount > 0) { const el = document.getElementById('aam-special-amount'); if (el) el.value = ''; }
     },
 
@@ -4016,10 +4026,7 @@ https://u2l.ai/MessManager
             ]);
             // Expenses saved while offline are not on the server yet, so keep
             // showing them on top of the fetched list until the queue syncs.
-            this._pendingWrites(`messes/${this.messId}/bazarItems`).forEach((q, i) => {
-                if (q.method !== 'push' && q.method !== 'set') return;
-                bazarData['pending_' + (q.ts || 0) + '_' + i] = Object.assign({ pending: true }, q.data || {});
-            });
+            this._applyPending(`messes/${this.messId}/bazarItems`, bazarData);
             this._allBazar = Object.entries(bazarData)
                 .filter(([, v]) => v.date && v.date.startsWith(month))
                 .sort((a, b) => (b[1].date || '').localeCompare(a[1].date || '') || (b[1].createdAt || 0) - (a[1].createdAt || 0));
@@ -4569,6 +4576,7 @@ https://u2l.ai/MessManager
                 this._dbGet(`messes/${this.messId}/deposits`, 'deposits'),
                 this._dbGet(`messes/${this.messId}/members`, 'members')
             ]);
+            this._applyPending(`messes/${this.messId}/deposits`, depData);
             this._allDeps = Object.entries(depData)
                 .filter(([, v]) => v.date && v.date.startsWith(month))
                 .sort((a, b) => (b[1].date || '').localeCompare(a[1].date || '') || (b[1].createdAt || 0) - (a[1].createdAt || 0));
@@ -5275,7 +5283,7 @@ https://u2l.ai/MessManager
             if (!this._bzMoneyBy) { this.toast('Money from: pick a name', 'error'); return false; }
             if (!this._bzDoneBy) { this.toast('Pick who did the shopping', 'error'); return false; }
             for (const item of items) {
-                writes.push(this._bzQueueWrite(`messes/${this.messId}/bazarItems`, {
+                writes.push(this._saveWrite(`messes/${this.messId}/bazarItems`, {
                     name: (item.name || '').trim(), qty: (item.qty || '').toString().trim(), unit: (item.unit || '').toString().trim(),
                     cost: parseFloat(item.cost) || 0,
                     memberId: this._bzMoneyBy, doneBy: this._bzDoneBy || '', date: dateKey, category: 'bazar', addedBy: userName, createdAt: Date.now()
@@ -5287,7 +5295,7 @@ https://u2l.ai/MessManager
             if (!this._bzUtilType) { this.toast('Pick a type', 'error'); return false; }
             const share = this._bzUtilSelected.length ? amt / this._bzUtilSelected.length : 0;
             for (const name of this._bzUtilSelected) {
-                writes.push(this._bzQueueWrite(`messes/${this.messId}/bazarItems`, {
+                writes.push(this._saveWrite(`messes/${this.messId}/bazarItems`, {
                     name: this._bzUtilType, cost: Math.round(share * 100) / 100,
                     memberId: this._bzUtilMoneyBy || 'Manager', splitWith: name, date: dateKey, category: 'utility', addedBy: userName, createdAt: Date.now()
                 }));
@@ -5305,11 +5313,44 @@ https://u2l.ai/MessManager
         });
         return true;
     },
-    // Offline: keep the change in the queue right away so the list shows it and
-    // nothing waits on the network. Online: write to Firebase.
-    _bzQueueWrite(path, data) {
-        if (this._offline()) { this._queueOfflineWrite(path, data, 'push'); return Promise.resolve(true); }
-        return this._dbWrite(path, data, 'push');
+    // Add buttons save through here: offline the change goes straight into the
+    // queue (so every list shows it and nothing waits on the network); online
+    // it goes to Firebase.
+    _saveWrite(path, data, method) {
+        method = method || 'push';
+        if (this._offline()) { this._queueOfflineWrite(path, data, method); return Promise.resolve(true); }
+        return this._dbWrite(path, data, method);
+    },
+    // Overlays queued (not yet synced) changes on a fetched map so a page shows
+    // what was saved offline: pushes become pending rows, set/update merge into
+    // their child path, remove drops it.
+    _applyPending(path, map) {
+        const out = map || {};
+        const base = String(path || '').split('/').filter(Boolean);
+        this._pendingWrites(path).forEach((q, i) => {
+            const rel = String(q.path || '').split('/').filter(Boolean).slice(base.length);
+            if (q.method === 'remove') {
+                if (!rel.length) { Object.keys(out).forEach(k => { delete out[k]; }); return; }
+                let node = out;
+                for (let n = 0; n < rel.length - 1 && node; n++) node = node[rel[n]];
+                if (node) delete node[rel[rel.length - 1]];
+                return;
+            }
+            if (!rel.length) {
+                if (q.method === 'push' || !q.method) out['pending_' + (q.ts || 0) + '_' + i] = Object.assign({ pending: true }, q.data || {});
+                else Object.assign(out, q.data || {});
+                return;
+            }
+            let node = out;
+            for (let n = 0; n < rel.length - 1 && node; n++) {
+                node[rel[n]] = node[rel[n]] || {};
+                node = node[rel[n]];
+            }
+            if (!node) return;
+            const last = rel[rel.length - 1];
+            node[last] = Object.assign({}, node[last] || {}, q.data || {});
+        });
+        return out;
     },
 
     bzClose() { this.closeModal(); },
@@ -5360,10 +5401,11 @@ https://u2l.ai/MessManager
         if (!amount) { this.toast('Enter an amount', 'error'); return; }
         const category = this._depCategory || 'meal';
         const addedBy = this.currentUser?.displayName || 'Unknown';
-        db.ref(`messes/${this.messId}/deposits`).push({ memberId: memberName, amount, date: this._depDate, category, addedBy, createdAt: Date.now() });
+        const offline = this._offline();
+        this._saveWrite(`messes/${this.messId}/deposits`, { memberId: memberName, amount, date: this._depDate, category, addedBy, createdAt: Date.now() }, 'push');
         this._cacheClearAll();
-        this.loadManagerMoney();
-        this.toast('Deposit added!', 'success');
+        if (offline) this.toast("You're offline. Syncs automatically.", 'info');
+        else this.toast('Deposit added!', 'success');
         this.navigate('balance');
     },
 
