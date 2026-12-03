@@ -367,9 +367,13 @@ task generateReleaseNotes {
             }
             [res.exitValue, out.toString('UTF-8').trim()]
         }
-        // Previous release tag: this build's own tag does not exist yet.
-        def (tagCode, prevTag) = git(['git', 'describe', '--tags', '--abbrev=0', '--match', 'v[0-9]*'])
-        def range = (tagCode == 0 && prevTag) ? prevTag : 'HEAD'
+        // The last release commit is HEAD: its release task committed every
+        // change and reset the draft, so the working tree diff against HEAD is
+        // exactly what this build adds on top of the previous release. This
+        // does not depend on tags, which are recreated per release.
+        def range = 'HEAD'
+        def (headCode, headSubject) = git(['git', 'log', '-1', '--pretty=%s'])
+        def prevTag = (headCode == 0 && headSubject) ? headSubject : 'the previous release'
         // Real changed lines in a file: only the version stamp is not a change.
         def realLines = { String path ->
             def (code, diff) = git(['git', 'diff', range, '--', path])
@@ -386,6 +390,8 @@ task generateReleaseNotes {
         def skip = { String p ->
             def n = p.toLowerCase()
             n.endsWith('.apk') || n.endsWith('.log') || n.endsWith('.tmp') ||
+            n.endsWith('.png') || n.endsWith('.jpg') || n.endsWith('.jpeg') ||
+            n.endsWith('.webp') || n.endsWith('.gif') ||
             n.contains('keystore') || n == 'release_notes.md' ||
             n.startsWith('release-notes/') ||
             n.contains('/build/') || n.contains('build/generated')
@@ -433,7 +439,7 @@ task generateReleaseNotes {
         body << '---\n\n' << "v${v} \u00b7 build ${b} \u00b7 ${date}\n"
         new File(repoRoot, 'RELEASE_NOTES.md').setText(body.toString(), 'UTF-8')
         def count = buckets.values().sum { it.size() } as int
-        println "Release notes generated for v${v} build ${b}: ${count} item(s) since ${prevTag ?: 'the first release'}"
+        println "Release notes generated for v${v} build ${b}: ${count} item(s) since ${prevTag}"
     }
 }
 
@@ -513,8 +519,8 @@ android {
         applicationId "com.mahmuduls.messmanager"
         minSdkVersion rootProject.ext.minSdkVersion
         targetSdkVersion rootProject.ext.targetSdkVersion
-        versionCode 985
-        versionName "1.6.84"
+        versionCode 988
+        versionName "1.6.85"
         testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
         aaptOptions {
              ignoreAssetsPattern '!.svn:!.git:!.ds_store:!*.scc:.*:!CVS:!thumbs.db:!picasa.ini:!*~'
