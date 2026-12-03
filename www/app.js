@@ -266,7 +266,7 @@ const App = {
         prof_account:'ACCOUNT',prof_leave_mess:'Leave Mess',prof_logout:'Sign out',prof_reset_pwd:'Reset password',prof_delete:'Delete account',
         prof_more:'MORE',prof_share_app:'Share App',prof_get_app:'Get Android App',prof_about:'About App',prof_contact:'Contact Developer',
         prof_elec_card:'Electricity Card',prof_manage_elec:'Add DESCO/NESCO Account',
-        prof_version:'Version 1.6.79 (build 970)',
+        prof_version:'Version 1.6.80 (build 973)',
         prof_update:'Update App',prof_download:'Download App',
         // Duty editor
         de_assign_dates:'Assign dates',de_yours:'yours',de_taken:'taken (tap to take over)',de_done:'Done',
@@ -443,7 +443,7 @@ const App = {
             prof_account:'অ্যাকাউন্ট',prof_leave_mess:'মেস ছাড়ুন',prof_logout:'সাইন আউট',prof_reset_pwd:'পাসওয়ার্ড রিসেট',prof_delete:'অ্যাকাউন্ট মুছুন',
             prof_more:'আরও',prof_share_app:'অ্যাপ শেয়ার',prof_get_app:'অ্যান্ড্রয়েড অ্যাপ নিন',prof_about:'অ্যাপ সম্পর্কে',prof_contact:'ডেভেলপারের সাথে যোগাযোগ',
             prof_elec_card:'বিদ্যুৎ কার্ড',prof_manage_elec:'DESCO/NESCO অ্যাকাউন্ট যোগ করুন',
-            prof_version:'ভার্সন 1.6.79 (বিল্ড 970)',
+            prof_version:'ভার্সন 1.6.80 (বিল্ড 973)',
             prof_update:'অ্যাপ আপডেট',prof_download:'ডাউনলোড অ্যাপ',
             // Duty editor
             de_assign_dates:'তারিখ নির্ধারণ',de_yours:'আপনার',de_taken:'নেওয়া হয়েছে (ক্লিক করে নিন)',de_done:'সম্পন্ন',
@@ -483,6 +483,28 @@ const App = {
             gen_loading:'লোড হচ্ছে...',gen_cancel:'বাতিল',gen_save:'সংরক্ষণ',gen_delete:'মুছুন',
         };
         return map[key] || this._translations[key] || key;
+    },
+
+    // Show the last mess from disk before the saved session has been checked.
+    // Everything it needs is cached (settings, role, page data), so the first
+    // screen costs no network round trip.
+    _bootFromCache() {
+        try {
+            if (this.messId) return false;
+            const mid = localStorage.getItem('mess_boot_mess');
+            if (!this._validMid(mid)) return false;
+            let settings = null;
+            try { settings = JSON.parse(localStorage.getItem('mess_settings_' + mid) || 'null'); } catch (e) {}
+            if (!settings || !settings.messCode) return false;
+            this.messId = mid;
+            this.messCode = settings.messCode || null;
+            this.messName = settings.messName || 'My Mess';
+            this.userRole = localStorage.getItem('mess_role_' + mid) || 'member';
+            this._bootedFromCache = true;
+            this._bootMark('cache-app');
+            this.showApp();
+            return true;
+        } catch (e) { return false; }
     },
 
     // Startup timing: each phase records how long after init() it finished, so
@@ -577,6 +599,11 @@ const App = {
             firebase.database.Reference.prototype.remove = _writeTimeout(_origRemove);
             firebase.database.Reference.prototype.update = _writeTimeout(_origUpdate);
         } catch (e) {}
+        // Open the last mess from the local copy while Firebase checks the saved
+        // session: the splash no longer waits on the network. The auth answer
+        // still decides — signed in verifies the membership in the background,
+        // signed out lands on the sign-in screen exactly as before.
+        this._bootFromCache();
         this._setupConnectivity();
         this._setupAppPullRefresh();
         window.addEventListener('resize', () => {
@@ -590,6 +617,15 @@ const App = {
             if (user) {
                 this.currentUser = user;
                 this._bootMark('auth');
+                if (this._bootedFromCache) {
+                    // The mess is already on screen: only verify it now, plus the
+                    // account's own record, both without holding up the UI.
+                    this._bootedFromCache = false;
+                    try { this._migrateAccountToEmail(); } catch (e) {}
+                    const mid = this.messId;
+                    if (mid) { try { this.enterMess(mid, { restored: true }); } catch (e) {} }
+                    return;
+                }
                 if (this.messId && document.getElementById('app-screen')?.classList.contains('active')) { this._hideSplash(); return; }
                 try { await this._migrateAccountToEmail(); } catch (e) {}
                 this._bootMark('migrate');
@@ -606,6 +642,8 @@ const App = {
             } else {
                 this.currentUser = null;
                 this.messId = null;
+                this._bootedFromCache = false;
+                try { localStorage.removeItem('mess_boot_mess'); } catch (e) {}
                 this._stopMessLive();
                 this.showScreen('auth-screen');
                 this._hideSplash();
@@ -997,6 +1035,7 @@ const App = {
             if (this.messId !== mid) return;
             if (!self) {
                 try { localStorage.removeItem('mess_last_' + this.myKey()); } catch (e3) {}
+                try { localStorage.removeItem('mess_boot_mess'); } catch (e3) {}
                 try { await db.ref(`users/${this.myKey()}/messes/${mid}`).remove(); } catch (e2) {}
                 try { await db.ref(`users/${this.myKey()}/currentMess`).remove(); } catch (e2) {}
                 this._userMessesCacheUpdate(mid, null);
@@ -1480,6 +1519,7 @@ const App = {
         // Remember where this account was in, so the next sign-in goes straight
         // back into the mess rather than the create/join page.
         try { localStorage.setItem('mess_last_' + this.myKey(), mid); } catch (e) {}
+        try { localStorage.setItem('mess_boot_mess', mid); } catch (e) {}
         const settingsCacheKey = `mess_settings_${mid}`;
         const roleCacheKey = `mess_role_${mid}`;
         const offline = this._offline();
@@ -1499,6 +1539,7 @@ const App = {
                     const self = await this._selfMemberRow(mid);
                     if (!self) {
                         try { localStorage.removeItem('mess_last_' + this.myKey()); } catch (e3) {}
+                        try { localStorage.removeItem('mess_boot_mess'); } catch (e3) {}
                         try { await db.ref(`users/${this.myKey()}/messes/${mid}`).remove(); } catch (e2) {}
                         try { await db.ref(`users/${this.myKey()}/currentMess`).remove(); } catch (e2) {}
                         this._userMessesCacheUpdate(mid, null);
