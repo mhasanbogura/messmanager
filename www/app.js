@@ -266,7 +266,7 @@ const App = {
         prof_account:'ACCOUNT',prof_leave_mess:'Leave Mess',prof_logout:'Sign out',prof_reset_pwd:'Reset password',prof_delete:'Delete account',
         prof_more:'MORE',prof_share_app:'Share App',prof_get_app:'Get Android App',prof_about:'About App',prof_contact:'Contact Developer',
         prof_elec_card:'Electricity Card',prof_manage_elec:'Add DESCO/NESCO Account',
-        prof_version:'Version 1.6.74 (build 955)',
+        prof_version:'Version 1.6.75 (build 958)',
         prof_update:'Update App',prof_download:'Download App',
         // Duty editor
         de_assign_dates:'Assign dates',de_yours:'yours',de_taken:'taken (tap to take over)',de_done:'Done',
@@ -443,7 +443,7 @@ const App = {
             prof_account:'অ্যাকাউন্ট',prof_leave_mess:'মেস ছাড়ুন',prof_logout:'সাইন আউট',prof_reset_pwd:'পাসওয়ার্ড রিসেট',prof_delete:'অ্যাকাউন্ট মুছুন',
             prof_more:'আরও',prof_share_app:'অ্যাপ শেয়ার',prof_get_app:'অ্যান্ড্রয়েড অ্যাপ নিন',prof_about:'অ্যাপ সম্পর্কে',prof_contact:'ডেভেলপারের সাথে যোগাযোগ',
             prof_elec_card:'বিদ্যুৎ কার্ড',prof_manage_elec:'DESCO/NESCO অ্যাকাউন্ট যোগ করুন',
-            prof_version:'ভার্সন 1.6.74 (বিল্ড 955)',
+            prof_version:'ভার্সন 1.6.75 (বিল্ড 958)',
             prof_update:'অ্যাপ আপডেট',prof_download:'ডাউনলোড অ্যাপ',
             // Duty editor
             de_assign_dates:'তারিখ নির্ধারণ',de_yours:'আপনার',de_taken:'নেওয়া হয়েছে (ক্লিক করে নিন)',de_done:'সম্পন্ন',
@@ -485,7 +485,20 @@ const App = {
         return map[key] || this._translations[key] || key;
     },
 
+    // Startup timing: each phase records how long after init() it finished, so
+    // a slow step can be found without guessing (App._bootTimes).
+    _bootMark(name) {
+        try {
+            if (!this._bootT0) return;
+            const now = (window.performance && performance.now()) || Date.now();
+            this._bootTimes = this._bootTimes || [];
+            this._bootTimes.push([name, Math.round(now - this._bootT0)]);
+        } catch (e) {}
+    },
     async init() {
+        this._bootT0 = (window.performance && performance.now()) || Date.now();
+        this._bootTimes = [];
+        this._bootMark('init');
         const splash = document.getElementById('splash-screen');
         const offlineWarn = document.getElementById('offline-warning');
         this._hideSplash = () => {
@@ -500,6 +513,7 @@ const App = {
         this._measureBottomBar();
         if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => this._measureBottomBar()).catch(() => {});
         this._fixWebViewOnlineFlag();
+        this._bootMark('ui');
         if (!navigator.onLine) {
             // Never stop booting on a false "offline": Firebase keeps its own
             // cache on disk, so the session and the last known data can still be
@@ -528,6 +542,7 @@ const App = {
         try { await auth.setPersistence(firebase.auth.Auth.Persistence.LOCAL); } catch (e) {}
         try { await db.enablePersistence({ synchronizeTabs: true }); } catch (e) {}
         try { db.goOnline(); } catch (e) {}
+        this._bootMark('db');
         try {
             const _origOnce = firebase.database.Reference.prototype.once;
             firebase.database.Reference.prototype.once = function(...args) {
@@ -562,8 +577,11 @@ const App = {
         auth.onAuthStateChanged(async user => {
             if (user) {
                 this.currentUser = user;
+                this._bootMark('auth');
                 if (this.messId && document.getElementById('app-screen')?.classList.contains('active')) { this._hideSplash(); return; }
                 try { await this._migrateAccountToEmail(); } catch (e) {}
+                this._bootMark('migrate');
+                this._bootMark('messes');
                 this.loadMyMesses();
                 const params = new URLSearchParams(window.location.search);
                 const joinCode = params.get('join');
@@ -1435,6 +1453,7 @@ const App = {
                         this._stopMessLive();
                         return this.loadMyMesses();
                     }
+                    this._bootMark('member');
                     roleFromRow = self.row.role || 'member';
                     if (roleFromRow === 'admin') {
                         try { await this._migrateMessToEmailKeys(mid); } catch (e2) {}
@@ -1731,6 +1750,7 @@ const App = {
     genCode(n) { const c = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'; let r = ''; for (let i = 0; i < n; i++) r += c[Math.floor(Math.random() * c.length)]; return r; },
 
     showApp() {
+        this._bootMark('showApp');
         this.showScreen('app-screen');
         this._hideSplash();
         try { history.pushState({ page: 'dashboard' }, ''); } catch (e) { /* ignore */ }
