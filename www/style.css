@@ -84,7 +84,7 @@ html { -webkit-text-size-adjust: 100%; }
 @keyframes splashPulse { 0%,100% { transform: scale(1); opacity: 1; } 50% { transform: scale(1.05); opacity: .8; } }
 .spinner { width: 26px; height: 26px; border: 3px solid var(--border); border-top-color: var(--primary); border-radius: 50%; animation: spin .8s linear infinite; margin: 18px auto; }
 @keyframes spin { to { transform: rotate(360deg); } }
-.offline-card { display: flex; align-items: center; gap: 10px; background: rgba(11,61,145,.12); border: 1px solid rgba(11,61,145,.2); border-radius: 12px; padding: 14px 20px; margin-top: 12px; max-width: 300px; }
+.offline-card { display: flex; align-items: center; gap: 10px; background: #333; border: 1px solid rgba(255,255,255,.14); border-radius: 12px; padding: 14px 20px; margin-top: 12px; max-width: 300px; }
 
 body {
     font-family: 'Inter', 'Kalpurush', 'Noto Sans Bengali', sans-serif;
