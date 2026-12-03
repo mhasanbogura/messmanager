@@ -258,7 +258,7 @@ const App = {
         prof_account:'ACCOUNT',prof_leave_mess:'Leave Mess',prof_logout:'Sign out',prof_reset_pwd:'Reset password',prof_delete:'Delete account',
         prof_more:'MORE',prof_share_app:'Share App',prof_get_app:'Get Android App',prof_about:'About App',prof_contact:'Contact Developer',
         prof_elec_card:'Electricity Card',prof_manage_elec:'Add DESCO/NESCO Account',
-        prof_version:'Version 1.6.63 (build 922)',
+        prof_version:'Version 1.6.64 (build 925)',
         prof_update:'Update App',prof_download:'Download App',
         // Duty editor
         de_assign_dates:'Assign dates',de_yours:'yours',de_taken:'taken (tap to take over)',de_done:'Done',
@@ -435,7 +435,7 @@ const App = {
             prof_account:'অ্যাকাউন্ট',prof_leave_mess:'মেস ছাড়ুন',prof_logout:'সাইন আউট',prof_reset_pwd:'পাসওয়ার্ড রিসেট',prof_delete:'অ্যাকাউন্ট মুছুন',
             prof_more:'আরও',prof_share_app:'অ্যাপ শেয়ার',prof_get_app:'অ্যান্ড্রয়েড অ্যাপ নিন',prof_about:'অ্যাপ সম্পর্কে',prof_contact:'ডেভেলপারের সাথে যোগাযোগ',
             prof_elec_card:'বিদ্যুৎ কার্ড',prof_manage_elec:'DESCO/NESCO অ্যাকাউন্ট যোগ করুন',
-            prof_version:'ভার্সন 1.6.63 (বিল্ড 922)',
+            prof_version:'ভার্সন 1.6.64 (বিল্ড 925)',
             prof_update:'অ্যাপ আপডেট',prof_download:'ডাউনলোড অ্যাপ',
             // Duty editor
             de_assign_dates:'তারিখ নির্ধারণ',de_yours:'আপনার',de_taken:'নেওয়া হয়েছে (ক্লিক করে নিন)',de_done:'সম্পন্ন',
@@ -4871,7 +4871,7 @@ https://u2l.ai/MessManager
             console.error('bzSavePage error:', e);
             this.closeModal();
             this._cacheClearAll();
-            this.toast('Saved offline — will sync when connected', 'info');
+            this.toast("You're offline. Syncs automatically.", 'info');
             result = true;
         }
         if (result === false) return;
@@ -5297,7 +5297,7 @@ https://u2l.ai/MessManager
         this.closeModal();
         this._cacheClearAll();
         this.loadBazarList();
-        if (offline) { this.toast('Saved offline — will sync when connected', 'info'); return true; }
+        if (offline) { this.toast("You're offline. Syncs automatically.", 'info'); return true; }
         Promise.allSettled(writes).then(results => {
             const failed = results.filter(r => r.status !== 'fulfilled' || r.value === false).length;
             if (!failed) this.toast('Added!', 'success');
@@ -5691,7 +5691,7 @@ https://u2l.ai/MessManager
             this._queueOfflineWrite(path, data, method);
             // A write can also time out while the app still thinks it is
             // online, so tell the member either way that it was kept.
-            this.toast('Saved offline — will sync when connected', 'info');
+            this.toast("You're offline. Syncs automatically.", 'info');
             return false;
         }
     },
@@ -5727,7 +5727,7 @@ https://u2l.ai/MessManager
             banner.classList.remove('hidden');
             banner.classList.add('offline');
             banner.querySelector('.material-icons-round').textContent = 'wifi_off';
-            banner.querySelector('.conn-text').textContent = 'Offline — changes will sync when connected';
+            banner.querySelector('.conn-text').textContent = 'Saved offline. Syncing later.';
         }
     },
     // ── live sync ───────────────────────────────────────────────
@@ -5808,7 +5808,7 @@ https://u2l.ai/MessManager
     },
     _hintOffline() {
         if (this._offline()) {
-            this.toast('Saved offline — will sync when connected', 'info');
+            this.toast("You're offline. Syncs automatically.", 'info');
         }
     },
     setLanguage(lang) {
