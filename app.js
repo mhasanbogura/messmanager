@@ -266,7 +266,7 @@ const App = {
         prof_account:'ACCOUNT',prof_leave_mess:'Leave Mess',prof_logout:'Sign out',prof_reset_pwd:'Reset password',prof_delete:'Delete account',
         prof_more:'MORE',prof_share_app:'Share App',prof_get_app:'Get Android App',prof_about:'About App',prof_contact:'Contact Developer',
         prof_elec_card:'Electricity Card',prof_manage_elec:'Add DESCO/NESCO Account',
-        prof_version:'Version 1.6.68 (build 937)',
+        prof_version:'Version 1.6.69 (build 940)',
         prof_update:'Update App',prof_download:'Download App',
         // Duty editor
         de_assign_dates:'Assign dates',de_yours:'yours',de_taken:'taken (tap to take over)',de_done:'Done',
@@ -443,7 +443,7 @@ const App = {
             prof_account:'অ্যাকাউন্ট',prof_leave_mess:'মেস ছাড়ুন',prof_logout:'সাইন আউট',prof_reset_pwd:'পাসওয়ার্ড রিসেট',prof_delete:'অ্যাকাউন্ট মুছুন',
             prof_more:'আরও',prof_share_app:'অ্যাপ শেয়ার',prof_get_app:'অ্যান্ড্রয়েড অ্যাপ নিন',prof_about:'অ্যাপ সম্পর্কে',prof_contact:'ডেভেলপারের সাথে যোগাযোগ',
             prof_elec_card:'বিদ্যুৎ কার্ড',prof_manage_elec:'DESCO/NESCO অ্যাকাউন্ট যোগ করুন',
-            prof_version:'ভার্সন 1.6.68 (বিল্ড 937)',
+            prof_version:'ভার্সন 1.6.69 (বিল্ড 940)',
             prof_update:'অ্যাপ আপডেট',prof_download:'ডাউনলোড অ্যাপ',
             // Duty editor
             de_assign_dates:'তারিখ নির্ধারণ',de_yours:'আপনার',de_taken:'নেওয়া হয়েছে (ক্লিক করে নিন)',de_done:'সম্পন্ন',
@@ -1506,13 +1506,15 @@ const App = {
     async _proactiveCache(mid) {
         if (this._offline()) return;
         try {
-            const [members, bazarItems, deposits, meals, perms, notices] = await Promise.all([
+            const [members, bazarItems, deposits, meals, perms, notices, mealHistory, bazarDuty] = await Promise.all([
                 db.ref(`messes/${mid}/members`).once('value'),
                 db.ref(`messes/${mid}/bazarItems`).once('value'),
                 db.ref(`messes/${mid}/deposits`).once('value'),
                 db.ref(`messes/${mid}/meals`).once('value'),
                 db.ref(`messes/${mid}/permissions`).once('value'),
-                db.ref(`messes/${mid}/notices`).once('value')
+                db.ref(`messes/${mid}/notices`).once('value'),
+                db.ref(`messes/${mid}/mealHistory`).once('value'),
+                db.ref(`messes/${mid}/bazarDuty`).once('value')
             ]);
             this._cacheSet('members', members.val() || {});
             this._cacheSet('bazarItems', bazarItems.val() || {});
@@ -1520,6 +1522,8 @@ const App = {
             this._cacheSet('meals_month', meals.val() || {});
             this._cacheSet('permissions', perms.val() || {});
             this._cacheSet('notices', notices.val() || {});
+            this._cacheSet('mealHistory', mealHistory.val() || {});
+            this._cacheSet('bazarDuty', bazarDuty.val() || {});
             try {
                 const settingsSnap = await db.ref(`messes/${mid}/settings`).once('value');
                 this._cacheSet('settings', settingsSnap.val() || {});
@@ -5734,7 +5738,12 @@ https://u2l.ai/MessManager
         if (!wasOnline) {
             try { db.goOnline(); } catch (e) {}
             this._watchMessLive();
-            this._flushOfflineQueue();
+            // Warm every page's cache again once the link is back (after the
+            // queued changes sync), so the next offline launch still has meals,
+            // money, expenses and notices instead of empty pages.
+            Promise.resolve(this._flushOfflineQueue()).then(() => {
+                try { this._proactiveCache(this.messId); } catch (e) {}
+            });
             this._refreshCurrentPage();
         }
     },
