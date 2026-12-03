@@ -26,17 +26,63 @@ const App = {
         const prefix = 'mc_' + this.messId + '_';
         try { for (let i = localStorage.length - 1; i >= 0; i--) { const k = localStorage.key(i); if (k && k.startsWith(prefix)) localStorage.removeItem(k); } } catch (e) {}
     },
+    // ── connectivity ──────────────────────────────────────────────
+    // The Android WebView builds navigator.onLine from ConnectivityManager and
+    // reports "off" when the app may not read network state (no
+    // ACCESS_NETWORK_STATE) or right after a cold start. Every online check in
+    // the app goes through _offline() so a wrong WebView flag can no longer make
+    // the UI claim to be offline and turn real writes into "queued" ones.
+    _nativeOnline() {
+        try {
+            const bridge = window.AndroidBridge;
+            if (bridge && typeof bridge.isNetworkAvailable === 'function') {
+                const v = bridge.isNetworkAvailable();
+                if (typeof v === 'boolean') return v;
+            }
+        } catch (e) {}
+        return null;
+    },
+    _online() {
+        if (navigator.onLine) return true;
+        if (this._nativeOnline() === true) return true;
+        // Firebase's own socket being up, or a fetch that just resolved, proves
+        // the connection works even if the WebView flag is stuck on false.
+        return !!(this._wasConnected || this._netProven);
+    },
+    _offline() {
+        return !this._online();
+    },
+    _fixWebViewOnlineFlag() {
+        try {
+            if (this._onLinePatched) return;
+            const bridge = window.AndroidBridge;
+            if (!bridge || typeof bridge.isNetworkAvailable !== 'function') return;
+            const desc = Object.getOwnPropertyDescriptor(Navigator.prototype, 'onLine');
+            if (!desc || typeof desc.get !== 'function') return;
+            const webviewFlag = () => desc.get.call(navigator);
+            const nativeOnline = () => {
+                try { return bridge.isNetworkAvailable() === true; } catch (e) { return false; }
+            };
+            Object.defineProperty(navigator, 'onLine', {
+                configurable: true,
+                enumerable: true,
+                get: () => nativeOnline() || webviewFlag(),
+            });
+            this._onLinePatched = true;
+            if (nativeOnline() && !webviewFlag()) this._netProven = true;
+        } catch (e) {}
+    },
     async _dbGet(path, cacheKey) {
         const forceFresh = cacheKey && this._skipCache.has(cacheKey);
         if (forceFresh && cacheKey) this._skipCache.delete(cacheKey);
         if (cacheKey && !forceFresh) {
             const cached = this._cacheGet(cacheKey);
             if (cached && Object.keys(cached).length) {
-                if (navigator.onLine) this._dbBgRefresh(path, cacheKey);
+                if (this._online()) this._dbBgRefresh(path, cacheKey);
                 return cached;
             }
         }
-        if (!navigator.onLine) return {};
+        if (this._offline()) return {};
         try {
             const snap = await Promise.race([
                 db.ref(path).once('value'),
@@ -438,22 +484,24 @@ const App = {
         this._initAddPillDrag();
         this._measureBottomBar();
         if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => this._measureBottomBar()).catch(() => {});
+        this._fixWebViewOnlineFlag();
         if (!navigator.onLine) {
-            const spinner = splash?.querySelector('.spinner');
-            if (spinner) spinner.style.display = 'none';
+            // Never stop booting on a false "offline": Firebase keeps its own
+            // cache on disk, so the session and the last known data can still be
+            // restored. The notice clears as soon as the link is confirmed
+            // (see _syncConnectivity).
             if (offlineWarn) offlineWarn.style.display = 'block';
-            window.addEventListener('online', () => {
-                if (offlineWarn) offlineWarn.style.display = 'none';
-                const sp = splash?.querySelector('.spinner');
-                if (sp) sp.style.display = '';
-                this.init();
-            }, { once: true });
-            return;
         }
         // Non-blocking connectivity probe: boot never waits on the network —
-        // a failed probe just raises the offline banner once the UI is up.
+        // a failed probe raises the offline banner once the UI is up, but only
+        // when the app and Firebase agree there really is no connection.
         fetch('https://firebasedynamiclinks.googleapis.com/v1', { method: 'HEAD', mode: 'no-cors', cache: 'no-store' })
-            .catch(() => { this._probeDead = true; try { this._showOnlineStatus(false); } catch (e) {} });
+            .then(() => { this._netProven = true; this._probeDead = false; try { this._showOnlineStatus(true); } catch (e) {} })
+            .catch(() => {
+                if (this._online()) return;
+                this._probeDead = true;
+                try { this._showOnlineStatus(false); } catch (e) {}
+            });
         setTimeout(() => { if (splash && !splash.classList.contains('hidden')) this._hideSplash(); }, 5000);
         setTimeout(() => this._cacheDriveFiles(), 2500);
         if (typeof firebaseConfig === 'undefined' || !firebaseConfig.apiKey || firebaseConfig.apiKey === 'YOUR_API_KEY_HERE') {
@@ -965,7 +1013,7 @@ const App = {
         const cacheKey = `user_messes_${this.currentUser.uid}`;
         let data = {};
         try { data = JSON.parse(localStorage.getItem(cacheKey) || '{}'); } catch (e) {}
-        const offline = !navigator.onLine;
+        const offline = this._offline();
         const hasCache = Object.keys(data).length > 0;
         if (!offline) {
             if (hasCache) {
@@ -978,12 +1026,29 @@ const App = {
                     if (sig(fresh) !== sig(data)) this.loadMyMesses();
                 }).catch(() => {});
             } else {
-                try {
-                    const snap = await db.ref(`users/${this.myKey()}/messes`).once('value');
-                    data = snap.val() || {};
-                    try { localStorage.setItem(cacheKey, JSON.stringify(data)); } catch (e) {}
-                } catch (e) {}
+                // A cold start's first read can race the socket, so retry before
+                // concluding the account has no mess: showing "No mess yet" on a
+                // transient failure is what made a joined mess disappear.
+                for (let attempt = 0; attempt < 3 && !Object.keys(data).length; attempt++) {
+                    try {
+                        const snap = await db.ref(`users/${this.myKey()}/messes`).once('value');
+                        data = snap.val() || {};
+                        try { localStorage.setItem(cacheKey, JSON.stringify(data)); } catch (e) {}
+                    } catch (e) {
+                        await new Promise(r => setTimeout(r, 700));
+                    }
+                }
             }
+        } else if (!hasCache) {
+            // Offline with no localStorage copy (first launch or a crash before
+            // the join was cached): Firebase still has its own on-disk cache, so
+            // read the membership index from there instead of showing
+            // "No mess yet" for a mess the user already joined.
+            try {
+                const snap = await db.ref(`users/${this.myKey()}/messes`).once('value');
+                data = snap.val() || {};
+                try { localStorage.setItem(cacheKey, JSON.stringify(data)); } catch (e) {}
+            } catch (e) {}
         }
         // Verify each entry is a real membership; drop phantom entries (e.g. a mess
         // that was deleted, or an old index left over from a previous bug) so they
@@ -1098,7 +1163,7 @@ const App = {
     // still carries their email, so relink the signed-in account to that mess
     // instead of showing "No mess yet".
     async _recoverMembershipByEmail() {
-        if (!this.currentUser || !navigator.onLine) return null;
+        if (!this.currentUser || this._offline()) return null;
         const uid = this.myKey();
         if (!uid) return null;
         let codes = {};
@@ -1305,7 +1370,7 @@ const App = {
     },
 
     _ensureMessCodeIndex(mid, code) {
-        if (!mid || !code || !navigator.onLine) return;
+        if (!mid || !code || this._offline()) return;
         try {
             db.ref(`messCodes/${code}`).once('value').then(sn => {
                 if (!sn.exists()) return db.ref(`messCodes/${code}`).set(mid);
@@ -1325,7 +1390,7 @@ const App = {
         this.messCode = null;
         const settingsCacheKey = `mess_settings_${mid}`;
         const roleCacheKey = `mess_role_${mid}`;
-        const offline = !navigator.onLine;
+        const offline = this._offline();
         let roleFromRow = null;
         try {
             if (!offline) {
@@ -1409,7 +1474,7 @@ const App = {
     },
 
     async _proactiveCache(mid) {
-        if (!navigator.onLine) return;
+        if (this._offline()) return;
         try {
             const [members, bazarItems, deposits, meals, perms, notices] = await Promise.all([
                 db.ref(`messes/${mid}/members`).once('value'),
@@ -2374,7 +2439,7 @@ const App = {
     async loadMyPerms(force) {
         if (!this.messId || !this.currentUser) return;
         const cacheKey = `perms_${this.messId}_${this.currentUser.uid}`;
-        const offline = !navigator.onLine;
+        const offline = this._offline();
         const cachedRaw = localStorage.getItem(cacheKey);
         if (!offline && !force && cachedRaw !== null) {
             // Cache-first: permissions render instantly, verified in background.
@@ -2540,7 +2605,7 @@ https://u2l.ai/MessManager
                 };
                 const pic = this._cacheGetGlobal('profilePic');
                 if (pic) applyPic(pic);
-                else if (navigator.onLine) {
+                else if (this._online()) {
                     db.ref(`users/${this.myKey()}/profilePicture`).once('value').then(s => {
                         const p = s.val();
                         if (p) { this._cacheSetGlobal('profilePic', p); applyPic(p); }
@@ -5511,30 +5576,51 @@ https://u2l.ai/MessManager
         if (retry > 0) setTimeout(() => this._applySafeInsets(retry - 1), 300);
     },
     _setupConnectivity() {
-        this._isOnline = navigator.onLine;
-        this._showOnlineStatus(this._isOnline && !this._probeDead);
+        this._syncConnectivity();
         window.addEventListener('online', () => {
-            this._isOnline = true;
-            this._showOnlineStatus(true);
-            this._watchMessLive();
-            this._refreshCurrentPage();
+            this._netProven = true;
+            this._syncConnectivity();
         });
         window.addEventListener('offline', () => {
-            this._isOnline = false;
-            this._showOnlineStatus(false);
+            // The WebView can fire "offline" on its own while the link is fine,
+            // so re-check instead of turning the banner on blindly.
+            this._syncConnectivity();
         });
         try {
             db.ref('.info/connected').on('value', (snap) => {
-                const connected = snap.val();
-                if (connected && !this._wasConnected) {
+                const connected = snap.val() === true;
+                if (connected) {
+                    // A live Firebase socket is proof of a working connection.
                     this._wasConnected = true;
-                    this._flushOfflineQueue();
-                    this._refreshCurrentPage();
-                } else if (!connected) {
+                    this._netProven = true;
+                    this._probeDead = false;
+                    this._syncConnectivity();
+                } else {
                     this._wasConnected = false;
                 }
             });
         } catch (e) {}
+        // While the app believes it is offline, re-check every few seconds so a
+        // recovered connection clears the banner and reloads data without a restart.
+        clearInterval(this._netTimer);
+        this._netTimer = setInterval(() => { this._syncConnectivity(); }, 10000);
+    },
+    _syncConnectivity() {
+        const online = this._online();
+        const wasOnline = this._lastOnlineState === true;
+        this._lastOnlineState = online;
+        this._isOnline = online;
+        this._showOnlineStatus(online && !this._probeDead);
+        if (!online) return;
+        this._probeDead = false;
+        const warn = document.getElementById('offline-warning');
+        if (warn) warn.style.display = 'none';
+        if (!wasOnline) {
+            try { db.goOnline(); } catch (e) {}
+            this._watchMessLive();
+            this._flushOfflineQueue();
+            this._refreshCurrentPage();
+        }
     },
     _queueOfflineWrite(path, data, method) {
         try {
@@ -5552,7 +5638,7 @@ https://u2l.ai/MessManager
             else if (method === 'remove') await db.ref(path).remove();
         } catch (e) {
             this._queueOfflineWrite(path, data, method);
-            if (!navigator.onLine) this.toast('Saved offline — will sync when connected', 'info');
+            if (this._offline()) this.toast('Saved offline — will sync when connected', 'info');
         }
     },
     async _flushOfflineQueue() {
@@ -5667,7 +5753,7 @@ https://u2l.ai/MessManager
         if (!skipElectricity) { try { this._refreshElectricity(true); } catch (e) {} }
     },
     _hintOffline() {
-        if (!navigator.onLine) {
+        if (this._offline()) {
             this.toast('Saved offline — will sync when connected', 'info');
         }
     },

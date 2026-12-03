@@ -12,7 +12,12 @@ import android.view.WindowInsetsController;
 import android.view.WindowManager;
 import android.webkit.JavascriptInterface;
 import android.webkit.WebView;
+import android.content.Context;
 import android.content.SharedPreferences;
+import android.net.ConnectivityManager;
+import android.net.Network;
+import android.net.NetworkCapabilities;
+import android.net.NetworkInfo;
 import android.graphics.drawable.ColorDrawable;
 
 import androidx.core.graphics.Insets;
@@ -160,6 +165,34 @@ public class MainActivity extends BridgeActivity implements LifecycleEventObserv
         @JavascriptInterface
         public boolean isSystemDarkMode() {
             return MainActivity.this.isSystemDarkMode();
+        }
+
+        /**
+         * True when the device has a usable network right now. The WebView's
+         * navigator.onLine comes from ConnectivityManager and reports "offline"
+         * whenever the app cannot read network state, so JS asks the app instead
+         * of trusting that flag.
+         */
+        @JavascriptInterface
+        @SuppressWarnings("deprecation")
+        public boolean isNetworkAvailable() {
+            try {
+                ConnectivityManager cm = (ConnectivityManager) getSystemService(Context.CONNECTIVITY_SERVICE);
+                if (cm == null) return false;
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
+                    Network network = cm.getActiveNetwork();
+                    if (network == null) return false;
+                    NetworkCapabilities caps = cm.getNetworkCapabilities(network);
+                    return caps != null && (caps.hasTransport(NetworkCapabilities.TRANSPORT_WIFI)
+                            || caps.hasTransport(NetworkCapabilities.TRANSPORT_CELLULAR)
+                            || caps.hasTransport(NetworkCapabilities.TRANSPORT_ETHERNET)
+                            || caps.hasTransport(NetworkCapabilities.TRANSPORT_VPN));
+                }
+                NetworkInfo info = cm.getActiveNetworkInfo();
+                return info != null && info.isConnected();
+            } catch (Exception e) {
+                return false;
+            }
         }
 
         /** Starts the APK download for a forced update (Meter Manager parity). */
