@@ -207,6 +207,10 @@ project.afterEvaluate {
     tasks.findByName('assembleDebug')?.dependsOn('previewServer')
     // Every build is published automatically: Drive + git push + GitHub Release.
     tasks.findByName('assembleDebug')?.finalizedBy('release')
+    // Every build rewrites its own release notes (see generateReleaseNotes).
+    tasks.findByName('assembleDebug')?.dependsOn('generateReleaseNotes')
+    tasks.findByName('generateReleaseNotes')?.mustRunAfter('stampVersion', 'bumpVersion')
+    tasks.findByName('prepareReleaseNotes')?.dependsOn('generateReleaseNotes')
 }
 
 // --- Release helpers (cross-platform: no bash/cp/rm, resolves gh per-OS) ----
@@ -338,6 +342,101 @@ def emptyReleaseNotes() {
     return "## New Features\n\n- \n\n## Improvements\n\n- \n\n## Changes\n\n- \n\n## Bug Fixes\n\n- \n"
 }
 
+// generateReleaseNotes: writes RELEASE_NOTES.md for THIS build automatically,
+// from the files that changed since the previous release tag, so the release
+// page changes on every build without hand-editing. It runs as part of every
+// assembleDebug (after the version stamp) and before `release` archives the
+// notes to release-notes/v<version>.md. A per-build footer (version, build
+// number, date) always changes, so two release pages can never be identical.
+task generateReleaseNotes {
+    group = 'distribution'
+    description = "Writes this build's New Features/Improvements/Changes/Bug Fixes notes"
+    doLast {
+        def repoRoot = project.projectDir.parentFile.parentFile
+        def content = versionFile.text
+        def v = (content =~ /versionName "([\d.]+)"/)[0][1]
+        def b = ((content =~ /versionCode (\d+)/)[0][1]) as int
+        def git = { List<String> args ->
+            def out = new ByteArrayOutputStream()
+            def res = project.exec {
+                workingDir repoRoot
+                commandLine args
+                standardOutput out
+                errorOutput new ByteArrayOutputStream()
+                ignoreExitValue true
+            }
+            [res.exitValue, out.toString('UTF-8').trim()]
+        }
+        // Previous release tag: this build's own tag does not exist yet.
+        def (tagCode, prevTag) = git(['git', 'describe', '--tags', '--abbrev=0', '--match', 'v[0-9]*'])
+        def range = (tagCode == 0 && prevTag) ? prevTag : 'HEAD'
+        // Real changed lines in a file: only the version stamp is not a change.
+        def realLines = { String path ->
+            def (code, diff) = git(['git', 'diff', range, '--', path])
+            if (code != 0 || !diff) return 0
+            diff.readLines().findAll { l ->
+                (l.startsWith('+') || l.startsWith('-')) &&
+                !l.startsWith('+++') && !l.startsWith('---') &&
+                !l.contains('prof_version') &&
+                !(l ==~ /[+-]\s*(versionCode|versionName)\b.*/)
+            }.size()
+        }
+        // Build outputs, the installer APK, the keystore, the notes archive and
+        // the version file itself are release plumbing, not changes to list.
+        def skip = { String p ->
+            def n = p.toLowerCase()
+            n.endsWith('.apk') || n.endsWith('.log') || n.endsWith('.tmp') ||
+            n.contains('keystore') || n == 'release_notes.md' ||
+            n.startsWith('release-notes/') ||
+            n.contains('/build/') || n.contains('build/generated')
+        }
+        def files = []
+        def (diffCode, diffOut) = git(['git', 'diff', '--name-status', range])
+        diffOut.readLines().each { line ->
+            def parts = line.split('\t')
+            if (parts.length >= 2) files << [parts[0].trim(), parts[parts.length - 1].trim()]
+        }
+        def (statusCode, statusOut) = git(['git', 'status', '--porcelain'])
+        statusOut.readLines().each { line ->
+            if (line.startsWith('??')) files << ['??', line.substring(2).trim()]
+        }
+        def order = ['## New Features', '## Improvements', '## Changes', '## Bug Fixes']
+        def buckets = [:]
+        order.each { buckets[it] = [] }
+        files.each { entry ->
+            def code = entry[0]
+            def path = entry[1]
+            if (!path || skip(path)) return
+            def added = (code == 'A' || code == '??')
+            if (!added && realLines(path) == 0) return
+            def n = path.toLowerCase()
+            def section
+            if (added) section = '## New Features'
+            else if (n.endsWith('.css') || n.endsWith('.html') || n.contains('/res/')) section = '## Improvements'
+            else if (n.endsWith('.gradle') || n.endsWith('.md') || n.endsWith('.json') ||
+                    n.endsWith('.xml') || n.endsWith('.yml') || n.endsWith('.yaml')) section = '## Changes'
+            else section = '## Bug Fixes'
+            def item = added ? "- New `${path}`" : "- Updated `${path}`"
+            if (!buckets[section].contains(item)) buckets[section] << item
+        }
+        def date = new java.text.SimpleDateFormat('yyyy-MM-dd').format(new Date())
+        def body = new StringBuilder()
+        order.each { key ->
+            def items = buckets[key]
+            if (items.size() > 6) {
+                items = items[0..5] + ["- and ${buckets[key].size() - 6} more file(s)".toString()]
+            }
+            body << key << '\n\n'
+            body << (items.isEmpty() ? '- No items in this build.' : items.join('\n'))
+            body << '\n\n'
+        }
+        body << '---\n\n' << "v${v} \u00b7 build ${b} \u00b7 ${date}\n"
+        new File(repoRoot, 'RELEASE_NOTES.md').setText(body.toString(), 'UTF-8')
+        def count = buckets.values().sum { it.size() } as int
+        println "Release notes generated for v${v} build ${b}: ${count} item(s) since ${prevTag ?: 'the first release'}"
+    }
+}
+
 // prepareReleaseNotes: RELEASE_NOTES.md is the draft for the NEXT release
 // only. Every publish archives it to release-notes/v<version>.md and resets it
 // to the empty four-section template (see the release task), so each release
@@ -414,8 +513,8 @@ android {
         applicationId "com.mahmuduls.messmanager"
         minSdkVersion rootProject.ext.minSdkVersion
         targetSdkVersion rootProject.ext.targetSdkVersion
-        versionCode 982
-        versionName "1.6.83"
+        versionCode 985
+        versionName "1.6.84"
         testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
         aaptOptions {
              ignoreAssetsPattern '!.svn:!.git:!.ds_store:!*.scc:.*:!CVS:!thumbs.db:!picasa.ini:!*~'
