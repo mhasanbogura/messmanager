@@ -17,11 +17,15 @@ const App = {
     _cacheGetGlobal(key) {
         try { const v = localStorage.getItem('mcg_' + key); return v ? JSON.parse(v) : null; } catch (e) { return null; }
     },
+    // Offline a cached page is the only data there is, so a save must keep it:
+    // the queued change is overlaid on top instead (see _applyPending).
     _cacheClear(...keys) {
+        if (this._offline()) return;
         this._cacheVersion++;
         keys.forEach(k => { try { localStorage.removeItem('mc_' + this.messId + '_' + k); } catch (e) {} });
     },
     _cacheClearAll() {
+        if (this._offline()) return;
         this._cacheVersion++;
         const prefix = 'mc_' + this.messId + '_';
         try { for (let i = localStorage.length - 1; i >= 0; i--) { const k = localStorage.key(i); if (k && k.startsWith(prefix)) localStorage.removeItem(k); } } catch (e) {}
@@ -80,16 +84,20 @@ const App = {
         } catch (e) {}
     },
     async _dbGet(path, cacheKey) {
-        const forceFresh = cacheKey && this._skipCache.has(cacheKey);
+        const offline = this._offline();
+        let forceFresh = cacheKey && this._skipCache.has(cacheKey);
         if (forceFresh && cacheKey) this._skipCache.delete(cacheKey);
+        // Offline the cached page is the only data there is, so show it even
+        // when the caller asked for a fresh read.
+        if (offline) forceFresh = false;
         if (cacheKey && !forceFresh) {
             const cached = this._cacheGet(cacheKey);
             if (cached && Object.keys(cached).length) {
-                if (this._online()) this._dbBgRefresh(path, cacheKey);
+                if (!offline) this._dbBgRefresh(path, cacheKey);
                 return cached;
             }
         }
-        if (this._offline()) return {};
+        if (offline) return {};
         try {
             const snap = await Promise.race([
                 db.ref(path).once('value'),
@@ -258,7 +266,7 @@ const App = {
         prof_account:'ACCOUNT',prof_leave_mess:'Leave Mess',prof_logout:'Sign out',prof_reset_pwd:'Reset password',prof_delete:'Delete account',
         prof_more:'MORE',prof_share_app:'Share App',prof_get_app:'Get Android App',prof_about:'About App',prof_contact:'Contact Developer',
         prof_elec_card:'Electricity Card',prof_manage_elec:'Add DESCO/NESCO Account',
-        prof_version:'Version 1.6.66 (build 931)',
+        prof_version:'Version 1.6.67 (build 934)',
         prof_update:'Update App',prof_download:'Download App',
         // Duty editor
         de_assign_dates:'Assign dates',de_yours:'yours',de_taken:'taken (tap to take over)',de_done:'Done',
@@ -435,7 +443,7 @@ const App = {
             prof_account:'অ্যাকাউন্ট',prof_leave_mess:'মেস ছাড়ুন',prof_logout:'সাইন আউট',prof_reset_pwd:'পাসওয়ার্ড রিসেট',prof_delete:'অ্যাকাউন্ট মুছুন',
             prof_more:'আরও',prof_share_app:'অ্যাপ শেয়ার',prof_get_app:'অ্যান্ড্রয়েড অ্যাপ নিন',prof_about:'অ্যাপ সম্পর্কে',prof_contact:'ডেভেলপারের সাথে যোগাযোগ',
             prof_elec_card:'বিদ্যুৎ কার্ড',prof_manage_elec:'DESCO/NESCO অ্যাকাউন্ট যোগ করুন',
-            prof_version:'ভার্সন 1.6.66 (বিল্ড 931)',
+            prof_version:'ভার্সন 1.6.67 (বিল্ড 934)',
             prof_update:'অ্যাপ আপডেট',prof_download:'ডাউনলোড অ্যাপ',
             // Duty editor
             de_assign_dates:'তারিখ নির্ধারণ',de_yours:'আপনার',de_taken:'নেওয়া হয়েছে (ক্লিক করে নিন)',de_done:'সম্পন্ন',
@@ -1859,11 +1867,9 @@ const App = {
             const month = this.mk(now);
             const shortMon = this.shortMon(now);
             const daysInMonth = new Date(now.getFullYear(), now.getMonth() + 1, 0).getDate();
-            const membersSnap = await db.ref(`messes/${this.messId}/members`).once('value');
-            const members = membersSnap.val() || {};
+            const members = await this._dbGet(`messes/${this.messId}/members`, 'members');
             const mids = Object.keys(members).filter(id => id.startsWith('member_')).sort((a, b) => (members[a]?.name || '').localeCompare(members[b]?.name || ''));
-            const dutySnap = await db.ref(`messes/${this.messId}/bazarDuty`).once('value');
-            const dutyAll = dutySnap.val() || {};
+            const dutyAll = await this._dbGet(`messes/${this.messId}/bazarDuty`, 'bazarDuty');
             const duty = {};
             Object.entries(dutyAll).forEach(([dk, mid]) => { if (dk.startsWith(month)) duty[dk] = mid; });
 
@@ -2658,6 +2664,13 @@ https://u2l.ai/MessManager
                 this._dbGet(`messes/${this.messId}/meals`, 'meals_month'),
                 this._dbGet(`messes/${this.messId}/deposits`, 'deposits')
             ]);
+            // Changes saved offline are not on the server yet: keep them in the
+            // dashboard totals until the queue syncs.
+            this._applyPending(`messes/${this.messId}/bazarItems`, bzData);
+            this._applyPending(`messes/${this.messId}/deposits`, depAll);
+            this._applyPending(`messes/${this.messId}/meals`, mlMData);
+            this._applyPending(`messes/${this.messId}/notices`, noticesData);
+            this._applyPending(`messes/${this.messId}/meals/${todayKey}`, todayMeals);
 
             const allMids = Object.keys(members).sort((a, b) => (members[a]?.name || '').localeCompare((members[b]?.name || '')));
             const mids = allMids.filter(id => (members[id] || {}).status !== 'pending');
@@ -3866,8 +3879,8 @@ https://u2l.ai/MessManager
         const div = document.getElementById('mealhist-list');
         div.innerHTML = '<p class="empty-state">Loading...</p>';
         try {
-            const snap = await db.ref(`messes/${this.messId}/mealHistory`).orderByChild('createdAt').once('value');
-            const entries = Object.entries(snap.val() || {})
+            const histData = this._applyPending(`messes/${this.messId}/mealHistory`, await this._dbGet(`messes/${this.messId}/mealHistory`, 'mealHistory'));
+            const entries = Object.entries(histData)
                 .filter(([, v]) => v.date && v.date.startsWith(month))
                 .sort((a, b) => (b[1].createdAt || 0) - (a[1].createdAt || 0));
             if (!entries.length) { div.innerHTML = '<p class="empty-state">No meal edits this month</p>'; return; }
@@ -7167,8 +7180,11 @@ https://u2l.ai/MessManager
                 this._dbGet(`messes/${this.messId}/members`, 'members'),
                 this._dbGet(`messes/${this.messId}/bazarItems`, 'bazarItems'),
                 this._dbGet(`messes/${this.messId}/deposits`, 'deposits'),
-                db.ref(`messes/${this.messId}/meals`).orderByKey().startAt(prevMonth + '-01').endAt(monthEnd).once('value')
+                this._dbGet(`messes/${this.messId}/meals`, 'meals_month')
             ]);
+            this._applyPending(`messes/${this.messId}/meals`, mlSnap);
+            this._applyPending(`messes/${this.messId}/bazarItems`, allBz);
+            this._applyPending(`messes/${this.messId}/deposits`, depAll);
             const members = membersRaw || {};
             const mids = Object.keys(members).filter(id => id.startsWith('member_')).sort((a, b) => (members[a]?.name || '').localeCompare(members[b]?.name || ''));
             const allMids = Object.keys(members);
