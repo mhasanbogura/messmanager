@@ -258,7 +258,7 @@ const App = {
         prof_account:'ACCOUNT',prof_leave_mess:'Leave Mess',prof_logout:'Sign out',prof_reset_pwd:'Reset password',prof_delete:'Delete account',
         prof_more:'MORE',prof_share_app:'Share App',prof_get_app:'Get Android App',prof_about:'About App',prof_contact:'Contact Developer',
         prof_elec_card:'Electricity Card',prof_manage_elec:'Add DESCO/NESCO Account',
-        prof_version:'Version 1.6.65 (build 928)',
+        prof_version:'Version 1.6.66 (build 931)',
         prof_update:'Update App',prof_download:'Download App',
         // Duty editor
         de_assign_dates:'Assign dates',de_yours:'yours',de_taken:'taken (tap to take over)',de_done:'Done',
@@ -435,7 +435,7 @@ const App = {
             prof_account:'অ্যাকাউন্ট',prof_leave_mess:'মেস ছাড়ুন',prof_logout:'সাইন আউট',prof_reset_pwd:'পাসওয়ার্ড রিসেট',prof_delete:'অ্যাকাউন্ট মুছুন',
             prof_more:'আরও',prof_share_app:'অ্যাপ শেয়ার',prof_get_app:'অ্যান্ড্রয়েড অ্যাপ নিন',prof_about:'অ্যাপ সম্পর্কে',prof_contact:'ডেভেলপারের সাথে যোগাযোগ',
             prof_elec_card:'বিদ্যুৎ কার্ড',prof_manage_elec:'DESCO/NESCO অ্যাকাউন্ট যোগ করুন',
-            prof_version:'ভার্সন 1.6.65 (বিল্ড 928)',
+            prof_version:'ভার্সন 1.6.66 (বিল্ড 931)',
             prof_update:'অ্যাপ আপডেট',prof_download:'ডাউনলোড অ্যাপ',
             // Duty editor
             de_assign_dates:'তারিখ নির্ধারণ',de_yours:'আপনার',de_taken:'নেওয়া হয়েছে (ক্লিক করে নিন)',de_done:'সম্পন্ন',
@@ -5481,15 +5481,19 @@ https://u2l.ai/MessManager
 
     async saveDeposit() {
         if (!this.checkPerm('moneyManage')) return;
-        this._hintOffline();
         const memberName = this._depSelected;
         const amount = parseFloat(document.getElementById('dep-amount')?.value) || 0;
         if (!memberName) { this.toast('Money from: pick a name', 'error'); return; }
         if (!amount) { this.toast('Enter an amount', 'error'); return; }
         const category = this._depCategory || 'meal';
         const addedBy = this.currentUser?.displayName || 'Unknown';
-        await db.ref(`messes/${this.messId}/deposits`).push({ memberId: memberName, amount, date: this._depDate, category, addedBy, createdAt: Date.now() });
-        this.closeModal(); this._cacheClearAll(); this.loadManagerMoney(); this.toast('Deposit added!', 'success');
+        const offline = this._offline();
+        this._saveWrite(`messes/${this.messId}/deposits`, { memberId: memberName, amount, date: this._depDate, category, addedBy, createdAt: Date.now() }, 'push');
+        this.closeModal();
+        this._cacheClearAll();
+        this.loadManagerMoney();
+        if (offline) this.toast("You're offline. Syncs automatically.", 'info');
+        else this.toast('Deposit added!', 'success');
     },
 
     async loadProfile() {
@@ -7110,8 +7114,7 @@ https://u2l.ai/MessManager
     async loadBazarNote() {
         if (!this.messId) return;
         try {
-            const snap = await db.ref(`messes/${this.messId}/bazarNote`).once('value');
-            const items = snap.val() || {};
+            const items = this._applyPending(`messes/${this.messId}/bazarNote`, await this._dbGet(`messes/${this.messId}/bazarNote`, 'bazarNote'));
             const keys = Object.keys(items);
             document.getElementById('abn-count').textContent = keys.length;
             const div = document.getElementById('abn-items');
@@ -7124,16 +7127,15 @@ https://u2l.ai/MessManager
     },
 
     async addBazarNote() {
-        this._hintOffline();
         const inp = document.getElementById('abn-input');
         const name = inp.value.trim();
         if (!name) return;
-        try {
-            await db.ref(`messes/${this.messId}/bazarNote`).push({ name, addedBy: this.currentUser?.displayName || 'User', createdAt: Date.now() });
-            inp.value = '';
-            this._cacheClearAll();
-            this.loadBazarNote();
-        } catch (e) { this.toast(this.errText(e), 'error'); }
+        const offline = this._offline();
+        this._saveWrite(`messes/${this.messId}/bazarNote`, { name, addedBy: this.currentUser?.displayName || 'User', createdAt: Date.now() }, 'push');
+        inp.value = '';
+        this._cacheClearAll();
+        this.loadBazarNote();
+        if (offline) this.toast("You're offline. Syncs automatically.", 'info');
     },
 
     async removeBazarNote(key) {
