@@ -266,7 +266,7 @@ const App = {
         prof_account:'ACCOUNT',prof_leave_mess:'Leave Mess',prof_logout:'Sign out',prof_reset_pwd:'Reset password',prof_delete:'Delete account',
         prof_more:'MORE',prof_share_app:'Share App',prof_get_app:'Get Android App',prof_about:'About App',prof_contact:'Contact Developer',
         prof_elec_card:'Electricity Card',prof_manage_elec:'Add DESCO/NESCO Account',
-        prof_version:'Version 1.6.67 (build 934)',
+        prof_version:'Version 1.6.68 (build 937)',
         prof_update:'Update App',prof_download:'Download App',
         // Duty editor
         de_assign_dates:'Assign dates',de_yours:'yours',de_taken:'taken (tap to take over)',de_done:'Done',
@@ -443,7 +443,7 @@ const App = {
             prof_account:'অ্যাকাউন্ট',prof_leave_mess:'মেস ছাড়ুন',prof_logout:'সাইন আউট',prof_reset_pwd:'পাসওয়ার্ড রিসেট',prof_delete:'অ্যাকাউন্ট মুছুন',
             prof_more:'আরও',prof_share_app:'অ্যাপ শেয়ার',prof_get_app:'অ্যান্ড্রয়েড অ্যাপ নিন',prof_about:'অ্যাপ সম্পর্কে',prof_contact:'ডেভেলপারের সাথে যোগাযোগ',
             prof_elec_card:'বিদ্যুৎ কার্ড',prof_manage_elec:'DESCO/NESCO অ্যাকাউন্ট যোগ করুন',
-            prof_version:'ভার্সন 1.6.67 (বিল্ড 934)',
+            prof_version:'ভার্সন 1.6.68 (বিল্ড 937)',
             prof_update:'অ্যাপ আপডেট',prof_download:'ডাউনলোড অ্যাপ',
             // Duty editor
             de_assign_dates:'তারিখ নির্ধারণ',de_yours:'আপনার',de_taken:'নেওয়া হয়েছে (ক্লিক করে নিন)',de_done:'সম্পন্ন',
@@ -1025,6 +1025,17 @@ const App = {
 
     async loadMyMesses() {
         if (!this.currentUser) return;
+        // Signing back in opens the mess this account joined last time instead
+        // of the create/join page. The stored id is only a shortcut: enterMess()
+        // still verifies the membership and drops the hint when it no longer
+        // applies, so it can never lock an account out of joining elsewhere.
+        let lastMid = null;
+        try { lastMid = localStorage.getItem('mess_last_' + this.myKey()); } catch (e) {}
+        if (!this.messId && lastMid && this._validMid(lastMid) && this._lastRestoreMid !== lastMid) {
+            this._lastRestoreMid = lastMid;
+            this.enterMess(lastMid, { restored: true });
+            return;
+        }
         const cacheKey = `user_messes_${this.currentUser.uid}`;
         let data = {};
         try { data = JSON.parse(localStorage.getItem(cacheKey) || '{}'); } catch (e) {}
@@ -1403,6 +1414,9 @@ const App = {
         }
         this.messId = mid;
         this.messCode = null;
+        // Remember where this account was in, so the next sign-in goes straight
+        // back into the mess rather than the create/join page.
+        try { localStorage.setItem('mess_last_' + this.myKey(), mid); } catch (e) {}
         const settingsCacheKey = `mess_settings_${mid}`;
         const roleCacheKey = `mess_role_${mid}`;
         const offline = this._offline();
@@ -1412,6 +1426,7 @@ const App = {
                 if (!opts || !opts.skipMemberCheck) {
                     const self = await this._selfMemberRow(mid);
                     if (!self) {
+                        try { localStorage.removeItem('mess_last_' + this.myKey()); } catch (e3) {}
                         try { await db.ref(`users/${this.myKey()}/messes/${mid}`).remove(); } catch (e2) {}
                         try { await db.ref(`users/${this.myKey()}/currentMess`).remove(); } catch (e2) {}
                         this._userMessesCacheUpdate(mid, null);
