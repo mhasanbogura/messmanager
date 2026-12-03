@@ -258,7 +258,7 @@ const App = {
         prof_account:'ACCOUNT',prof_leave_mess:'Leave Mess',prof_logout:'Sign out',prof_reset_pwd:'Reset password',prof_delete:'Delete account',
         prof_more:'MORE',prof_share_app:'Share App',prof_get_app:'Get Android App',prof_about:'About App',prof_contact:'Contact Developer',
         prof_elec_card:'Electricity Card',prof_manage_elec:'Add DESCO/NESCO Account',
-        prof_version:'Version 1.6.61 (build 916)',
+        prof_version:'Version 1.6.62 (build 919)',
         prof_update:'Update App',prof_download:'Download App',
         // Duty editor
         de_assign_dates:'Assign dates',de_yours:'yours',de_taken:'taken (tap to take over)',de_done:'Done',
@@ -435,7 +435,7 @@ const App = {
             prof_account:'অ্যাকাউন্ট',prof_leave_mess:'মেস ছাড়ুন',prof_logout:'সাইন আউট',prof_reset_pwd:'পাসওয়ার্ড রিসেট',prof_delete:'অ্যাকাউন্ট মুছুন',
             prof_more:'আরও',prof_share_app:'অ্যাপ শেয়ার',prof_get_app:'অ্যান্ড্রয়েড অ্যাপ নিন',prof_about:'অ্যাপ সম্পর্কে',prof_contact:'ডেভেলপারের সাথে যোগাযোগ',
             prof_elec_card:'বিদ্যুৎ কার্ড',prof_manage_elec:'DESCO/NESCO অ্যাকাউন্ট যোগ করুন',
-            prof_version:'ভার্সন 1.6.61 (বিল্ড 916)',
+            prof_version:'ভার্সন 1.6.62 (বিল্ড 919)',
             prof_update:'অ্যাপ আপডেট',prof_download:'ডাউনলোড অ্যাপ',
             // Duty editor
             de_assign_dates:'তারিখ নির্ধারণ',de_yours:'আপনার',de_taken:'নেওয়া হয়েছে (ক্লিক করে নিন)',de_done:'সম্পন্ন',
@@ -4014,6 +4014,12 @@ https://u2l.ai/MessManager
                 this._dbGet(`messes/${this.messId}/bazarItems`, 'bazarItems'),
                 this._dbGet(`messes/${this.messId}/members`, 'members')
             ]);
+            // Expenses saved while offline are not on the server yet, so keep
+            // showing them on top of the fetched list until the queue syncs.
+            this._pendingWrites(`messes/${this.messId}/bazarItems`).forEach((q, i) => {
+                if (q.method !== 'push' && q.method !== 'set') return;
+                bazarData['pending_' + (q.ts || 0) + '_' + i] = Object.assign({ pending: true }, q.data || {});
+            });
             this._allBazar = Object.entries(bazarData)
                 .filter(([, v]) => v.date && v.date.startsWith(month))
                 .sort((a, b) => (b[1].date || '').localeCompare(a[1].date || '') || (b[1].createdAt || 0) - (a[1].createdAt || 0));
@@ -4780,8 +4786,8 @@ https://u2l.ai/MessManager
     async loadAddCost() {
         if (!this.messId) return;
         if (!this.checkPerm('bazarEntry')) { this.navigate('bazaar'); return; }
-        const snap = await db.ref(`messes/${this.messId}/members`).once('value');
-        const members = snap.val() || {};
+        // Cached members keep the form usable while offline.
+        const members = await this._dbGet(`messes/${this.messId}/members`, 'members');
         const mids = Object.keys(members).filter(id => id.startsWith('member_')).sort((a, b) => (members[a]?.name || '').localeCompare((members[b]?.name || '')));
         const names = [...new Set(mids.map(id => members[id]?.name || 'Unknown'))].sort((a, b) => a.localeCompare(b));
         const now = new Date();
@@ -4856,7 +4862,18 @@ https://u2l.ai/MessManager
     },
 
     async bzSavePage() {
-        const result = await this.bzSave();
+        let result = false;
+        try {
+            result = await this.bzSave();
+        } catch (e) {
+            // Never leave the member stuck on the form: a write that failed
+            // was already queued by _dbWrite and will sync later.
+            console.error('bzSavePage error:', e);
+            this.closeModal();
+            this._cacheClearAll();
+            this.toast('Saved offline — will sync when connected', 'info');
+            result = true;
+        }
         if (result === false) return;
         this.loadBazarList();
         this.navigate('bazaar');
@@ -5248,20 +5265,21 @@ https://u2l.ai/MessManager
 
     async bzSave() {
         if (!this.checkPerm('bazarEntry')) return false;
-        this._hintOffline();
         const dateKey = this._bzDate;
         const userName = this.currentUser?.displayName || 'Unknown';
+        let failed = 0;
         if (this._bzTab === 'bazar') {
             const items = this._bzItems.filter(i => i.name && i.cost);
             if (!items.length) { this.toast('Add at least one item', 'error'); return false; }
             if (!this._bzMoneyBy) { this.toast('Money from: pick a name', 'error'); return false; }
             if (!this._bzDoneBy) { this.toast('Pick who did the shopping', 'error'); return false; }
             for (const item of items) {
-                await db.ref(`messes/${this.messId}/bazarItems`).push({
+                const ok = await this._dbWrite(`messes/${this.messId}/bazarItems`, {
                     name: (item.name || '').trim(), qty: (item.qty || '').toString().trim(), unit: (item.unit || '').toString().trim(),
                     cost: parseFloat(item.cost) || 0,
                     memberId: this._bzMoneyBy, doneBy: this._bzDoneBy || '', date: dateKey, category: 'bazar', addedBy: userName, createdAt: Date.now()
-                });
+                }, 'push');
+                if (ok === false) failed++;
             }
         } else {
             const amt = parseFloat(this._bzUtilAmount) || 0;
@@ -5269,16 +5287,20 @@ https://u2l.ai/MessManager
             if (!this._bzUtilType) { this.toast('Pick a type', 'error'); return false; }
             const share = this._bzUtilSelected.length ? amt / this._bzUtilSelected.length : 0;
             for (const name of this._bzUtilSelected) {
-                await db.ref(`messes/${this.messId}/bazarItems`).push({
+                const ok = await this._dbWrite(`messes/${this.messId}/bazarItems`, {
                     name: this._bzUtilType, cost: Math.round(share * 100) / 100,
                     memberId: this._bzUtilMoneyBy || 'Manager', splitWith: name, date: dateKey, category: 'utility', addedBy: userName, createdAt: Date.now()
-                });
+                }, 'push');
+                if (ok === false) failed++;
             }
         }
         this.closeModal();
         this._cacheClearAll();
         this.loadBazarList();
-        this.toast('Added!', 'success');
+        // Offline (or timed out) writes already told the member they were kept
+        // for syncing, so only claim "Added!" when every write landed.
+        if (!failed) this.toast('Added!', 'success');
+        return true;
     },
 
     bzClose() { this.closeModal(); },
@@ -5640,6 +5662,14 @@ https://u2l.ai/MessManager
             localStorage.setItem('mess_offline_queue', JSON.stringify(queue));
         } catch (e) {}
     },
+    // Changes still waiting in the offline queue for a path (and its children),
+    // so a page can show a change that has not reached the server yet.
+    _pendingWrites(path) {
+        try {
+            const queue = JSON.parse(localStorage.getItem('mess_offline_queue') || '[]');
+            return queue.filter(q => q.path === path || String(q.path || '').startsWith(path + '/'));
+        } catch (e) { return []; }
+    },
     async _dbWrite(path, data, method) {
         method = method || 'set';
         try {
@@ -5647,9 +5677,13 @@ https://u2l.ai/MessManager
             else if (method === 'update') await db.ref(path).update(data);
             else if (method === 'push') await db.ref(path).push(data);
             else if (method === 'remove') await db.ref(path).remove();
+            return true;
         } catch (e) {
             this._queueOfflineWrite(path, data, method);
-            if (this._offline()) this.toast('Saved offline — will sync when connected', 'info');
+            // A write can also time out while the app still thinks it is
+            // online, so tell the member either way that it was kept.
+            this.toast('Saved offline — will sync when connected', 'info');
+            return false;
         }
     },
     async _flushOfflineQueue() {

@@ -17,7 +17,8 @@
 
 ## Fixes
 
-- **False “Offline” fixed**: the app no longer shows *Offline — changes will sync when connected* on a working connection. The Android app now asks the system for the real network state (with the required `ACCESS_NETWORK_STATE` permission) instead of trusting the WebView's unreliable `navigator.onLine`, never aborts startup when it thinks it is offline, and re-checks every 10 seconds.
+- **False “Offline” fixed**: the app no longer shows *Offline — changes will sync when connected* on a working connection. The Android app now asks the system for the real network state (with the required `ACCESS_NETWORK_STATE` permission) instead of trusting the WebView's unreliable `navigator.onLine`, never aborts startup when it thinks it is offline, and re-checks every 5 seconds.
+- **Offline warning also comes back**: the app used to treat “we were online once” as permanent, so after logging in a real outage produced no warning. The Android network check now decides on its own, so the *Offline — changes will sync when connected* bar appears within a few seconds when the phone loses its connection and clears as soon as it is back.
 - **Joined mess survives crashes/restarts**: the app re-reads your memberships with retries and falls back to the cached copy when offline, instead of dropping back to the Create/Join page with “No mess yet”.
 - Live sync: a change made by any member now reaches every member in the background without changing pages.
 - The Add Meal “Special” tab keeps its state instead of resetting.
