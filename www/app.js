@@ -266,7 +266,7 @@ const App = {
         prof_account:'ACCOUNT',prof_leave_mess:'Leave Mess',prof_logout:'Sign out',prof_reset_pwd:'Reset password',prof_delete:'Delete account',
         prof_more:'MORE',prof_share_app:'Share App',prof_get_app:'Get Android App',prof_about:'About App',prof_contact:'Contact Developer',
         prof_elec_card:'Electricity Card',prof_manage_elec:'Add DESCO/NESCO Account',
-        prof_version:'Version 1.6.73 (build 952)',
+        prof_version:'Version 1.6.74 (build 955)',
         prof_update:'Update App',prof_download:'Download App',
         // Duty editor
         de_assign_dates:'Assign dates',de_yours:'yours',de_taken:'taken (tap to take over)',de_done:'Done',
@@ -443,7 +443,7 @@ const App = {
             prof_account:'অ্যাকাউন্ট',prof_leave_mess:'মেস ছাড়ুন',prof_logout:'সাইন আউট',prof_reset_pwd:'পাসওয়ার্ড রিসেট',prof_delete:'অ্যাকাউন্ট মুছুন',
             prof_more:'আরও',prof_share_app:'অ্যাপ শেয়ার',prof_get_app:'অ্যান্ড্রয়েড অ্যাপ নিন',prof_about:'অ্যাপ সম্পর্কে',prof_contact:'ডেভেলপারের সাথে যোগাযোগ',
             prof_elec_card:'বিদ্যুৎ কার্ড',prof_manage_elec:'DESCO/NESCO অ্যাকাউন্ট যোগ করুন',
-            prof_version:'ভার্সন 1.6.73 (বিল্ড 952)',
+            prof_version:'ভার্সন 1.6.74 (বিল্ড 955)',
             prof_update:'অ্যাপ আপডেট',prof_download:'ডাউনলোড অ্যাপ',
             // Duty editor
             de_assign_dates:'তারিখ নির্ধারণ',de_yours:'আপনার',de_taken:'নেওয়া হয়েছে (ক্লিক করে নিন)',de_done:'সম্পন্ন',
@@ -5810,6 +5810,7 @@ https://u2l.ai/MessManager
         }
         // Tell the CSS where the banner ends, so the floating Add buttons are
         // lifted above it instead of being covered by the "offline" warning.
+        this._connOffline = !online;
         document.body.classList.toggle('conn-offline', !online);
         if (online) {
             banner.classList.add('hidden');
@@ -5824,6 +5825,9 @@ https://u2l.ai/MessManager
             // banner's top edge instead of touching it.
             try { document.documentElement.style.setProperty('--conn-banner-h', ((banner.offsetHeight || 44) + 6) + 'px'); } catch (e) {}
         }
+        // The pills carry a saved drag position as inline styles, so they are
+        // placed again here to follow the banner in and out.
+        try { const p = this._addPillSaved(); if (p) this._applyAddPillPos(p); } catch (e) {}
     },
     // ── live sync ───────────────────────────────────────────────
     // One realtime listener on the mess keeps every open app in step: when any
@@ -6917,14 +6921,24 @@ https://u2l.ai/MessManager
         } catch (e) {}
         return null;
     },
+    // While the offline banner is shown it owns the bottom strip, so every
+    // floating Add pill is lifted above it instead of sitting underneath.
+    _addPillLift() {
+        const offline = this._connOffline != null ? this._connOffline : this._offline();
+        if (!offline) return 0;
+        const el = document.getElementById('connectivity-banner');
+        const h = el ? Math.round(el.getBoundingClientRect().height || el.offsetHeight || 0) : 0;
+        return Math.max(h + 6, 50);
+    },
     _applyAddPillPos(p) {
         if (!p) return;
         const vw = document.documentElement.clientWidth || window.innerWidth;
         const vh = document.documentElement.clientHeight || window.innerHeight;
+        const lift = this._addPillLift();
         document.querySelectorAll(this._addPillSel).forEach(btn => {
             const w = btn.offsetWidth || 118, h = btn.offsetHeight || 54;
             const right = Math.min(Math.max(8, p.right), Math.max(8, vw - w - 8));
-            const bottom = Math.min(Math.max(8, p.bottom), Math.max(8, vh - h - 8));
+            const bottom = Math.min(Math.max(8, Math.max(8, p.bottom) + lift), Math.max(8, vh - h - 8));
             btn.style.position = 'fixed';
             btn.style.left = 'auto';
             btn.style.top = 'auto';
@@ -6978,7 +6992,9 @@ https://u2l.ai/MessManager
                 const r = btn.getBoundingClientRect();
                 const vw = document.documentElement.clientWidth || window.innerWidth;
                 const vh = document.documentElement.clientHeight || window.innerHeight;
-                const pos = { right: Math.max(8, Math.round(vw - r.right)), bottom: Math.max(8, Math.round(vh - r.bottom)) };
+                // Store the pill's own spot, without the offline lift, so it
+                // drops back to where the user put it once the link is back.
+                const pos = { right: Math.max(8, Math.round(vw - r.right)), bottom: Math.max(8, Math.round(vh - r.bottom) - this._addPillLift()) };
                 try { localStorage.setItem(this._addPillStoreKey, JSON.stringify(pos)); } catch (err) {}
                 this._applyAddPillPos(pos);
                 // A drag must not fire the button's own action.
