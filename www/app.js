@@ -258,7 +258,7 @@ const App = {
         prof_account:'ACCOUNT',prof_leave_mess:'Leave Mess',prof_logout:'Sign out',prof_reset_pwd:'Reset password',prof_delete:'Delete account',
         prof_more:'MORE',prof_share_app:'Share App',prof_get_app:'Get Android App',prof_about:'About App',prof_contact:'Contact Developer',
         prof_elec_card:'Electricity Card',prof_manage_elec:'Add DESCO/NESCO Account',
-        prof_version:'Version 1.6.62 (build 919)',
+        prof_version:'Version 1.6.63 (build 922)',
         prof_update:'Update App',prof_download:'Download App',
         // Duty editor
         de_assign_dates:'Assign dates',de_yours:'yours',de_taken:'taken (tap to take over)',de_done:'Done',
@@ -435,7 +435,7 @@ const App = {
             prof_account:'অ্যাকাউন্ট',prof_leave_mess:'মেস ছাড়ুন',prof_logout:'সাইন আউট',prof_reset_pwd:'পাসওয়ার্ড রিসেট',prof_delete:'অ্যাকাউন্ট মুছুন',
             prof_more:'আরও',prof_share_app:'অ্যাপ শেয়ার',prof_get_app:'অ্যান্ড্রয়েড অ্যাপ নিন',prof_about:'অ্যাপ সম্পর্কে',prof_contact:'ডেভেলপারের সাথে যোগাযোগ',
             prof_elec_card:'বিদ্যুৎ কার্ড',prof_manage_elec:'DESCO/NESCO অ্যাকাউন্ট যোগ করুন',
-            prof_version:'ভার্সন 1.6.62 (বিল্ড 919)',
+            prof_version:'ভার্সন 1.6.63 (বিল্ড 922)',
             prof_update:'অ্যাপ আপডেট',prof_download:'ডাউনলোড অ্যাপ',
             // Duty editor
             de_assign_dates:'তারিখ নির্ধারণ',de_yours:'আপনার',de_taken:'নেওয়া হয়েছে (ক্লিক করে নিন)',de_done:'সম্পন্ন',
@@ -5267,19 +5267,19 @@ https://u2l.ai/MessManager
         if (!this.checkPerm('bazarEntry')) return false;
         const dateKey = this._bzDate;
         const userName = this.currentUser?.displayName || 'Unknown';
-        let failed = 0;
+        const writes = [];
+        const offline = this._offline();
         if (this._bzTab === 'bazar') {
             const items = this._bzItems.filter(i => i.name && i.cost);
             if (!items.length) { this.toast('Add at least one item', 'error'); return false; }
             if (!this._bzMoneyBy) { this.toast('Money from: pick a name', 'error'); return false; }
             if (!this._bzDoneBy) { this.toast('Pick who did the shopping', 'error'); return false; }
             for (const item of items) {
-                const ok = await this._dbWrite(`messes/${this.messId}/bazarItems`, {
+                writes.push(this._bzQueueWrite(`messes/${this.messId}/bazarItems`, {
                     name: (item.name || '').trim(), qty: (item.qty || '').toString().trim(), unit: (item.unit || '').toString().trim(),
                     cost: parseFloat(item.cost) || 0,
                     memberId: this._bzMoneyBy, doneBy: this._bzDoneBy || '', date: dateKey, category: 'bazar', addedBy: userName, createdAt: Date.now()
-                }, 'push');
-                if (ok === false) failed++;
+                }));
             }
         } else {
             const amt = parseFloat(this._bzUtilAmount) || 0;
@@ -5287,20 +5287,29 @@ https://u2l.ai/MessManager
             if (!this._bzUtilType) { this.toast('Pick a type', 'error'); return false; }
             const share = this._bzUtilSelected.length ? amt / this._bzUtilSelected.length : 0;
             for (const name of this._bzUtilSelected) {
-                const ok = await this._dbWrite(`messes/${this.messId}/bazarItems`, {
+                writes.push(this._bzQueueWrite(`messes/${this.messId}/bazarItems`, {
                     name: this._bzUtilType, cost: Math.round(share * 100) / 100,
                     memberId: this._bzUtilMoneyBy || 'Manager', splitWith: name, date: dateKey, category: 'utility', addedBy: userName, createdAt: Date.now()
-                }, 'push');
-                if (ok === false) failed++;
+                }));
             }
         }
+        // Close first and write afterwards: the form never waits on the network.
         this.closeModal();
         this._cacheClearAll();
         this.loadBazarList();
-        // Offline (or timed out) writes already told the member they were kept
-        // for syncing, so only claim "Added!" when every write landed.
-        if (!failed) this.toast('Added!', 'success');
+        if (offline) { this.toast('Saved offline — will sync when connected', 'info'); return true; }
+        Promise.allSettled(writes).then(results => {
+            const failed = results.filter(r => r.status !== 'fulfilled' || r.value === false).length;
+            if (!failed) this.toast('Added!', 'success');
+            this.loadBazarList();
+        });
         return true;
+    },
+    // Offline: keep the change in the queue right away so the list shows it and
+    // nothing waits on the network. Online: write to Firebase.
+    _bzQueueWrite(path, data) {
+        if (this._offline()) { this._queueOfflineWrite(path, data, 'push'); return Promise.resolve(true); }
+        return this._dbWrite(path, data, 'push');
     },
 
     bzClose() { this.closeModal(); },
