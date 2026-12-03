@@ -43,11 +43,15 @@ const App = {
         return null;
     },
     _online() {
-        if (navigator.onLine) return true;
         if (this._nativeOnline() === true) return true;
+        if (navigator.onLine) return true;
         // Firebase's own socket being up, or a fetch that just resolved, proves
-        // the connection works even if the WebView flag is stuck on false.
-        return !!(this._wasConnected || this._netProven);
+        // the connection works even if the WebView flag is stuck on false - but
+        // only for a few seconds. Keeping that proof forever meant the app
+        // never noticed a real outage after the first successful login, so the
+        // offline warning never came back on.
+        const provenAt = this._netProvenAt || 0;
+        return (Date.now() - provenAt) < 12000;
     },
     _offline() {
         return !this._online();
@@ -69,7 +73,7 @@ const App = {
                 get: () => nativeOnline() || webviewFlag(),
             });
             this._onLinePatched = true;
-            if (nativeOnline() && !webviewFlag()) this._netProven = true;
+            if (nativeOnline() && !webviewFlag()) this._netProvenAt = Date.now();
         } catch (e) {}
     },
     async _dbGet(path, cacheKey) {
@@ -251,7 +255,7 @@ const App = {
         prof_account:'ACCOUNT',prof_leave_mess:'Leave Mess',prof_logout:'Sign out',prof_reset_pwd:'Reset password',prof_delete:'Delete account',
         prof_more:'MORE',prof_share_app:'Share App',prof_get_app:'Get Android App',prof_about:'About App',prof_contact:'Contact Developer',
         prof_elec_card:'Electricity Card',prof_manage_elec:'Add DESCO/NESCO Account',
-        prof_version:'Version 1.6.59 (build 910)',
+        prof_version:'Version 1.6.60 (build 913)',
         prof_update:'Update App',prof_download:'Download App',
         // Duty editor
         de_assign_dates:'Assign dates',de_yours:'yours',de_taken:'taken (tap to take over)',de_done:'Done',
@@ -428,7 +432,7 @@ const App = {
             prof_account:'অ্যাকাউন্ট',prof_leave_mess:'মেস ছাড়ুন',prof_logout:'সাইন আউট',prof_reset_pwd:'পাসওয়ার্ড রিসেট',prof_delete:'অ্যাকাউন্ট মুছুন',
             prof_more:'আরও',prof_share_app:'অ্যাপ শেয়ার',prof_get_app:'অ্যান্ড্রয়েড অ্যাপ নিন',prof_about:'অ্যাপ সম্পর্কে',prof_contact:'ডেভেলপারের সাথে যোগাযোগ',
             prof_elec_card:'বিদ্যুৎ কার্ড',prof_manage_elec:'DESCO/NESCO অ্যাকাউন্ট যোগ করুন',
-            prof_version:'ভার্সন 1.6.59 (বিল্ড 910)',
+            prof_version:'ভার্সন 1.6.60 (বিল্ড 913)',
             prof_update:'অ্যাপ আপডেট',prof_download:'ডাউনলোড অ্যাপ',
             // Duty editor
             de_assign_dates:'তারিখ নির্ধারণ',de_yours:'আপনার',de_taken:'নেওয়া হয়েছে (ক্লিক করে নিন)',de_done:'সম্পন্ন',
@@ -496,7 +500,7 @@ const App = {
         // a failed probe raises the offline banner once the UI is up, but only
         // when the app and Firebase agree there really is no connection.
         fetch('https://firebasedynamiclinks.googleapis.com/v1', { method: 'HEAD', mode: 'no-cors', cache: 'no-store' })
-            .then(() => { this._netProven = true; this._probeDead = false; try { this._showOnlineStatus(true); } catch (e) {} })
+            .then(() => { this._netProvenAt = Date.now(); this._probeDead = false; try { this._showOnlineStatus(true); } catch (e) {} })
             .catch(() => {
                 if (this._online()) return;
                 this._probeDead = true;
@@ -5578,12 +5582,16 @@ https://u2l.ai/MessManager
     _setupConnectivity() {
         this._syncConnectivity();
         window.addEventListener('online', () => {
-            this._netProven = true;
+            this._netProvenAt = Date.now();
             this._syncConnectivity();
         });
         window.addEventListener('offline', () => {
             // The WebView can fire "offline" on its own while the link is fine,
-            // so re-check instead of turning the banner on blindly.
+            // so re-check instead of turning the banner on blindly. When the
+            // native check agrees there is no network, drop the "just proved
+            // online" window right away so the warning appears immediately
+            // instead of waiting for the next timer tick.
+            if (this._nativeOnline() !== true) this._netProvenAt = 0;
             this._syncConnectivity();
         });
         try {
@@ -5592,7 +5600,7 @@ https://u2l.ai/MessManager
                 if (connected) {
                     // A live Firebase socket is proof of a working connection.
                     this._wasConnected = true;
-                    this._netProven = true;
+                    this._netProvenAt = Date.now();
                     this._probeDead = false;
                     this._syncConnectivity();
                 } else {
