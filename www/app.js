@@ -43,13 +43,16 @@ const App = {
         return null;
     },
     _online() {
-        if (this._nativeOnline() === true) return true;
+        // On Android the app's own check is the authority: it knows when the
+        // WiFi/mobile link really went away, so a real outage is reported even
+        // after the app has been online for a while.
+        const native = this._nativeOnline();
+        if (native === true) return true;
+        if (native === false) return false;
+        // No bridge (browser build): trust the WebView flag, but let a fetch or
+        // the Firebase socket that succeeded a few seconds ago cover the case
+        // where the WebView flag is stuck on false.
         if (navigator.onLine) return true;
-        // Firebase's own socket being up, or a fetch that just resolved, proves
-        // the connection works even if the WebView flag is stuck on false - but
-        // only for a few seconds. Keeping that proof forever meant the app
-        // never noticed a real outage after the first successful login, so the
-        // offline warning never came back on.
         const provenAt = this._netProvenAt || 0;
         return (Date.now() - provenAt) < 12000;
     },
@@ -255,7 +258,7 @@ const App = {
         prof_account:'ACCOUNT',prof_leave_mess:'Leave Mess',prof_logout:'Sign out',prof_reset_pwd:'Reset password',prof_delete:'Delete account',
         prof_more:'MORE',prof_share_app:'Share App',prof_get_app:'Get Android App',prof_about:'About App',prof_contact:'Contact Developer',
         prof_elec_card:'Electricity Card',prof_manage_elec:'Add DESCO/NESCO Account',
-        prof_version:'Version 1.6.60 (build 913)',
+        prof_version:'Version 1.6.61 (build 916)',
         prof_update:'Update App',prof_download:'Download App',
         // Duty editor
         de_assign_dates:'Assign dates',de_yours:'yours',de_taken:'taken (tap to take over)',de_done:'Done',
@@ -432,7 +435,7 @@ const App = {
             prof_account:'অ্যাকাউন্ট',prof_leave_mess:'মেস ছাড়ুন',prof_logout:'সাইন আউট',prof_reset_pwd:'পাসওয়ার্ড রিসেট',prof_delete:'অ্যাকাউন্ট মুছুন',
             prof_more:'আরও',prof_share_app:'অ্যাপ শেয়ার',prof_get_app:'অ্যান্ড্রয়েড অ্যাপ নিন',prof_about:'অ্যাপ সম্পর্কে',prof_contact:'ডেভেলপারের সাথে যোগাযোগ',
             prof_elec_card:'বিদ্যুৎ কার্ড',prof_manage_elec:'DESCO/NESCO অ্যাকাউন্ট যোগ করুন',
-            prof_version:'ভার্সন 1.6.60 (বিল্ড 913)',
+            prof_version:'ভার্সন 1.6.61 (বিল্ড 916)',
             prof_update:'অ্যাপ আপডেট',prof_download:'ডাউনলোড অ্যাপ',
             // Duty editor
             de_assign_dates:'তারিখ নির্ধারণ',de_yours:'আপনার',de_taken:'নেওয়া হয়েছে (ক্লিক করে নিন)',de_done:'সম্পন্ন',
@@ -5611,7 +5614,7 @@ https://u2l.ai/MessManager
         // While the app believes it is offline, re-check every few seconds so a
         // recovered connection clears the banner and reloads data without a restart.
         clearInterval(this._netTimer);
-        this._netTimer = setInterval(() => { this._syncConnectivity(); }, 10000);
+        this._netTimer = setInterval(() => { this._syncConnectivity(); }, 5000);
     },
     _syncConnectivity() {
         const online = this._online();
