@@ -330,10 +330,9 @@ task release {
         // the archived notes and the fresh four-section draft.
  runCmd([gh, 'release', 'create', tagName, new File(repoRoot, apkName).absolutePath,
                  '--repo', 'mhasanbogura/messmanager',
-                 --
-                '--title', "Mess Manager v${v} (build ${b})",
-                '--notes', releaseNotes,
-                '--latest'], repoRoot, false)
+                 '--title', "Mess Manager v${v} (build ${b})",
+                 '--notes', releaseNotes,
+                 '--latest'], repoRoot, false)
 
                 println "Released ${tagName} on GitHub with ${apkName}"
     }
