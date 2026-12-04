@@ -409,6 +409,9 @@ task generateReleaseNotes {
         def order = ['## New Features', '## Improvements', '## Changes', '## Bug Fixes']
         def buckets = [:]
         order.each { buckets[it] = [] }
+        // Check for -Pnew flag: when set, new files go to New Features,
+        // all other changes get merged under Improvements
+        def useNewFlag = project.hasProperty('new')
         files.each { entry ->
             def code = entry[0]
             def path = entry[1]
@@ -418,6 +421,10 @@ task generateReleaseNotes {
             def n = path.toLowerCase()
             def section
             if (added) section = '## New Features'
+            else if (useNewFlag) {
+                // -Pnew flag: new files go to New Features, all other changes go to Improvements
+                section = '## Improvements'
+            }
             else if (n.endsWith('.css') || n.endsWith('.html') || n.contains('/res/')) section = '## Improvements'
             else if (n.endsWith('.gradle') || n.endsWith('.md') || n.endsWith('.json') ||
                     n.endsWith('.xml') || n.endsWith('.yml') || n.endsWith('.yaml')) section = '## Changes'

@@ -613,10 +613,20 @@ const App = {
         });
         this.bindEvents();
         this.bindBackButton();
+        // Web counterpart of the native app-resume refresh: re-read the Google
+        // profile when the tab/window comes back to the foreground.
+        document.addEventListener('visibilitychange', () => {
+            if (document.visibilityState === 'visible' && this.currentUser) {
+                try { this.refreshUserProfile(); } catch (e) {}
+            }
+        });
         auth.onAuthStateChanged(async user => {
             if (user) {
                 this.currentUser = user;
                 this._bootMark('auth');
+                // Re-read the Google account (name + Gmail photo) on every app
+                // open so a changed picture is never stuck at the sign-in copy.
+                try { this.refreshUserProfile(true); } catch (e) {}
                 if (this._bootedFromCache) {
                     // The mess is already on screen: only verify it now, plus the
                     // account's own record, both without holding up the UI.
@@ -852,6 +862,8 @@ const App = {
                     if (state.isActive && this.currentUser && this.messId) {
                         this.showApp();
                         this._watchMessLive();
+                        // App Store-style resume refresh: re-read the Gmail photo.
+                        try { this.refreshUserProfile(); } catch (e) {}
                         this.loadDashboard();
                         this._cacheDriveFiles();
                         this._applySafeInsets(10);
@@ -1491,6 +1503,8 @@ const App = {
                 icon.style.transform = '';
                 icon.style.animation = 'spin 1s linear infinite';
                 show(14);
+                // Pull-to-refresh also re-reads the Google profile photo.
+                try { this.refreshUserProfile(true); } catch (err) {}
                 try { this._refreshCurrentPage(); } catch (err) {}
                 setTimeout(() => { icon.style.animation = ''; hide(); }, 900);
             } else { hide(); }
@@ -2338,9 +2352,11 @@ const App = {
                 const color = colors[i % colors.length];
                 const email = u.email || m.email || '';
                 const isYou = id === this.myKey() || id === (this.currentUser ? this.currentUser.uid : '');
-                let profilePic = '';
-                try { const picSnap = await db.ref(`users/${id}/profilePicture`).once('value'); profilePic = picSnap.val() || ''; } catch (e) {}
-                const avatarStyle = profilePic ? `background-image:url(${profilePic});background-size:cover;background-position:center;color:transparent` : `background:${color}`;
+                // Gmail photo synced by refreshUserProfile(), with the older
+                // uploaded picture as fallback for accounts without one.
+                const localPhoto = isYou ? this._gmailPhotoUrl(this.currentUser) : '';
+                const profilePic = localPhoto || u.photoURL || u.profilePicture || '';
+                const avatarStyle = profilePic ? `background-image:url("${profilePic}");background-size:cover;background-position:center;color:transparent` : `background:${color}`;
                 let actionsHtml = '';
                 const canManage = this.userRole === 'admin' || this.canDo('manage');
                 if (isYou && isAdmin) {
@@ -2746,28 +2762,11 @@ https://u2l.ai/MessManager
             const monthEnd = month + '-' + String(daysInMonth).padStart(2, '0');
 
             const userName = this.currentUser?.displayName || 'User';
-            const initial = (userName.trim()[0] || 'U').toUpperCase();
 
-            const avatarEl = document.getElementById('dash-avatar');
-            if (avatarEl) {
-                avatarEl.textContent = initial;
-                const applyPic = pic => {
-                    if (pic && typeof pic === 'string') {
-                        avatarEl.style.backgroundImage = `url(${pic})`;
-                        avatarEl.style.backgroundSize = 'cover';
-                        avatarEl.style.backgroundPosition = 'center';
-                        avatarEl.textContent = '';
-                    }
-                };
-                const pic = this._cacheGetGlobal('profilePic');
-                if (pic) applyPic(pic);
-                else if (this._online()) {
-                    db.ref(`users/${this.myKey()}/profilePicture`).once('value').then(s => {
-                        const p = s.val();
-                        if (p) { this._cacheSetGlobal('profilePic', p); applyPic(p); }
-                    }).catch(() => {});
-                }
-            }
+            // Gmail account photo (refreshed by refreshUserProfile on app open,
+            // resume and pull-to-refresh) instead of a fixed sign-in snapshot.
+            this._applyMyAvatar();
+
             const usernameEl = document.getElementById('dash-username');
             if (usernameEl) usernameEl.textContent = userName;
 
@@ -5684,20 +5683,9 @@ https://u2l.ai/MessManager
                 if (vEl) vEl.textContent = `Version ${info.version} (build ${info.build})`;
             }
         } catch (e) {}
-        try {
-            let photo = this._cacheGetGlobal('profilePic');
-            if (!photo) {
-                photo = await db.ref(`users/${u.uid}/profilePicture`).once('value').then(s => s.val());
-                if (photo) this._cacheSetGlobal('profilePic', photo);
-            }
-            if (photo && typeof photo === 'string') {
-                this.setProfilePic(photo);
-            } else {
-                const initial = (u.displayName || 'U').charAt(0).toUpperCase();
-                const avatar = document.getElementById('prof-avatar');
-                if (avatar) avatar.textContent = initial;
-            }
-        } catch (e) {}
+        // Opening Settings re-reads the Google profile so the name and Gmail
+        // photo always match the account, never a stale cached copy.
+        try { await this.refreshUserProfile(); } catch (e) { this._applyMyAvatar(); }
         const saved = localStorage.getItem('mess_theme') || 'system';
         const dt = document.getElementById('prof-device-theme');
         const ot = document.getElementById('prof-oled-theme');
@@ -7996,18 +7984,148 @@ https://u2l.ai/MessManager
         document.getElementById('modal').classList.add('confirm-mode');
     },
     signOut() { this._stopMessLive(); auth.signOut(); },
-    setProfilePic(dataUrl) {
-        const ids = ['prof-avatar', 'dash-avatar'];
-        ids.forEach(id => {
-            const el = document.getElementById(id);
-            if (el) {
-                el.style.backgroundImage = `url(${dataUrl})`;
-                el.style.backgroundSize = 'cover';
-                el.style.backgroundPosition = 'center';
-                el.textContent = '';
-                el.style.color = 'transparent';
+
+    // ── profile avatar (Google / Gmail account photo) ─────────────
+    // The Google account photo is the source of truth. refreshUserProfile()
+    // re-reads it on app open, resume and pull-to-refresh, so a picture changed
+    // at Google appears on the next refresh instead of staying fixed at the
+    // copy Firebase cached when the user signed in (App Store behaviour).
+    _profileInitial() {
+        const u = this.currentUser || {};
+        const name = (u.displayName || u.email || 'U').trim();
+        return (name[0] || 'U').toUpperCase();
+    },
+    _gmailPhotoUrl(u) {
+        if (!u) return '';
+        if (typeof u.photoURL === 'string' && u.photoURL.trim()) return u.photoURL.trim();
+        // Some sessions expose the Google picture only on the provider entry.
+        const providers = Array.isArray(u.providerData) ? u.providerData : [];
+        const p = providers.find(x => x && typeof x.photoURL === 'string' && x.photoURL.trim());
+        return p ? p.photoURL.trim() : '';
+    },
+    _profilePhotoUrl() {
+        const gmail = this._gmailPhotoUrl(this.currentUser);
+        if (gmail) return gmail;
+        // Accounts without a Google photo keep the picture uploaded earlier.
+        const legacy = this._cacheGetGlobal('profilePic');
+        return typeof legacy === 'string' ? legacy : '';
+    },
+    // A Gmail photo URL is re-downloaded on refresh, not served from the
+    // long-lived browser/WebView image cache: the `cb` query makes the URL a
+    // new cache entry. Google's image CDN ignores the extra parameter.
+    _avatarCacheBust(url, bust) {
+        if (!bust || !/^https?:/i.test(url)) return url;
+        return url + (url.indexOf('?') === -1 ? '?' : '&') + 'cb=' + bust;
+    },
+    _applyAvatarPhoto(el, url, initial, bust) {
+        if (!el) return;
+        const base = url || '';
+        const key = this._avatarCacheBust(base, bust);
+        // The same picture is already on screen (or loading): don't touch it
+        // unless a new cache-busted URL (an explicit re-read) was requested.
+        if (el._avatarBase === base) {
+            if (bust) {
+                if (el._avatarUrl === key) return;
+            } else if (el._avatarLoaded || el._avatarUrl) {
+                return;
             }
-        });
+        }
+        // When only re-downloading the same picture (refresh), keep it on
+        // screen until the fresh copy is ready instead of flashing the letter.
+        const samePicture = el._avatarBase === base && el._avatarLoaded && !!el.style.backgroundImage;
+        el._avatarBase = base;
+        el._avatarUrl = key;
+        const seq = el._avatarSeq = (el._avatarSeq || 0) + 1;
+        if (!samePicture) {
+            // Keep the initial visible until the picture has actually decoded,
+            // so a slow or failed download never leaves an empty square.
+            el.textContent = initial;
+            el.style.backgroundImage = '';
+            el.style.backgroundSize = '';
+            el.style.backgroundPosition = '';
+            el.style.backgroundRepeat = '';
+            el.style.color = '';
+        }
+        if (!key) { el._avatarLoaded = true; return; }
+        const apply = src => {
+            if (el._avatarSeq !== seq) return;
+            el._avatarUrl = src;
+            el._avatarLoaded = true;
+            el.style.backgroundImage = `url("${src}")`;
+            el.style.backgroundSize = 'cover';
+            el.style.backgroundPosition = 'center';
+            el.style.backgroundRepeat = 'no-repeat';
+            el.style.color = 'transparent';
+            el.textContent = '';
+        };
+        const img = new Image();
+        img.onload = () => apply(key);
+        img.onerror = () => {
+            if (el._avatarSeq !== seq) return;
+            el._avatarLoaded = false;
+            el._avatarUrl = '';
+            if (key === base) return;
+            // Offline or the cache-busted copy was refused: show the plain URL,
+            // which may already be cached on the device.
+            const fallback = new Image();
+            fallback.onload = () => apply(base);
+            fallback.onerror = () => { el._avatarLoaded = false; };
+            fallback.src = base;
+        };
+        img.src = key;
+    },
+    _applyMyAvatar(bust) {
+        const initial = this._profileInitial();
+        const url = this._profilePhotoUrl();
+        this._applyAvatarPhoto(document.getElementById('dash-avatar'), url, initial, bust);
+        this._applyAvatarPhoto(document.getElementById('prof-avatar'), url, initial, bust);
+    },
+    async refreshUserProfile(force) {
+        const user = auth.currentUser || this.currentUser;
+        if (!user) return;
+        const now = Date.now();
+        let reloaded = false;
+        // onResume + the first paint both ask for a refresh; debounce the
+        // duplicate while still letting pull-to-refresh force a fresh read.
+        if (force || now - (this._lastProfileRefreshAt || 0) >= 2000) {
+            this._lastProfileRefreshAt = now;
+            try {
+                if (this._online() && typeof user.reload === 'function') {
+                    await user.reload();
+                    reloaded = true;
+                }
+            } catch (e) { /* offline or token issue: keep the saved profile */ }
+            this.currentUser = auth.currentUser || user;
+        }
+        // Only force a fresh image download when the profile was really re-read.
+        this._applyMyAvatar(reloaded ? now : 0);
+        const u = this.currentUser || user;
+        const name = u.displayName || 'User';
+        const dashName = document.getElementById('dash-username');
+        if (dashName) dashName.textContent = name;
+        const profName = document.getElementById('prof-name');
+        if (profName) profName.textContent = name;
+        const profEmail = document.getElementById('prof-email');
+        if (profEmail) profEmail.textContent = u.email || '-';
+        this._syncGmailPhoto(u);
+    },
+    _syncGmailPhoto(user) {
+        // Mirror the photo URL onto the account record so the People list can
+        // show the same Gmail picture to the other mess members.
+        if (!user || this._offline()) return;
+        const key = this._keyFor(user);
+        const photo = this._gmailPhotoUrl(user);
+        if (!key || !photo || this._syncedGmailPhoto === photo) return;
+        db.ref(`users/${key}/photoURL`).set(photo).then(() => {
+            this._syncedGmailPhoto = photo;
+        }).catch(() => {});
+    },
+    setProfilePic(dataUrl) {
+        if (!dataUrl || typeof dataUrl !== 'string') return;
+        this._cacheSetGlobal('profilePic', dataUrl);
+        const initial = this._profileInitial();
+        ['prof-avatar', 'dash-avatar'].forEach(id =>
+            this._applyAvatarPhoto(document.getElementById(id), dataUrl, initial));
     },
 
     changeProfilePicture() {
