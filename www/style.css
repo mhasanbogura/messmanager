@@ -3602,14 +3602,15 @@ img, canvas { max-width: 100%; }
 [data-theme="oled"] .aam-box { background: #0d0d0d; border-color: #1a1a1a; }
 
 #connectivity-banner {
-    position: fixed; bottom: calc(var(--nav-top) + var(--g-btm)); left: 0; right: 0; z-index: 9998;
+    position: fixed; bottom: var(--nav-top); left: 0; right: 0; z-index: 9998;
     display: flex; align-items: center; justify-content: center; gap: 8px;
-    padding: 10px 16px; font-size: 13px; font-weight: 500;
-    background: #333; color: #fff; transition: transform .3s, opacity .3s;
+    padding: 10px 40px; font-size: 13px; font-weight: 500; text-align: center;
+    background: #444444; color: #fff; transition: transform .3s, opacity .3s;
 }
 #connectivity-banner.hidden { transform: translateY(100%); opacity: 0; pointer-events: none; }
-#connectivity-banner .material-icons-round { font-size: 18px; }
-[data-theme="oled"] #connectivity-banner { background: #141414; }
+#connectivity-banner .material-icons-round { font-size: 18px; position: absolute; left: 14px; }
+#connectivity-banner .conn-text { flex: 1; text-align: center; }
+[data-theme="oled"] #connectivity-banner { background: #4a4a4a; }
 [data-lang="bn"] body, [lang="bn"] body { font-family: 'Kalpurush', 'Noto Sans Bengali', 'Inter', sans-serif; }
 [data-lang="bn"] .aprof-label, [data-lang="bn"] .aprof-desc-inline,
 [data-lang="bn"] .aprof-section-title, [data-lang="bn"] h1, [data-lang="bn"] h2,
@@ -3689,6 +3690,19 @@ img, canvas { max-width: 100%; }
 #app-screen.on-addmeal .main-content,
 #app-screen.on-addcost .main-content,
 #app-screen.on-adddeposit .main-content { padding-bottom: calc(var(--nav-top) + var(--g-btm) * 2 + var(--foot-h)) !important; }
+/* The offline banner is fixed in the strip right above the bottom bar, so it
+   used to sit on top of the last row of every page. While it is showing,
+   every page reserves one more gap plus the banner's measured height, which
+   keeps the end of the content readable above the warning. */
+body.conn-offline .main-content,
+body.conn-offline #app-screen[class] .main-content { padding-bottom: calc(var(--nav-top) + var(--g-btm) + max(var(--conn-banner-h, 0px), 50px)) !important; }
+body.conn-offline #app-screen.on-meals .main-content,
+body.conn-offline #app-screen.on-bazaar .main-content,
+body.conn-offline #app-screen.on-balance .main-content { padding-bottom: calc(var(--nav-top) + var(--g-btm) * 2 + var(--fab-h) + max(var(--conn-banner-h, 0px), 50px)) !important; }
+body.conn-offline #app-screen.on-notices .main-content { padding-bottom: calc(var(--nav-top) + var(--g-btm) * 2 + var(--nfab-h) + max(var(--conn-banner-h, 0px), 50px)) !important; }
+body.conn-offline #app-screen.on-addmeal .main-content,
+body.conn-offline #app-screen.on-addcost .main-content,
+body.conn-offline #app-screen.on-adddeposit .main-content { padding-bottom: calc(var(--nav-top) + var(--g-btm) * 2 + var(--foot-h) + max(var(--conn-banner-h, 0px), 50px)) !important; }
 .aam-body, .abn-body { padding-bottom: 0 !important; }
 
 /* Mess select list: leave/remove button */

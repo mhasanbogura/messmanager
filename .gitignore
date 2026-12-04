@@ -12,6 +12,7 @@ _merge/
 app-debug.apk
 icon-test.html
 members-screenshot*.png
+.test-screens/
 android/app/src/main/assets/public/
 android/app/src/main/assets/fonts/
 .tmp/
