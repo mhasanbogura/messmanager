@@ -2505,6 +2505,13 @@ select.input-sm { cursor: pointer; }
 .aprof-row .material-icons-round:first-child { font-size: 22px; color: var(--text); opacity: .5; flex-shrink: 0; }
 .aprof-label { flex: 1; font-size: 15px; color: var(--text); }
 .aprof-chevron { font-size: 20px !important; color: var(--text) !important; opacity: .3 !important; flex-shrink: 0; }
+/* "Update available" badge: purple circle with a white "!" before the chevron. */
+.aprof-update-badge {
+    width: 18px; height: 18px; border-radius: 50%; flex-shrink: 0;
+    background: #a78bfa; color: #fff;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 12px; font-weight: 700; line-height: 1;
+}
 .aprof-value { font-size: 14px; color: #777; display: flex; align-items: center; gap: 2px; }
 .aprof-row .material-icons-round:last-child { font-size: 20px; color: #ccc; }
 .aprof-desc { font-size: 13px; color: #777; padding: 14px 14px 0; line-height: 1.5; }

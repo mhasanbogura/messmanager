@@ -294,8 +294,8 @@ const App = {
         prof_account:'ACCOUNT',prof_leave_mess:'Leave Mess',prof_logout:'Sign out',prof_reset_pwd:'Reset password',prof_delete:'Delete account',
         prof_more:'MORE',prof_share_app:'Share App',prof_get_app:'Get Android App',prof_about:'About App',prof_contact:'Contact Developer',
         prof_elec_card:'Electricity Card',prof_manage_elec:'Add DESCO/NESCO Account',
-        prof_version:'Version 1.6.87 (build 994)',
-        prof_update:'Update App',prof_download:'Download App',
+        prof_version:'Version 1.6.88 (build 997)',
+        prof_update:'Update App',prof_update_available:'Update available',prof_download:'Download App',
         // Duty editor
         de_assign_dates:'Assign dates',de_yours:'yours',de_taken:'taken (tap to take over)',de_done:'Done',
         // Select Month
@@ -471,8 +471,8 @@ const App = {
             prof_account:'অ্যাকাউন্ট',prof_leave_mess:'মেস ছাড়ুন',prof_logout:'সাইন আউট',prof_reset_pwd:'পাসওয়ার্ড রিসেট',prof_delete:'অ্যাকাউন্ট মুছুন',
             prof_more:'আরও',prof_share_app:'অ্যাপ শেয়ার',prof_get_app:'অ্যান্ড্রয়েড অ্যাপ নিন',prof_about:'অ্যাপ সম্পর্কে',prof_contact:'ডেভেলপারের সাথে যোগাযোগ',
             prof_elec_card:'বিদ্যুৎ কার্ড',prof_manage_elec:'DESCO/NESCO অ্যাকাউন্ট যোগ করুন',
-            prof_version:'ভার্সন 1.6.87 (বিল্ড 994)',
-            prof_update:'অ্যাপ আপডেট',prof_download:'ডাউনলোড অ্যাপ',
+            prof_version:'ভার্সন 1.6.88 (বিল্ড 997)',
+            prof_update:'অ্যাপ আপডেট',prof_update_available:'আপডেট পাওয়া গেছে',prof_download:'ডাউনলোড অ্যাপ',
             // Duty editor
             de_assign_dates:'তারিখ নির্ধারণ',de_yours:'আপনার',de_taken:'নেওয়া হয়েছে (ক্লিক করে নিন)',de_done:'সম্পন্ন',
             // Select Month
@@ -5759,6 +5759,7 @@ https://u2l.ai/MessManager
         }
         
         setTimeout(() => this._applyPlatformRows(), 200); // Small delay to ensure DOM is ready
+        this._refreshUpdateBadge(); // native only: keeps the row's update state current
         const autoUpd = document.getElementById('prof-auto-update');
         // Auto Update is ON by default: a fresh install (no stored choice) gets
         // the launch scan; only an explicit "off" ('0') disables it.
@@ -6199,6 +6200,85 @@ https://u2l.ai/MessManager
         // Auto Update is app-only: only the APK can install its own update, so
         // the browser build hides the row entirely.
         if (autoRow) autoRow.style.display = native ? 'flex' : 'none';
+        // Native: the row shows "Update available" + a purple "!" badge when the
+        // last Drive scan found a newer build (see _refreshUpdateBadge).
+        if (native) this._setUpdateRowState(!!(this._storedUpdateState() || {}).available);
+    },
+
+    /* ---------- Update App row · "Update available" state ---------- */
+
+    /* Last Drive scan result, kept in localStorage so the row keeps its
+       "Update available" label across restarts (the scan itself is throttled).
+       `build` is the build the scan compared against, so a scan made before the
+       app was updated can never keep the badge on afterwards. */
+    _saveUpdateState(info) {
+        try {
+            localStorage.setItem('mess_update_state', JSON.stringify({
+                available: !!(info && info.available),
+                name: (info && info.latestName) || '',
+                build: (info && info.current) || 0,
+                at: Date.now()
+            }));
+        } catch (e) { /* storage unavailable */ }
+    },
+
+    // Stored scan result, or null when there is none / it is over a day old.
+    _storedUpdateState() {
+        try {
+            const st = JSON.parse(localStorage.getItem('mess_update_state') || 'null');
+            if (!st || !st.at || Date.now() - st.at > 24 * 60 * 60 * 1000) return null;
+            return st;
+        } catch (e) { return null; }
+    },
+
+    /* Native Settings row: "Update available" + badge when a newer build
+       exists, plain "Update App" otherwise. The web row is "Download App" and
+       never takes this state. */
+    _setUpdateRowState(available) {
+        if (!this._isNativeApp()) return;
+        const row = document.getElementById('row-update-app');
+        if (!row) return;
+        const key = available ? 'prof_update_available' : 'prof_update';
+        const lbl = row.querySelector('.aprof-label');
+        if (lbl) {
+            lbl.setAttribute('data-lang-key', key);
+            const lang = localStorage.getItem('mess_lang') || 'en';
+            const text = lang === 'bn' ? this._bnText(key) : this._translations[key];
+            if (text) lbl.textContent = text;
+        }
+        let badge = row.querySelector('.aprof-update-badge');
+        if (available && !badge) {
+            badge = document.createElement('span');
+            badge.className = 'aprof-update-badge';
+            badge.textContent = '!';
+            row.insertBefore(badge, row.querySelector('.aprof-chevron'));
+        } else if (!available && badge) {
+            badge.remove();
+        }
+    },
+
+    /* Opening Settings refreshes that state (native only, at most once every 10
+       minutes) so the badge is right without tapping the row. */
+    async _refreshUpdateBadge() {
+        if (!this._isNativeApp()) return;
+        const stored = this._storedUpdateState();
+        const current = await this._currentBuild();
+        // A scan made against a different installed build is stale (the app was
+        // updated since), so it must not keep saying "Update available".
+        const usable = !!stored && (!stored.build || stored.build === current);
+        this._setUpdateRowState(!!(usable && stored.available));
+        let due = true;
+        try {
+            const last = parseInt(localStorage.getItem('mess_update_row_scan') || '0', 10) || 0;
+            due = Date.now() - last > 10 * 60 * 1000;
+        } catch (e) { /* storage unavailable */ }
+        if (usable && !due) return;
+        try { localStorage.setItem('mess_update_row_scan', String(Date.now())); } catch (e) {}
+        const info = await this._scanDriveForUpdate();
+        if (info && info.ok) {
+            this._saveUpdateState(info);
+            this._setUpdateRowState(info.available);
+        }
     },
     /* ---------- Electricity card · DESCO / NESCO ---------- */
     _elecCfg: null,
@@ -8501,6 +8581,7 @@ https://u2l.ai/MessManager
                 ok: true,
                 available,
                 build: maxBuild,
+                current,
                 version: latestVersion,
                 // Show the version number (e.g. "1.6.4"), not the build number.
                 latestName: latestVersion || `Build ${maxBuild}`,
@@ -8521,6 +8602,7 @@ https://u2l.ai/MessManager
         if (!this._isNativeApp()) return;
         if (localStorage.getItem('mess_auto_update') === '0') return;
         const info = await this._scanDriveForUpdate();
+        if (info && info.ok) { this._saveUpdateState(info); this._setUpdateRowState(info.available); }
         if (info && info.ok && info.available) this.showForcedUpdatePopup(info);
     },
 
@@ -8529,6 +8611,7 @@ https://u2l.ai/MessManager
         if (this._updatingForUpdate) return;
         this.toast('Checking for updates...', 'info');
         const info = await this._scanDriveForUpdate();
+        if (info && info.ok) { this._saveUpdateState(info); this._setUpdateRowState(info.available); }
         if (info && info.ok && info.available) {
             this.showForcedUpdatePopup(info);
         } else if (info && info.ok) {
