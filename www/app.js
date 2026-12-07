@@ -298,7 +298,7 @@ const App = {
         prof_account:'ACCOUNT',prof_leave_mess:'Leave Mess',prof_logout:'Sign out',prof_reset_pwd:'Reset password',prof_delete:'Delete account',
         prof_more:'MORE',prof_share_app:'Share App',prof_get_app:'Get Android App',prof_about:'About App',prof_contact:'Contact Developer',
         prof_elec_card:'Electricity Card',prof_manage_elec:'Add DESCO/NESCO Account',
-        prof_version:'Version 1.6.92 (build 1009)',
+        prof_version:'Version 1.6.93 (build 1012)',
         prof_update:'Update App',prof_update_available:'Update available',prof_download:'Download App',
         // Duty editor
         de_assign_dates:'Assign dates',de_yours:'yours',de_taken:'taken (tap to take over)',de_done:'Done',
@@ -475,7 +475,7 @@ const App = {
             prof_account:'অ্যাকাউন্ট',prof_leave_mess:'মেস ছাড়ুন',prof_logout:'সাইন আউট',prof_reset_pwd:'পাসওয়ার্ড রিসেট',prof_delete:'অ্যাকাউন্ট মুছুন',
             prof_more:'আরও',prof_share_app:'অ্যাপ শেয়ার',prof_get_app:'অ্যান্ড্রয়েড অ্যাপ নিন',prof_about:'অ্যাপ সম্পর্কে',prof_contact:'ডেভেলপারের সাথে যোগাযোগ',
             prof_elec_card:'বিদ্যুৎ কার্ড',prof_manage_elec:'DESCO/NESCO অ্যাকাউন্ট যোগ করুন',
-            prof_version:'ভার্সন 1.6.92 (বিল্ড 1009)',
+            prof_version:'ভার্সন 1.6.93 (বিল্ড 1012)',
             prof_update:'অ্যাপ আপডেট',prof_update_available:'আপডেট পাওয়া গেছে',prof_download:'ডাউনলোড অ্যাপ',
             // Duty editor
             de_assign_dates:'তারিখ নির্ধারণ',de_yours:'আপনার',de_taken:'নেওয়া হয়েছে (ক্লিক করে নিন)',de_done:'সম্পন্ন',
@@ -3469,11 +3469,17 @@ https://u2l.ai/MessManager
     async openMonthManagerPicker() {
         if (!this.messId) return;
         const lang = this._currentLang;
-        if (this.userRole !== 'admin') {
+        if (!this._permsLoaded) { try { await this.loadMyPerms(); } catch (e) {} }
+        const sm = this.getSelMonth();
+        const current = this._monthManager || null;
+        // A month with nobody can be claimed or handed to anyone by any member;
+        // once it has a manager only that manager, a Manage People & Members
+        // holder or a mess admin can change it.
+        const canPick = this.userRole === 'admin' || this.canDo('manage') || !current || current.memberId === this.myKey();
+        if (!canPick) {
             this.toast(lang === 'bn' ? 'শুধু ম্যানেজার এটি বদলাতে পারেন' : 'Only the manager can change this', 'error', 'toast-perm');
             return;
         }
-        const sm = this.getSelMonth();
         const monthLabel = this.fmtMonth(sm.date);
         let members = {};
         try { members = (await this._dbGet(`messes/${this.messId}/members`, 'members')) || {}; } catch (e) { members = {}; }
@@ -3492,7 +3498,6 @@ https://u2l.ai/MessManager
             ids.push(id);
         });
         ids.sort((a, b) => ((members[a] || {}).name || '').localeCompare((members[b] || {}).name || ''));
-        const current = this._monthManager || null;
         document.getElementById('modal-title').textContent = lang === 'bn' ? `${monthLabel} মাসের ম্যানেজার` : `Manager for ${monthLabel}`;
         const body = document.getElementById('modal-body');
         const hint = current ? '' : `<div class="mm-pick-hint">${lang === 'bn' ? 'এই মাসের জন্য এখনো কেউ নির্বাচিত হয়নি' : 'No manager picked for this month yet'}</div>`;
@@ -3508,7 +3513,12 @@ https://u2l.ai/MessManager
     async setMonthManager(memberId) {
         if (!this.messId) return;
         const lang = this._currentLang;
-        if (this.userRole !== 'admin') { this.closeModal(); return; }
+        if (!this._permsLoaded) { try { await this.loadMyPerms(); } catch (e) {} }
+        // Same rule as the picker: the empty-month case is open to everyone,
+        // a month that already has a manager is theirs, an admin's or a
+        // Manage People & Members holder's to change.
+        const mine = !!(this._monthManager && this._monthManager.memberId === this.myKey());
+        if (this.userRole !== 'admin' && !this.canDo('manage') && this._monthManager && !mine) { this.closeModal(); return; }
         const sm = this.getSelMonth();
         const path = `messes/${this.messId}/monthManagers/${sm.key}`;
         try {
