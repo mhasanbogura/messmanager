@@ -335,10 +335,12 @@ task release {
                 // This release's notes were read, archived to release-notes/v<ver>.md
         // and the draft was cleared above (step 2b), so this commit holds both
         // the archived notes and the fresh two-section draft.
+ // The notes go through a file: a release body often contains quotes, and a
+ // quoted --notes argument is split apart on Windows.
  runCmd([gh, 'release', 'create', tagName, new File(repoRoot, apkName).absolutePath,
                  '--repo', 'mhasanbogura/messmanager',
                  '--title', "Mess Manager v${v} (build ${b})",
-                 '--notes', releaseNotes,
+                 '--notes-file', new File(notesDir, "v${v}.md").absolutePath,
                  '--latest'], repoRoot, false)
 
                 println "Released ${tagName} on GitHub with ${apkName}"
