@@ -298,7 +298,7 @@ const App = {
         prof_account:'ACCOUNT',prof_leave_mess:'Leave Mess',prof_logout:'Sign out',prof_reset_pwd:'Reset password',prof_delete:'Delete account',
         prof_more:'MORE',prof_share_app:'Share App',prof_get_app:'Get Android App',prof_about:'About App',prof_contact:'Contact Developer',
         prof_elec_card:'Electricity Card',prof_manage_elec:'Add DESCO/NESCO Account',
-        prof_version:'Version 1.6.93 (build 1012)',
+        prof_version:'Version 1.6.94 (build 1015)',
         prof_update:'Update App',prof_update_available:'Update available',prof_download:'Download App',
         // Duty editor
         de_assign_dates:'Assign dates',de_yours:'yours',de_taken:'taken (tap to take over)',de_done:'Done',
@@ -475,7 +475,7 @@ const App = {
             prof_account:'অ্যাকাউন্ট',prof_leave_mess:'মেস ছাড়ুন',prof_logout:'সাইন আউট',prof_reset_pwd:'পাসওয়ার্ড রিসেট',prof_delete:'অ্যাকাউন্ট মুছুন',
             prof_more:'আরও',prof_share_app:'অ্যাপ শেয়ার',prof_get_app:'অ্যান্ড্রয়েড অ্যাপ নিন',prof_about:'অ্যাপ সম্পর্কে',prof_contact:'ডেভেলপারের সাথে যোগাযোগ',
             prof_elec_card:'বিদ্যুৎ কার্ড',prof_manage_elec:'DESCO/NESCO অ্যাকাউন্ট যোগ করুন',
-            prof_version:'ভার্সন 1.6.93 (বিল্ড 1012)',
+            prof_version:'ভার্সন 1.6.94 (বিল্ড 1015)',
             prof_update:'অ্যাপ আপডেট',prof_update_available:'আপডেট পাওয়া গেছে',prof_download:'ডাউনলোড অ্যাপ',
             // Duty editor
             de_assign_dates:'তারিখ নির্ধারণ',de_yours:'আপনার',de_taken:'নেওয়া হয়েছে (ক্লিক করে নিন)',de_done:'সম্পন্ন',
@@ -2466,7 +2466,7 @@ const App = {
                     </div>`;
                 } else {
                     const showRemove = canManage;
-                    const showPromote = canManage || iAmMonthMgr || !monthMgr;
+                    const showPromote = this.userRole === 'admin' || iAmMonthMgr || !monthMgr;
                     if (showRemove || showPromote) {
                         actionsHtml = `<div class="fp-actions">
                             ${showRemove ? `<button class="fp-btn fp-btn-red" onclick="event.stopPropagation();App.removePerson('${id}','${this.esc(m.name||'')}')">Remove</button>` : ''}
@@ -2531,13 +2531,11 @@ const App = {
     async promoteToManager(uid, name) {
         if (!this.messId || !this.currentUser) return;
         // An empty month can be handed to anyone by any member; once a manager is
-        // set only that manager, or someone with the manage permission, may change
-        // who holds it.
+        // set only that manager or an admin may change who holds it.
         const sm = this.getSelMonth();
         let mgr = null;
         try { const s = await db.ref(`messes/${this.messId}/monthManagers/${sm.key}`).once('value'); mgr = s.val() || null; } catch (e) { mgr = null; }
-        const canManage = this.userRole === 'admin' || this.canDo('manage');
-        if (mgr && !canManage && mgr.memberId !== this.myKey()) return;
+        if (mgr && this.userRole !== 'admin' && mgr.memberId !== this.myKey()) return;
         const lang = this._currentLang || 'en';
         const who = name || 'this member';
         const q = lang === 'bn' ? `${who} কে এই মাসের ম্যানেজার করবেন?` : `Make ${who} the manager for this month?`;
@@ -3473,9 +3471,8 @@ https://u2l.ai/MessManager
         const sm = this.getSelMonth();
         const current = this._monthManager || null;
         // A month with nobody can be claimed or handed to anyone by any member;
-        // once it has a manager only that manager, a Manage People & Members
-        // holder or a mess admin can change it.
-        const canPick = this.userRole === 'admin' || this.canDo('manage') || !current || current.memberId === this.myKey();
+        // once it has a manager only that manager or a mess admin can change it.
+        const canPick = this.userRole === 'admin' || !current || current.memberId === this.myKey();
         if (!canPick) {
             this.toast(lang === 'bn' ? 'শুধু ম্যানেজার এটি বদলাতে পারেন' : 'Only the manager can change this', 'error', 'toast-perm');
             return;
@@ -3484,28 +3481,44 @@ https://u2l.ai/MessManager
         let members = {};
         try { members = (await this._dbGet(`messes/${this.messId}/members`, 'members')) || {}; } catch (e) { members = {}; }
         if (!Object.keys(members).length) members = this._cacheGet('members') || {};
-        // One row per person: a mess can still hold both the uid row and the
-        // e-mail row for the same member, and the name-only member_ rows win.
-        const allIds = Object.keys(members).filter(id => (members[id] || {}).status !== 'pending');
-        allIds.sort((a, b) => (b.startsWith('member_') ? 1 : 0) - (a.startsWith('member_') ? 1 : 0));
-        const seenPerson = new Set();
-        const ids = [];
-        allIds.forEach(id => {
-            const m = members[id] || {};
-            const k = String(m.name || m.email || id).trim().toLowerCase();
-            if (seenPerson.has(k)) return;
-            seenPerson.add(k);
-            ids.push(id);
+        // Only people who use the app can hold the manager seat: the name-only
+        // member_ rows are meal-list entries the manager typed in, with no
+        // account to sign in to. Collapse leftover rows that share an e-mail the
+        // same way the Peoples list does, so one person appears once.
+        const rawIds = Object.keys(members).filter(id => !id.startsWith('member_') && (members[id] || {}).status !== 'pending');
+        const rank = id => (((members[id] || {}).role === 'admin') ? 2 : 0) + (id === this._emailKey((members[id] || {}).email) ? 1 : 0);
+        const byEmail = new Map();
+        const noEmail = [];
+        rawIds.forEach(id => {
+            const k = this._emailKey((members[id] || {}).email);
+            if (!k) { noEmail.push(id); return; }
+            const cur = byEmail.get(k);
+            if (!cur || rank(id) > rank(cur)) byEmail.set(k, id);
         });
+        const ids = Array.from(byEmail.values()).concat(noEmail);
+        // A manager picked before this change may have been a name-only row; keep
+        // the holder in the list so it never hides who runs the month, but not
+        // when that person's account row is already there under the same name.
+        if (current && current.memberId && !ids.includes(current.memberId) && members[current.memberId]) {
+            const holderName = String((members[current.memberId] || {}).name || '').trim().toLowerCase();
+            const sameName = id => String((members[id] || {}).name || '').trim().toLowerCase() === holderName;
+            if (!holderName || !ids.some(sameName)) ids.push(current.memberId);
+        }
         ids.sort((a, b) => ((members[a] || {}).name || '').localeCompare((members[b] || {}).name || ''));
         document.getElementById('modal-title').textContent = lang === 'bn' ? `${monthLabel} মাসের ম্যানেজার` : `Manager for ${monthLabel}`;
         const body = document.getElementById('modal-body');
         const hint = current ? '' : `<div class="mm-pick-hint">${lang === 'bn' ? 'এই মাসের জন্য এখনো কেউ নির্বাচিত হয়নি' : 'No manager picked for this month yet'}</div>`;
-        body.innerHTML = hint + `<div class="mm-pick-list">${ids.map(id => {
-            const name = this.esc((members[id] || {}).name || 'Member');
-            const on = !!(current && current.memberId === id);
-            return `<button type="button" class="mm-pick-row${on ? ' active' : ''}" onclick='App.setMonthManager(${JSON.stringify(id)})'><span class="material-icons-round">person</span><span class="mm-pick-name">${name}</span>${on ? '<span class="material-icons-round mm-pick-check">check</span>' : ''}</button>`;
-        }).join('')}</div>`;
+        const listHtml = ids.length
+            ? `<div class="mm-pick-list">${ids.map(id => {
+                const name = this.esc((members[id] || {}).name || 'Member');
+                // Same person, maybe stored under the old name-only row: still
+                // show them as this month's manager.
+                const onName = id => String((members[id] || {}).name || '').trim().toLowerCase();
+                const on = !!(current && (current.memberId === id || (current.name && String(current.name).trim().toLowerCase() === onName(id))));
+                return `<button type="button" class="mm-pick-row${on ? ' active' : ''}" onclick='App.setMonthManager(${JSON.stringify(id)})'><span class="material-icons-round">person</span><span class="mm-pick-name">${name}</span>${on ? '<span class="material-icons-round mm-pick-check">check</span>' : ''}</button>`;
+            }).join('')}</div>`
+            : `<div class="mm-pick-hint">${lang === 'bn' ? 'এখনো কেউ অ্যাপে জয়েন করেনি' : 'No one has joined the app yet'}</div>`;
+        body.innerHTML = hint + listHtml;
         document.getElementById('modal-footer').innerHTML = `<button class="btn-cancel" onclick="App.closeModal()">${lang === 'bn' ? 'বাতিল' : 'Cancel'}</button>`;
         this.openModal();
     },
@@ -3514,11 +3527,13 @@ https://u2l.ai/MessManager
         if (!this.messId) return;
         const lang = this._currentLang;
         if (!this._permsLoaded) { try { await this.loadMyPerms(); } catch (e) {} }
-        // Same rule as the picker: the empty-month case is open to everyone,
-        // a month that already has a manager is theirs, an admin's or a
-        // Manage People & Members holder's to change.
+        // Same rule as the picker: the empty-month case is open to everyone, a
+        // month that already has a manager is theirs or an admin's to change.
         const mine = !!(this._monthManager && this._monthManager.memberId === this.myKey());
-        if (this.userRole !== 'admin' && !this.canDo('manage') && this._monthManager && !mine) { this.closeModal(); return; }
+        if (this.userRole !== 'admin' && this._monthManager && !mine) { this.closeModal(); return; }
+        // The picker only lists people with an account; a stale list (or an old
+        // name-only row) must not be able to seat someone who never joined.
+        if (memberId && String(memberId).startsWith('member_')) { this.closeModal(); return; }
         const sm = this.getSelMonth();
         const path = `messes/${this.messId}/monthManagers/${sm.key}`;
         try {

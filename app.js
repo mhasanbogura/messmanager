@@ -270,7 +270,7 @@ const App = {
         prof_account:'ACCOUNT',prof_leave_mess:'Leave Mess',prof_logout:'Sign out',prof_reset_pwd:'Reset password',prof_delete:'Delete account',
         prof_more:'MORE',prof_share_app:'Share App',prof_get_app:'Get Android App',prof_about:'About App',prof_contact:'Contact Developer',
         prof_elec_card:'Electricity Card',prof_manage_elec:'Add DESCO/NESCO Account',
-        prof_version:'Version 1.6.93 (build 1012)',
+        prof_version:'Version 1.6.94 (build 1015)',
         prof_update:'Update App',prof_update_available:'Update available',prof_download:'Download App',
         // Duty editor
         de_assign_dates:'Assign dates',de_yours:'yours',de_taken:'taken (tap to take over)',de_done:'Done',
@@ -447,7 +447,7 @@ const App = {
             prof_account:'অ্যাকাউন্ট',prof_leave_mess:'মেস ছাড়ুন',prof_logout:'সাইন আউট',prof_reset_pwd:'পাসওয়ার্ড রিসেট',prof_delete:'অ্যাকাউন্ট মুছুন',
             prof_more:'আরও',prof_share_app:'অ্যাপ শেয়ার',prof_get_app:'অ্যান্ড্রয়েড অ্যাপ নিন',prof_about:'অ্যাপ সম্পর্কে',prof_contact:'ডেভেলপারের সাথে যোগাযোগ',
             prof_elec_card:'বিদ্যুৎ কার্ড',prof_manage_elec:'DESCO/NESCO অ্যাকাউন্ট যোগ করুন',
-            prof_version:'ভার্সন 1.6.93 (বিল্ড 1012)',
+            prof_version:'ভার্সন 1.6.94 (বিল্ড 1015)',
             prof_update:'অ্যাপ আপডেট',prof_update_available:'আপডেট পাওয়া গেছে',prof_download:'ডাউনলোড অ্যাপ',
             // Duty editor
             de_assign_dates:'তারিখ নির্ধারণ',de_yours:'আপনার',de_taken:'নেওয়া হয়েছে (ক্লিক করে নিন)',de_done:'সম্পন্ন',
@@ -2434,7 +2434,7 @@ const App = {
                     </div>`;
                 } else {
                     const showRemove = canManage;
-                    const showPromote = canManage || iAmMonthMgr || !monthMgr;
+                    const showPromote = this.userRole === 'admin' || iAmMonthMgr || !monthMgr;
                     if (showRemove || showPromote) {
                         actionsHtml = `<div class="fp-actions">
                             ${showRemove ? `<button class="fp-btn fp-btn-red" onclick="event.stopPropagation();App.removePerson('${id}','${this.esc(m.name||'')}')">Remove</button>` : ''}
@@ -2499,13 +2499,11 @@ const App = {
     async promoteToManager(uid, name) {
         if (!this.messId || !this.currentUser) return;
         // An empty month can be handed to anyone by any member; once a manager is
-        // set only that manager, or someone with the manage permission, may change
-        // who holds it.
+        // set only that manager or an admin may change who holds it.
         const sm = this.getSelMonth();
         let mgr = null;
         try { const s = await db.ref(`messes/${this.messId}/monthManagers/${sm.key}`).once('value'); mgr = s.val() || null; } catch (e) { mgr = null; }
-        const canManage = this.userRole === 'admin' || this.canDo('manage');
-        if (mgr && !canManage && mgr.memberId !== this.myKey()) return;
+        if (mgr && this.userRole !== 'admin' && mgr.memberId !== this.myKey()) return;
         const lang = this._currentLang || 'en';
         const who = name || 'this member';
         const q = lang === 'bn' ? `${who} কে এই মাসের ম্যানেজার করবেন?` : `Make ${who} the manager for this month?`;
