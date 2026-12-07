@@ -266,7 +266,7 @@ const App = {
         prof_account:'ACCOUNT',prof_leave_mess:'Leave Mess',prof_logout:'Sign out',prof_reset_pwd:'Reset password',prof_delete:'Delete account',
         prof_more:'MORE',prof_share_app:'Share App',prof_get_app:'Get Android App',prof_about:'About App',prof_contact:'Contact Developer',
         prof_elec_card:'Electricity Card',prof_manage_elec:'Add DESCO/NESCO Account',
-        prof_version:'Version 1.6.90 (build 1003)',
+        prof_version:'Version 1.6.91 (build 1006)',
         prof_update:'Update App',prof_update_available:'Update available',prof_download:'Download App',
         // Duty editor
         de_assign_dates:'Assign dates',de_yours:'yours',de_taken:'taken (tap to take over)',de_done:'Done',
@@ -443,7 +443,7 @@ const App = {
             prof_account:'অ্যাকাউন্ট',prof_leave_mess:'মেস ছাড়ুন',prof_logout:'সাইন আউট',prof_reset_pwd:'পাসওয়ার্ড রিসেট',prof_delete:'অ্যাকাউন্ট মুছুন',
             prof_more:'আরও',prof_share_app:'অ্যাপ শেয়ার',prof_get_app:'অ্যান্ড্রয়েড অ্যাপ নিন',prof_about:'অ্যাপ সম্পর্কে',prof_contact:'ডেভেলপারের সাথে যোগাযোগ',
             prof_elec_card:'বিদ্যুৎ কার্ড',prof_manage_elec:'DESCO/NESCO অ্যাকাউন্ট যোগ করুন',
-            prof_version:'ভার্সন 1.6.90 (বিল্ড 1003)',
+            prof_version:'ভার্সন 1.6.91 (বিল্ড 1006)',
             prof_update:'অ্যাপ আপডেট',prof_update_available:'আপডেট পাওয়া গেছে',prof_download:'ডাউনলোড অ্যাপ',
             // Duty editor
             de_assign_dates:'তারিখ নির্ধারণ',de_yours:'আপনার',de_taken:'নেওয়া হয়েছে (ক্লিক করে নিন)',de_done:'সম্পন্ন',
@@ -861,7 +861,10 @@ const App = {
             if (window.Capacitor?.Plugins?.App) {
                 window.Capacitor.Plugins.App.addListener('appStateChange', (state) => {
                     if (state.isActive && this.currentUser && this.messId) {
-                        // Resume: keep whatever page is open, just refresh it.
+                        // Resume: keep whatever page is open, just refresh it. A
+                        // month that rolled over while the app was away starts
+                        // on the new month.
+                        this._syncSelMonthToNow();
                         this._resuming = true;
                         try { this.showApp(); } finally { this._resuming = false; }
                         this._watchMessLive();
@@ -1863,6 +1866,23 @@ const App = {
 
     genCode(n) { const c = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'; let r = ''; for (let i = 0; i < n; i++) r += c[Math.floor(Math.random() * c.length)]; return r; },
 
+    // True when this page load is a reload of an already open app (the refresh
+    // button, pull-to-refresh, the WebView reloading the page) rather than a
+    // fresh launch. sessionStorage survives a reload but not a relaunch, so it
+    // backs up the navigation entry when that entry is not available.
+    _isPageReload() {
+        if (this._pageReload !== undefined) return this._pageReload;
+        let reloaded = false;
+        try {
+            const nav = ((performance.getEntriesByType && performance.getEntriesByType('navigation')) || [])[0];
+            if (nav) reloaded = nav.type === 'reload';
+            else reloaded = sessionStorage.getItem('mess_page_alive') === '1';
+            sessionStorage.setItem('mess_page_alive', '1');
+        } catch (e) { /* ignore */ }
+        this._pageReload = reloaded;
+        return reloaded;
+    },
+
     showApp() {
         this._bootMark('showApp');
         this.showScreen('app-screen');
@@ -1875,16 +1895,7 @@ const App = {
         if (!this._shownOnce) {
             this._shownOnce = true;
             this._shownForMess = this.messId;
-            let reloaded = false;
-            try {
-                // The navigation entry is the reliable signal: a reload reports
-                // 'reload', a relaunch/navigation reports 'navigate'.
-                const nav = ((performance.getEntriesByType && performance.getEntriesByType('navigation')) || [])[0];
-                if (nav) reloaded = nav.type === 'reload';
-                else reloaded = sessionStorage.getItem('mess_page_alive') === '1';
-                sessionStorage.setItem('mess_page_alive', '1');
-            } catch (e) { /* ignore */ }
-            const savedPage = reloaded ? localStorage.getItem('mess_currentPage') : null;
+            const savedPage = this._isPageReload() ? localStorage.getItem('mess_currentPage') : null;
             const validPages = ['dashboard','members','bazaar','meals','balance','profile'];
             this.navigate(validPages.includes(savedPage) ? savedPage : 'dashboard');
         }
@@ -2751,13 +2762,34 @@ const App = {
     _selYear: null,
     _selMonth: null,
     _monthManager: null,
-    // The month picked on any page is remembered per mess, so reopening the app
-    // keeps the same month instead of jumping back to the current one.
+    // The month picked on any page is remembered per mess, so a refresh keeps
+    // the same month instead of jumping back to the current one.
     _selMonthStoreKey() { return 'mess_selmonth_' + this.messId; },
+    _monthNowKey() { return 'mess_monthnow'; },
+    // The real calendar month the app last ran in. Once it moves on, the month
+    // that was open belongs to the past and the new month starts fresh.
+    _syncSelMonthToNow() {
+        const now = new Date();
+        const cur = now.getFullYear() + '-' + now.getMonth();
+        let seen = null;
+        try { seen = localStorage.getItem(this._monthNowKey()); } catch (e) { /* ignore */ }
+        if (seen === cur) return;
+        this._selYear = null;
+        this._selMonth = null;
+        try { localStorage.removeItem(this._selMonthStoreKey()); } catch (e) { /* ignore */ }
+        try { localStorage.setItem(this._monthNowKey(), cur); } catch (e) { /* ignore */ }
+    },
     _restoreSelMonth() {
         this._selYear = null;
         this._selMonth = null;
         if (!this.messId) return;
+        this._syncSelMonthToNow();
+        // Reopening the app starts on the current month; only a refresh keeps
+        // the month that was picked.
+        if (!this._isPageReload()) {
+            try { localStorage.removeItem(this._selMonthStoreKey()); } catch (e) { /* ignore */ }
+            return;
+        }
         try {
             const raw = localStorage.getItem(this._selMonthStoreKey());
             if (!raw) return;
@@ -2895,14 +2927,11 @@ https://u2l.ai/MessManager
             const resolveName = (id) => uidToName[id] || id;
             const currentNames = new Set(allMids.map(id => (members[id] || {}).name).filter(Boolean));
             const orphanNames = new Set();
-            const adminFound = mids.map(id => [id, members[id]]).find(([id, m]) => m && m.role === 'admin');
-            // The manager is kept month by month: the month's own entry wins and
-            // the mess manager is only the fallback, so switching month never
-            // leaves the box empty.
+            // The manager is kept month by month and saved in the database. A new
+            // month has nobody yet, so it is picked for that month by an admin.
             const monthMgr = (monthManagers && monthManagers[month]) || null;
             this._monthManager = monthMgr;
-            let managerName = '-';
-            if (adminFound) managerName = adminFound[1].name || '-';
+            let managerName = this._currentLang === 'bn' ? 'সেট হয়নি' : 'Not set';
             if (monthMgr && (monthMgr.name || monthMgr.memberId)) managerName = monthMgr.name || resolveName(monthMgr.memberId);
             const mgrEl = document.getElementById('dash-manager');
             mgrEl.textContent = managerName;
@@ -3345,11 +3374,12 @@ https://u2l.ai/MessManager
         const current = this._monthManager || null;
         document.getElementById('modal-title').textContent = lang === 'bn' ? `${monthLabel} মাসের ম্যানেজার` : `Manager for ${monthLabel}`;
         const body = document.getElementById('modal-body');
-        body.innerHTML = `<div class="mm-pick-list">${ids.map(id => {
+        const hint = current ? '' : `<div class="mm-pick-hint">${lang === 'bn' ? 'এই মাসের জন্য এখনো কেউ নির্বাচিত হয়নি' : 'No manager picked for this month yet'}</div>`;
+        body.innerHTML = hint + `<div class="mm-pick-list">${ids.map(id => {
             const name = this.esc((members[id] || {}).name || 'Member');
             const on = !!(current && current.memberId === id);
             return `<button type="button" class="mm-pick-row${on ? ' active' : ''}" onclick='App.setMonthManager(${JSON.stringify(id)})'><span class="material-icons-round">person</span><span class="mm-pick-name">${name}</span>${on ? '<span class="material-icons-round mm-pick-check">check</span>' : ''}</button>`;
-        }).join('')}<button type="button" class="mm-pick-row" onclick="App.setMonthManager('')"><span class="material-icons-round">restart_alt</span><span class="mm-pick-name">${lang === 'bn' ? 'মেস ম্যানেজার (ডিফল্ট)' : 'Mess manager (default)'}</span></button></div>`;
+        }).join('')}</div>`;
         document.getElementById('modal-footer').innerHTML = `<button class="btn-cancel" onclick="App.closeModal()">${lang === 'bn' ? 'বাতিল' : 'Cancel'}</button>`;
         this.openModal();
     },

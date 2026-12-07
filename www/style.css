@@ -4515,4 +4515,5 @@ body.conn-offline .btn-fab, body.conn-offline .aam-footer {
 .mm-pick-row { display: flex; align-items: center; gap: 10px; width: 100%; padding: 12px 14px; border-radius: 12px; border: 1px solid var(--card-border); background: var(--card); color: var(--text); font-size: 15px; text-align: left; cursor: pointer; }
 .mm-pick-row .material-icons-round { font-size: 20px; color: var(--primary-ink); flex: 0 0 auto; }
 .mm-pick-name { flex: 1 1 auto; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.mm-pick-hint { font-size: 13px; color: var(--text-secondary); margin: 0 0 8px 2px; }
 .mm-pick-row.active { border-color: var(--primary-ink); background: rgba(11,61,145,0.10); }
