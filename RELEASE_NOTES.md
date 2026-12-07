@@ -5,11 +5,3 @@
 ## Improvements
 
 - 
-
-## Changes
-
-- 
-
-## Bug Fixes
-
-- 

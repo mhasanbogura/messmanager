@@ -210,7 +210,14 @@ project.afterEvaluate {
     // Every build rewrites its own release notes (see generateReleaseNotes).
     tasks.findByName('assembleDebug')?.dependsOn('generateReleaseNotes')
     tasks.findByName('generateReleaseNotes')?.mustRunAfter('stampVersion', 'bumpVersion')
+    // Every draft and every release passes through styleReleaseNotes, so the
+    // release page always keeps the same two sections and bullet format.
+    tasks.findByName('styleReleaseNotes')?.mustRunAfter('generateReleaseNotes')
+    tasks.findByName('assembleDebug')?.dependsOn('styleReleaseNotes')
+    tasks.findByName('prepareReleaseNotes')?.mustRunAfter('styleReleaseNotes')
     tasks.findByName('prepareReleaseNotes')?.dependsOn('generateReleaseNotes')
+    tasks.findByName('prepareReleaseNotes')?.dependsOn('styleReleaseNotes')
+    tasks.findByName('release')?.dependsOn('styleReleaseNotes')
 }
 
 // --- Release helpers (cross-platform: no bash/cp/rm, resolves gh per-OS) ----
@@ -327,7 +334,7 @@ task release {
         runCmd(['git', 'push', '--delete', 'origin', tagName], repoRoot, true) // may not exist
                 // This release's notes were read, archived to release-notes/v<ver>.md
         // and the draft was cleared above (step 2b), so this commit holds both
-        // the archived notes and the fresh four-section draft.
+        // the archived notes and the fresh two-section draft.
  runCmd([gh, 'release', 'create', tagName, new File(repoRoot, apkName).absolutePath,
                  '--repo', 'mhasanbogura/messmanager',
                  '--title', "Mess Manager v${v} (build ${b})",
@@ -338,9 +345,11 @@ task release {
     }
 }
 
-// emptyReleaseNotes: the four-section draft used between releases.
+// emptyReleaseNotes: the two-section draft used between releases. The release
+// page style is always "## New Features" + "## Improvements" (see
+// styleReleaseNotes), each a list of change descriptions.
 def emptyReleaseNotes() {
-    return "## New Features\n\n- \n\n## Improvements\n\n- \n\n## Changes\n\n- \n\n## Bug Fixes\n\n- \n"
+    return "## New Features\n\n- \n\n## Improvements\n\n- \n"
 }
 
 // generateReleaseNotes: writes RELEASE_NOTES.md for THIS build automatically,
@@ -351,7 +360,7 @@ def emptyReleaseNotes() {
 // number, date) always changes, so two release pages can never be identical.
 task generateReleaseNotes {
     group = 'distribution'
-    description = "Writes this build's New Features/Improvements/Changes/Bug Fixes notes"
+    description = "Writes this build's New Features/Improvements notes"
     doLast {
         // Hand-written notes win: when RELEASE_NOTES.md was authored by a person
         // (its bullets are descriptions rather than the `Updated path` / `New path`
@@ -423,29 +432,18 @@ task generateReleaseNotes {
         statusOut.readLines().each { line ->
             if (line.startsWith('??')) files << ['??', line.substring(2).trim()]
         }
-        def order = ['## New Features', '## Improvements', '## Changes', '## Bug Fixes']
+        // Only two sections exist, matching the release page style: a new file
+        // is a feature, everything else is an improvement.
+        def order = ['## New Features', '## Improvements']
         def buckets = [:]
         order.each { buckets[it] = [] }
-        // Check for -Pnew flag: when set, new files go to New Features,
-        // all other changes get merged under Improvements
-        def useNewFlag = project.hasProperty('new')
         files.each { entry ->
             def code = entry[0]
             def path = entry[1]
             if (!path || skip(path)) return
             def added = (code == 'A' || code == '??')
             if (!added && realLines(path) == 0) return
-            def n = path.toLowerCase()
-            def section
-            if (added) section = '## New Features'
-            else if (useNewFlag) {
-                // -Pnew flag: new files go to New Features, all other changes go to Improvements
-                section = '## Improvements'
-            }
-            else if (n.endsWith('.css') || n.endsWith('.html') || n.contains('/res/')) section = '## Improvements'
-            else if (n.endsWith('.gradle') || n.endsWith('.md') || n.endsWith('.json') ||
-                    n.endsWith('.xml') || n.endsWith('.yml') || n.endsWith('.yaml')) section = '## Changes'
-            else section = '## Bug Fixes'
+            def section = added ? '## New Features' : '## Improvements'
             def item = added ? "- New `${path}`" : "- Updated `${path}`"
             if (!buckets[section].contains(item)) buckets[section] << item
         }
@@ -467,22 +465,81 @@ task generateReleaseNotes {
     }
 }
 
-// prepareReleaseNotes: RELEASE_NOTES.md is the draft for the NEXT release
-// only. Every publish archives it to release-notes/v<version>.md and resets it
-// to the empty four-section template (see the release task), so each release
-// page lists its own New Features / Improvements / Changes / Bug Fixes instead
-// of repeating an older release's text. The build fails when a section is
-// missing or nothing was written; bypass once with -PskipNotesCheck, or build
-// without publishing with -PskipRelease.
-task prepareReleaseNotes {
+// styleReleaseNotes: keeps EVERY release page in the same shape — exactly
+// "## New Features" and "## Improvements", each a list of
+// "- <change>: <what changed>" bullets and nothing else. It runs on every build
+// (and before `prepareReleaseNotes` and `release`), so the published notes can
+// never drift into a different layout:
+//   * any other heading ("## Changes", "## Bug Fixes", ...) is folded into
+//     Improvements, and a version footer is dropped;
+//   * bullet markers are normalized to "- ";
+//   * the generator's "Updated `<path>`" / "New `<path>`" file listings are
+//     dropped as soon as the draft has real descriptions, so a hand-written
+//     draft always wins;
+//   * a section with no text keeps an empty "- " bullet, which makes
+//     prepareReleaseNotes refuse to publish a release without descriptions.
+task styleReleaseNotes {
     group = 'distribution'
-    description = 'Requires fresh New Features/Improvements/Changes/Bug Fixes notes for this release'
+    description = 'Forces RELEASE_NOTES.md into the New Features + Improvements release style'
     doLast {
         def repoRoot = project.projectDir.parentFile.parentFile
         def notesFile = new File(repoRoot, 'RELEASE_NOTES.md')
         if (!notesFile.exists()) {
             notesFile.setText(emptyReleaseNotes(), 'UTF-8')
-            println "Created ${notesFile.name} with the four sections - fill them in before releasing."
+            return
+        }
+        def parsed = [] // [section, text, isFileListing]
+        def current = '## Improvements'
+        notesFile.getText('UTF-8').readLines().each { line ->
+            def t = line.trim()
+            if (t.startsWith('## ')) {
+                current = (t == '## New Features') ? '## New Features' : '## Improvements'
+                return
+            }
+            if (t.startsWith('---')) { current = null; return }
+            def m = (t =~ /^[-*]\s*(.*)$/)
+            if (current == null || !m.matches()) return
+            def body = m.group(1).trim()
+            if (!body || body == 'No items in this build.') return
+            def listing = (body ==~ /(Updated|New) `[^`]+`/) || (body ==~ /and \d+ more file\(s\)/)
+            parsed << [current, body, listing]
+        }
+        // A draft with real descriptions drops the generated file listings.
+        def hasDescriptions = parsed.any { !it[2] }
+        def sections = ['## New Features': [], '## Improvements': []]
+        parsed.each { entry ->
+            if (hasDescriptions && entry[2]) return
+            if (!sections[entry[0]].contains(entry[1])) sections[entry[0]] << entry[1]
+        }
+        def body = new StringBuilder()
+        sections.each { heading, items ->
+            body << heading << '\n\n'
+            body << (items.isEmpty() ? '- ' : items.collect { "- ${it}" }.join('\n')) << '\n\n'
+        }
+        def styled = body.toString().trim() + '\n'
+        if (styled != notesFile.getText('UTF-8')) notesFile.setText(styled, 'UTF-8')
+        println "Release notes styled (New Features: ${sections['## New Features'].size()}, " +
+                "Improvements: ${sections['## Improvements'].size()})"
+    }
+}
+
+// prepareReleaseNotes: RELEASE_NOTES.md is the draft for the NEXT release
+// only. Every publish archives it to release-notes/v<version>.md and resets it
+// to the empty two-section template (see the release task), so each release
+// page lists its own New Features / Improvements instead of repeating an older
+// release's text. The build fails when a section is missing, nothing was
+// written, or the draft holds only generated file names instead of change
+// descriptions; bypass once with -PskipNotesCheck, or build without publishing
+// with -PskipRelease.
+task prepareReleaseNotes {
+    group = 'distribution'
+    description = 'Requires fresh New Features/Improvements notes for this release'
+    doLast {
+        def repoRoot = project.projectDir.parentFile.parentFile
+        def notesFile = new File(repoRoot, 'RELEASE_NOTES.md')
+        if (!notesFile.exists()) {
+            notesFile.setText(emptyReleaseNotes(), 'UTF-8')
+            println "Created ${notesFile.name} with the two sections - fill them in before releasing."
             return
         }
         def lines = notesFile.getText('UTF-8').readLines()
@@ -490,21 +547,48 @@ task prepareReleaseNotes {
         // descriptions, so only those two sections are required.
         def missing = ['## New Features', '## Improvements']
                 .findAll { h -> !lines.any { it.trim() == h } }
+        // Bullets only: a lone "---" separator is not an item.
         def items = lines.findAll { l ->
             def t = l.trim()
-            t.startsWith('-') && t.substring(1).trim()
+            (t.startsWith('- ') || t.startsWith('* ')) && t.substring(1).trim()
         }
+        // A release page is a list of change descriptions, not a file listing:
+        // the generator's "Updated `<path>`" / "New `<path>`" bullets do not count.
+        def isListing = { String line ->
+            def t = line.trim()
+            if (t.startsWith('-') || t.startsWith('*')) t = t.substring(1).trim()
+            if (t == 'No items in this build.') return true
+            if (t.startsWith('Updated `') && t.endsWith('`')) return true
+            if (t.startsWith('New `') && t.endsWith('`')) return true
+            return t.startsWith('and ') && t.endsWith(' more file(s)')
+        }
+        // Every bullet must read "<change>: <what changed>".
+        def bullets = items.findAll { !isListing(it) }.collect { l ->
+            def t = l.trim()
+            (t.startsWith('-') || t.startsWith('*')) ? t.substring(1).trim() : t
+        }
+        def malformed = bullets.findAll { b -> !(b ==~ /^[^:]+:\s*\S.*$/) }
         def checking = !project.hasProperty('skipRelease') && !project.hasProperty('skipNotesCheck')
-        if (checking && (missing || items.isEmpty())) {
+        if (checking && (missing || bullets.isEmpty() || !malformed.isEmpty())) {
             throw new GradleException(
-                "RELEASE_NOTES.md has no notes for this release.\n" +
+                "RELEASE_NOTES.md is not in the release format.\n" +
                 (missing ? "Missing section(s): ${missing.join(', ')}\n" : '') +
-                (items.isEmpty() ? 'No items yet - add them under ## New Features / ## Improvements.\n' : '') +
-                'Each publish archives the notes to release-notes/v<version>.md and clears the file, ' +
-                'so a release can never repeat the previous release page.\n' +
+                (bullets.isEmpty()
+                    ? 'Nothing written yet - add "- <change>: <what changed>" lines.\n'
+                    : '') +
+                (malformed.isEmpty() ? '' :
+                    'These bullets need "<change>: <what changed>":\n' +
+                    malformed.collect { "  - ${it}" }.join('\n') + '\n') +
+                'The release page is always exactly:\n' +
+                '  ## New Features\n' +
+                '  - <change>: <what changed>\n' +
+                '  \n' +
+                '  ## Improvements\n' +
+                '  - <change>: <what changed>\n' +
+                'Each publish archives the notes to release-notes/v<version>.md and clears the file.\n' +
                 'Bypass once with -PskipNotesCheck, or build without publishing with -PskipRelease.')
         }
-        println "RELEASE_NOTES.md has ${items.size()} item(s) for this release."
+        println "RELEASE_NOTES.md has ${bullets.size()} formatted item(s) for this release."
     }
 }
 release.dependsOn 'prepareReleaseNotes'
@@ -545,8 +629,8 @@ android {
         applicationId "com.mahmuduls.messmanager"
         minSdkVersion rootProject.ext.minSdkVersion
         targetSdkVersion rootProject.ext.targetSdkVersion
-        versionCode 1000
-        versionName "1.6.89"
+        versionCode 1003
+        versionName "1.6.90"
         testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
         aaptOptions {
              ignoreAssetsPattern '!.svn:!.git:!.ds_store:!*.scc:.*:!CVS:!thumbs.db:!picasa.ini:!*~'

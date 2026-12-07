@@ -266,7 +266,7 @@ const App = {
         prof_account:'ACCOUNT',prof_leave_mess:'Leave Mess',prof_logout:'Sign out',prof_reset_pwd:'Reset password',prof_delete:'Delete account',
         prof_more:'MORE',prof_share_app:'Share App',prof_get_app:'Get Android App',prof_about:'About App',prof_contact:'Contact Developer',
         prof_elec_card:'Electricity Card',prof_manage_elec:'Add DESCO/NESCO Account',
-        prof_version:'Version 1.6.89 (build 1000)',
+        prof_version:'Version 1.6.90 (build 1003)',
         prof_update:'Update App',prof_update_available:'Update available',prof_download:'Download App',
         // Duty editor
         de_assign_dates:'Assign dates',de_yours:'yours',de_taken:'taken (tap to take over)',de_done:'Done',
@@ -443,7 +443,7 @@ const App = {
             prof_account:'অ্যাকাউন্ট',prof_leave_mess:'মেস ছাড়ুন',prof_logout:'সাইন আউট',prof_reset_pwd:'পাসওয়ার্ড রিসেট',prof_delete:'অ্যাকাউন্ট মুছুন',
             prof_more:'আরও',prof_share_app:'অ্যাপ শেয়ার',prof_get_app:'অ্যান্ড্রয়েড অ্যাপ নিন',prof_about:'অ্যাপ সম্পর্কে',prof_contact:'ডেভেলপারের সাথে যোগাযোগ',
             prof_elec_card:'বিদ্যুৎ কার্ড',prof_manage_elec:'DESCO/NESCO অ্যাকাউন্ট যোগ করুন',
-            prof_version:'ভার্সন 1.6.89 (বিল্ড 1000)',
+            prof_version:'ভার্সন 1.6.90 (বিল্ড 1003)',
             prof_update:'অ্যাপ আপডেট',prof_update_available:'আপডেট পাওয়া গেছে',prof_download:'ডাউনলোড অ্যাপ',
             // Duty editor
             de_assign_dates:'তারিখ নির্ধারণ',de_yours:'আপনার',de_taken:'নেওয়া হয়েছে (ক্লিক করে নিন)',de_done:'সম্পন্ন',
@@ -500,6 +500,7 @@ const App = {
             this.messCode = settings.messCode || null;
             this.messName = settings.messName || 'My Mess';
             this.userRole = localStorage.getItem('mess_role_' + mid) || 'member';
+            this._restoreSelMonth();
             this._bootedFromCache = true;
             this._bootMark('cache-app');
             this.showApp();
@@ -860,7 +861,9 @@ const App = {
             if (window.Capacitor?.Plugins?.App) {
                 window.Capacitor.Plugins.App.addListener('appStateChange', (state) => {
                     if (state.isActive && this.currentUser && this.messId) {
-                        this.showApp();
+                        // Resume: keep whatever page is open, just refresh it.
+                        this._resuming = true;
+                        try { this.showApp(); } finally { this._resuming = false; }
                         this._watchMessLive();
                         // App Store-style resume refresh: re-read the Gmail photo.
                         try { this.refreshUserProfile(); } catch (e) {}
@@ -1529,6 +1532,7 @@ const App = {
             return this.loadMyMesses();
         }
         this.messId = mid;
+        this._restoreSelMonth();
         this.messCode = null;
         // Remember where this account was in, so the next sign-in goes straight
         // back into the mess rather than the create/join page.
@@ -1864,9 +1868,32 @@ const App = {
         this.showScreen('app-screen');
         this._hideSplash();
         try { history.pushState({ page: 'dashboard' }, ''); } catch (e) { /* ignore */ }
-        const savedPage = localStorage.getItem('mess_currentPage');
-        const validPages = ['dashboard','members','bazaar','meals','balance','profile'];
-        this.navigate(validPages.includes(savedPage) ? savedPage : 'dashboard');
+        // A relaunch always lands on the dashboard; only a page reload (the
+        // refresh button, pull-to-refresh or the WebView reloading the page)
+        // keeps the page that was open. sessionStorage survives a reload but
+        // not a relaunch, so it is exactly the signal needed here.
+        if (!this._shownOnce) {
+            this._shownOnce = true;
+            this._shownForMess = this.messId;
+            let reloaded = false;
+            try {
+                // The navigation entry is the reliable signal: a reload reports
+                // 'reload', a relaunch/navigation reports 'navigate'.
+                const nav = ((performance.getEntriesByType && performance.getEntriesByType('navigation')) || [])[0];
+                if (nav) reloaded = nav.type === 'reload';
+                else reloaded = sessionStorage.getItem('mess_page_alive') === '1';
+                sessionStorage.setItem('mess_page_alive', '1');
+            } catch (e) { /* ignore */ }
+            const savedPage = reloaded ? localStorage.getItem('mess_currentPage') : null;
+            const validPages = ['dashboard','members','bazaar','meals','balance','profile'];
+            this.navigate(validPages.includes(savedPage) ? savedPage : 'dashboard');
+        }
+        else if (this._shownForMess !== this.messId) {
+            // Entering another mess (or signing in again) starts on the dashboard;
+            // a second boot call for the same mess keeps the page already chosen.
+            this._shownForMess = this.messId;
+            this.navigate('dashboard');
+        }
 
         // Refresh the live meter balance/history on every app open (and when
         // the app comes back to the foreground).
@@ -2723,6 +2750,30 @@ const App = {
 
     _selYear: null,
     _selMonth: null,
+    _monthManager: null,
+    // The month picked on any page is remembered per mess, so reopening the app
+    // keeps the same month instead of jumping back to the current one.
+    _selMonthStoreKey() { return 'mess_selmonth_' + this.messId; },
+    _restoreSelMonth() {
+        this._selYear = null;
+        this._selMonth = null;
+        if (!this.messId) return;
+        try {
+            const raw = localStorage.getItem(this._selMonthStoreKey());
+            if (!raw) return;
+            const p = JSON.parse(raw);
+            if (!p || typeof p.y !== 'number' || typeof p.m !== 'number') return;
+            const now = new Date();
+            // A saved month in the future would hide every entry: use today.
+            if (p.y > now.getFullYear() || (p.y === now.getFullYear() && p.m > now.getMonth())) return;
+            this._selYear = p.y;
+            this._selMonth = p.m;
+        } catch (e) { /* ignore */ }
+    },
+    _saveSelMonth() {
+        if (!this.messId) return;
+        try { localStorage.setItem(this._selMonthStoreKey(), JSON.stringify({ y: this._selYear, m: this._selMonth })); } catch (e) { /* ignore */ }
+    },
     getSelMonth() {
         const now = new Date();
         const y = this._selYear || now.getFullYear();
@@ -2819,13 +2870,14 @@ https://u2l.ai/MessManager
             const months = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
             document.getElementById('dash-date').textContent = `Today is ${now.getDate()} ${months[now.getMonth()]}, ${now.getFullYear()} (${weekdays[now.getDay()]})`;
 
-            const [members, todayMeals, noticesData, bzData, mlMData, depAll] = await Promise.all([
+            const [members, todayMeals, noticesData, bzData, mlMData, depAll, monthManagers] = await Promise.all([
                 this._dbGet(`messes/${this.messId}/members`, 'members'),
                 this._dbGet(`messes/${this.messId}/meals/${todayKey}`, 'meals_today_' + todayKey),
                 this._dbGet(`messes/${this.messId}/notices`, 'notices'),
                 this._dbGet(`messes/${this.messId}/bazarItems`, 'bazarItems'),
                 this._dbGet(`messes/${this.messId}/meals`, 'meals_month'),
-                this._dbGet(`messes/${this.messId}/deposits`, 'deposits')
+                this._dbGet(`messes/${this.messId}/deposits`, 'deposits'),
+                this._dbGet(`messes/${this.messId}/monthManagers`, 'monthManagers')
             ]);
             // Changes saved offline are not on the server yet: keep them in the
             // dashboard totals until the queue syncs.
@@ -2844,8 +2896,14 @@ https://u2l.ai/MessManager
             const currentNames = new Set(allMids.map(id => (members[id] || {}).name).filter(Boolean));
             const orphanNames = new Set();
             const adminFound = mids.map(id => [id, members[id]]).find(([id, m]) => m && m.role === 'admin');
+            // The manager is kept month by month: the month's own entry wins and
+            // the mess manager is only the fallback, so switching month never
+            // leaves the box empty.
+            const monthMgr = (monthManagers && monthManagers[month]) || null;
+            this._monthManager = monthMgr;
             let managerName = '-';
             if (adminFound) managerName = adminFound[1].name || '-';
+            if (monthMgr && (monthMgr.name || monthMgr.memberId)) managerName = monthMgr.name || resolveName(monthMgr.memberId);
             const mgrEl = document.getElementById('dash-manager');
             mgrEl.textContent = managerName;
             this._fitDashStrong(mgrEl);
@@ -3249,10 +3307,80 @@ https://u2l.ai/MessManager
         const [y, m] = val.split('-').map(Number);
         this._selYear = y;
         this._selMonth = m - 1;
+        this._saveSelMonth();
         document.querySelectorAll('.bz-unit-menu').forEach(mm => mm.style.display = 'none');
         const page = this.currentPage;
         if (page === 'dashboard') this.loadDashboard();
         else this.navigate(page);
+    },
+
+    // Manager for the selected month, saved under the mess so every member sees
+    // the same person and the choice stays when the month comes back.
+    async openMonthManagerPicker() {
+        if (!this.messId) return;
+        const lang = this._currentLang;
+        if (this.userRole !== 'admin') {
+            this.toast(lang === 'bn' ? 'শুধু ম্যানেজার এটি বদলাতে পারেন' : 'Only the manager can change this', 'error', 'toast-perm');
+            return;
+        }
+        const sm = this.getSelMonth();
+        const monthLabel = this.fmtMonth(sm.date);
+        let members = {};
+        try { members = (await this._dbGet(`messes/${this.messId}/members`, 'members')) || {}; } catch (e) { members = {}; }
+        if (!Object.keys(members).length) members = this._cacheGet('members') || {};
+        // One row per person: a mess can still hold both the uid row and the
+        // e-mail row for the same member, and the name-only member_ rows win.
+        const allIds = Object.keys(members).filter(id => (members[id] || {}).status !== 'pending');
+        allIds.sort((a, b) => (b.startsWith('member_') ? 1 : 0) - (a.startsWith('member_') ? 1 : 0));
+        const seenPerson = new Set();
+        const ids = [];
+        allIds.forEach(id => {
+            const m = members[id] || {};
+            const k = String(m.name || m.email || id).trim().toLowerCase();
+            if (seenPerson.has(k)) return;
+            seenPerson.add(k);
+            ids.push(id);
+        });
+        ids.sort((a, b) => ((members[a] || {}).name || '').localeCompare((members[b] || {}).name || ''));
+        const current = this._monthManager || null;
+        document.getElementById('modal-title').textContent = lang === 'bn' ? `${monthLabel} মাসের ম্যানেজার` : `Manager for ${monthLabel}`;
+        const body = document.getElementById('modal-body');
+        body.innerHTML = `<div class="mm-pick-list">${ids.map(id => {
+            const name = this.esc((members[id] || {}).name || 'Member');
+            const on = !!(current && current.memberId === id);
+            return `<button type="button" class="mm-pick-row${on ? ' active' : ''}" onclick='App.setMonthManager(${JSON.stringify(id)})'><span class="material-icons-round">person</span><span class="mm-pick-name">${name}</span>${on ? '<span class="material-icons-round mm-pick-check">check</span>' : ''}</button>`;
+        }).join('')}<button type="button" class="mm-pick-row" onclick="App.setMonthManager('')"><span class="material-icons-round">restart_alt</span><span class="mm-pick-name">${lang === 'bn' ? 'মেস ম্যানেজার (ডিফল্ট)' : 'Mess manager (default)'}</span></button></div>`;
+        document.getElementById('modal-footer').innerHTML = `<button class="btn-cancel" onclick="App.closeModal()">${lang === 'bn' ? 'বাতিল' : 'Cancel'}</button>`;
+        this.openModal();
+    },
+
+    async setMonthManager(memberId) {
+        if (!this.messId) return;
+        const lang = this._currentLang;
+        if (this.userRole !== 'admin') { this.closeModal(); return; }
+        const sm = this.getSelMonth();
+        const path = `messes/${this.messId}/monthManagers/${sm.key}`;
+        try {
+            if (!memberId) {
+                await db.ref(path).remove();
+                this._monthManager = null;
+                const cached = this._cacheGet('monthManagers') || {};
+                delete cached[sm.key];
+                this._cacheSet('monthManagers', cached);
+            } else {
+                let members = {};
+                try { members = (await this._dbGet(`messes/${this.messId}/members`, 'members')) || {}; } catch (e) { members = {}; }
+                const row = { memberId, name: (members[memberId] || {}).name || 'Member', month: sm.key, updatedAt: Date.now(), updatedBy: this.currentUser?.displayName || '' };
+                await db.ref(path).set(row);
+                this._monthManager = row;
+                const cached = this._cacheGet('monthManagers') || {};
+                cached[sm.key] = row;
+                this._cacheSet('monthManagers', cached);
+            }
+            this.closeModal();
+            this.toast(lang === 'bn' ? 'এই মাসের ম্যানেজার সেভ হয়েছে' : 'Manager saved for this month', 'success');
+            this.loadDashboard();
+        } catch (e) { this.toast(this.errText(e), 'error'); }
     },
 
     goToAddMeal(type) {
