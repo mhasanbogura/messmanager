@@ -4517,3 +4517,31 @@ body.conn-offline .btn-fab, body.conn-offline .aam-footer {
 .mm-pick-name { flex: 1 1 auto; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .mm-pick-hint { font-size: 13px; color: var(--text-secondary); margin: 0 0 8px 2px; }
 .mm-pick-row.active { border-color: var(--primary-ink); background: rgba(11,61,145,0.10); }
+
+/* ── Dashboard first-load state ───────────────────────────────
+   Until the first dashboard load returns, the page holds the placeholders from
+   index.html ("-", ৳ 0, "No data"). While .dash-loading is set those values
+   shimmer, so an empty-looking dashboard is never mistaken for real figures. */
+@keyframes dashSkel {
+    0% { background-position: 100% 50%; }
+    100% { background-position: 0 50%; }
+}
+#page-dashboard.dash-loading .adash-mess-box strong,
+#page-dashboard.dash-loading .adash-meal strong,
+#page-dashboard.dash-loading .adash-fin-box strong,
+#page-dashboard.dash-loading #dash-notice-preview {
+    color: transparent !important;
+    background-image: linear-gradient(90deg, rgba(127, 127, 127, .14) 25%, rgba(127, 127, 127, .32) 37%, rgba(127, 127, 127, .14) 63%);
+    background-size: 400% 100%;
+    background-repeat: no-repeat;
+    border-radius: 6px;
+    animation: dashSkel 1.3s ease-in-out infinite;
+}
+#page-dashboard.dash-loading .adash-meal strong,
+#page-dashboard.dash-loading .adash-fin-box strong {
+    display: inline-block;
+    min-width: 46px;
+    border-radius: 4px;
+}
+#page-dashboard.dash-loading .adash-mess-box strong { min-height: 20px; }
+#page-dashboard.dash-loading #dash-notice-preview { min-height: 16px; border-radius: 4px; }

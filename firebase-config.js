@@ -12,3 +12,7 @@ const firebaseConfig = {
 firebase.initializeApp(firebaseConfig);
 const auth = firebase.auth();
 const db = firebase.database();
+// Keep the Realtime Database's own copy on the phone: after a restart the
+// dashboard, members and notices read from disk at once while the connection is
+// re-established, instead of waiting seconds for the first network answer.
+try { db.setPersistenceEnabled(true); } catch (e) { /* already enabled */ }

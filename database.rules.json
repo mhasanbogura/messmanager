@@ -76,6 +76,11 @@
           },
           ".read": "auth != null && (root.child('messes').child($mid).child('members').child(auth.token.email.toLowerCase().replace('.', '%2E')).exists() || root.child('messes').child($mid).child('members').child(auth.uid).exists())"
         },
+        "monthManagers": {
+          "$month": {
+            ".write": "auth != null && (root.child('messes').child($mid).child('members').child(auth.token.email.toLowerCase().replace('.', '%2E')).child('role').val() == 'admin' || root.child('messes').child($mid).child('members').child(auth.uid).child('role').val() == 'admin' || ((!data.exists() || data.child('memberId').val() == auth.uid || data.child('memberId').val() == auth.token.email.toLowerCase().replace('.', '%2E')) && (root.child('messes').child($mid).child('members').child(auth.token.email.toLowerCase().replace('.', '%2E')).exists() || root.child('messes').child($mid).child('members').child(auth.uid).exists())))"
+          }
+        },
         "managerRequests": {
           "$mkey": {
             ".read": "auth != null",

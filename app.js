@@ -92,7 +92,11 @@ const App = {
         if (offline) forceFresh = false;
         if (cacheKey && !forceFresh) {
             const cached = this._cacheGet(cacheKey);
-            if (cached && Object.keys(cached).length) {
+            // A cached empty object is a real answer ("no notices yet", "no
+            // meals today"), not a miss. Treating it as a miss made the
+            // dashboard wait for a network round trip on every cold start, and
+            // up to the 5s timeout when the socket was still connecting.
+            if (cached !== null && typeof cached === 'object') {
                 if (!offline) this._dbBgRefresh(path, cacheKey);
                 return cached;
             }
@@ -266,7 +270,7 @@ const App = {
         prof_account:'ACCOUNT',prof_leave_mess:'Leave Mess',prof_logout:'Sign out',prof_reset_pwd:'Reset password',prof_delete:'Delete account',
         prof_more:'MORE',prof_share_app:'Share App',prof_get_app:'Get Android App',prof_about:'About App',prof_contact:'Contact Developer',
         prof_elec_card:'Electricity Card',prof_manage_elec:'Add DESCO/NESCO Account',
-        prof_version:'Version 1.6.91 (build 1006)',
+        prof_version:'Version 1.6.92 (build 1009)',
         prof_update:'Update App',prof_update_available:'Update available',prof_download:'Download App',
         // Duty editor
         de_assign_dates:'Assign dates',de_yours:'yours',de_taken:'taken (tap to take over)',de_done:'Done',
@@ -443,7 +447,7 @@ const App = {
             prof_account:'অ্যাকাউন্ট',prof_leave_mess:'মেস ছাড়ুন',prof_logout:'সাইন আউট',prof_reset_pwd:'পাসওয়ার্ড রিসেট',prof_delete:'অ্যাকাউন্ট মুছুন',
             prof_more:'আরও',prof_share_app:'অ্যাপ শেয়ার',prof_get_app:'অ্যান্ড্রয়েড অ্যাপ নিন',prof_about:'অ্যাপ সম্পর্কে',prof_contact:'ডেভেলপারের সাথে যোগাযোগ',
             prof_elec_card:'বিদ্যুৎ কার্ড',prof_manage_elec:'DESCO/NESCO অ্যাকাউন্ট যোগ করুন',
-            prof_version:'ভার্সন 1.6.91 (বিল্ড 1006)',
+            prof_version:'ভার্সন 1.6.92 (বিল্ড 1009)',
             prof_update:'অ্যাপ আপডেট',prof_update_available:'আপডেট পাওয়া গেছে',prof_download:'ডাউনলোড অ্যাপ',
             // Duty editor
             de_assign_dates:'তারিখ নির্ধারণ',de_yours:'আপনার',de_taken:'নেওয়া হয়েছে (ক্লিক করে নিন)',de_done:'সম্পন্ন',
@@ -1536,6 +1540,13 @@ const App = {
         }
         this.messId = mid;
         this._restoreSelMonth();
+        // A different mess starts from placeholders again, so the dashboard
+        // shows its loading state while the first fetch runs. Re-entering the
+        // mess that is already open (boot restore -> auth) must keep the values
+        // it has painted, otherwise the loading state covers good data.
+        if (this._dashMess !== mid) this._dashLoaded = false;
+        this._dashMess = mid;
+        this._warmHotCache();
         this.messCode = null;
         // Remember where this account was in, so the next sign-in goes straight
         // back into the mess rather than the create/join page.
@@ -2375,10 +2386,21 @@ const App = {
             document.getElementById('flat-peoples-count').textContent = appUsers.length;
             if (!appUsers.length) { div.innerHTML = '<p class="empty-state" style="padding:20px;text-align:center;color:#999">No peoples have joined yet</p>'; return; }
             const colors = ['#E53935','#1565C0','#2E7D32','#FF9800','#7B1FA2','#00838F'];
-            const hasManager = Object.values(members).some(x => x && x.role === 'admin');
-            const myUid = this.myKey();
-            let managerRequests = {};
-            try { const reqSnap = await db.ref(`messes/${this.messId}/managerRequests`).once('value'); managerRequests = reqSnap.val() || {}; } catch (e) {}
+            // The manager in this list is the one for the selected month — the
+            // same value the dashboard shows — so the badge and the buttons here
+            // always agree with the month the app is working in.
+            const monthKey = this.getSelMonth().key;
+            let monthMgrs = {};
+            try { const mmSnap = await db.ref(`messes/${this.messId}/monthManagers`).once('value'); monthMgrs = mmSnap.val() || {}; } catch (e) {}
+            const monthMgr = monthMgrs[monthKey] || null;
+            // While this month has no manager every member may take it or promote
+            // someone; once it has one, that manager (or someone with the manage
+            // permission) is the one promoting others and stepping down.
+            const iAmMonthMgr = !!(monthMgr && monthMgr.memberId === this.myKey());
+            // The buttons below depend on the permissions, so make sure they are
+            // loaded: a render that beats loadMyPerms() would hide Remove from a
+            // member who does have Manage People & Members.
+            if (!this._permsLoaded) { try { await this.loadMyPerms(); } catch (e) {} }
             let html = '';
             const personAvatars = [];
             for (let i = 0; i < appUsers.length; i++) {
@@ -2387,7 +2409,6 @@ const App = {
                 let u = {};
                 try { const uSnap = await db.ref(`users/${id}`).once('value'); u = uSnap.val() || {}; } catch (e) {}
                 const initial = ((m.name || u.name || '?')[0] || '?').toUpperCase();
-                const isAdmin = m.role === 'admin';
                 const color = colors[i % colors.length];
                 const email = u.email || m.email || '';
                 const isYou = id === this.myKey() || id === (this.currentUser ? this.currentUser.uid : '');
@@ -2401,23 +2422,19 @@ const App = {
                 personAvatars.push({ url: profilePic, initial: initial, own: isYou, bust: isYou ? (this._lastProfileRefreshAt || 0) : 0 });
                 let actionsHtml = '';
                 const canManage = this.userRole === 'admin' || this.canDo('manage');
-                if (isYou && isAdmin) {
-                    actionsHtml = `<div class="fp-actions">
-                        <button class="fp-btn fp-btn-yellow" onclick="event.stopPropagation();App.stepDownManager()">Step Down as Manager</button>
-                    </div>`;
-                } else if (!isYou && isAdmin) {
-                    const requested = !!managerRequests[myUid];
-                    actionsHtml = `<div class="fp-actions">
-                        <button class="fp-btn fp-btn-yellow" ${requested ? 'disabled' : ''} onclick="event.stopPropagation();App.requestStepDown('${id}')">${requested ? 'Request Sent' : 'Request to Step Down as Manager'}</button>
-                    </div>`;
-                } else if (isYou && !isAdmin) {
+                const isMonthMgr = !!(monthMgr && monthMgr.memberId === id);
+                if (isYou) {
+                    // Your own row: leave, and either take this month's manager
+                    // seat (while it is empty) or step down from it.
                     actionsHtml = `<div class="fp-actions">
                         <button class="fp-btn fp-btn-red" onclick="event.stopPropagation();App.leaveMess()">Leave</button>
-                        ${!hasManager ? `<button class="fp-btn fp-btn-green" onclick="event.stopPropagation();App.becomeManager()">Become Manager</button>` : ''}
+                        ${isMonthMgr
+                            ? `<button class="fp-btn fp-btn-yellow" onclick="event.stopPropagation();App.stepDownMonthManager()">Step Down as Manager</button>`
+                            : (!monthMgr ? `<button class="fp-btn fp-btn-green" onclick="event.stopPropagation();App.becomeManager()">Become Manager</button>` : '')}
                     </div>`;
-                } else if (!isYou) {
+                } else {
                     const showRemove = canManage;
-                    const showPromote = canManage || !hasManager;
+                    const showPromote = canManage || iAmMonthMgr || !monthMgr;
                     if (showRemove || showPromote) {
                         actionsHtml = `<div class="fp-actions">
                             ${showRemove ? `<button class="fp-btn fp-btn-red" onclick="event.stopPropagation();App.removePerson('${id}','${this.esc(m.name||'')}')">Remove</button>` : ''}
@@ -2428,7 +2445,7 @@ const App = {
                 html += `<div class="aflat-people-item" onclick="this.classList.toggle('expanded')">
                     <div class="aflat-people-avatar" style="background:${color}">${initial}</div>
                     <div class="aflat-people-info">
-                        <h4>${this.esc(m.name || 'Unknown')} ${isAdmin ? '<span class="role-badge">(Manager' + (isYou ? ', You' : '') + ')</span>' : ''}</h4>
+                        <h4>${this.esc(m.name || 'Unknown')} ${isMonthMgr ? '<span class="role-badge">(Manager' + (isYou ? ', You' : '') + ')</span>' : ''}</h4>
                         <div class="email">${this.esc(email)}</div>
                     </div>
                     <span class="material-icons-round chevron">expand_more</span>
@@ -2472,43 +2489,79 @@ const App = {
     },
 
     becomeManager() {
-        this.promoteToManager(this.myKey(), this.currentUser.displayName);
+        if (!this.messId || !this.currentUser) return;
+        const lang = this._currentLang || 'en';
+        const q = lang === 'bn' ? 'আপনি কি এই মাসের ম্যানেজার হতে চান?' : 'Become the manager for this month?';
+        if (!confirm(q)) return;
+        this._saveMonthManager(this.myKey(), this.currentUser.displayName || 'Member');
     },
 
     async promoteToManager(uid, name) {
         if (!this.messId || !this.currentUser) return;
+        // An empty month can be handed to anyone by any member; once a manager is
+        // set only that manager, or someone with the manage permission, may change
+        // who holds it.
+        const sm = this.getSelMonth();
+        let mgr = null;
+        try { const s = await db.ref(`messes/${this.messId}/monthManagers/${sm.key}`).once('value'); mgr = s.val() || null; } catch (e) { mgr = null; }
+        const canManage = this.userRole === 'admin' || this.canDo('manage');
+        if (mgr && !canManage && mgr.memberId !== this.myKey()) return;
+        const lang = this._currentLang || 'en';
+        const who = name || 'this member';
+        const q = lang === 'bn' ? `${who} কে এই মাসের ম্যানেজার করবেন?` : `Make ${who} the manager for this month?`;
+        if (!confirm(q)) return;
+        this._saveMonthManager(uid, who);
+    },
+
+    // Manager for the selected month, stored under the mess (monthManagers/<month>)
+    // so this list and the dashboard picker read and write the same value.
+    async _saveMonthManager(memberId, name) {
+        if (!this.messId) return;
+        const sm = this.getSelMonth();
+        const row = {
+            memberId,
+            name: name || 'Member',
+            month: sm.key,
+            updatedAt: Date.now(),
+            updatedBy: this.currentUser?.displayName || ''
+        };
         try {
-            const membersSnap = await db.ref(`messes/${this.messId}/members`).once('value');
-            const members = membersSnap.val() || {};
-            const hasManager = Object.values(members).some(m => m && m.role === 'admin');
-            const isSelf = uid === this.myKey();
-            const becoming = isSelf && !hasManager;
-            // Mess without a manager: any member may promote (matches the button
-            // shown in loadFlatPeoples). With a manager present: manage perm only.
-            if (hasManager && !this.checkPerm('manage')) return;
+            await db.ref(`messes/${this.messId}/monthManagers/${sm.key}`).set(row);
+            this._monthManager = row;
+            const cached = this._cacheGet('monthManagers') || {};
+            cached[sm.key] = row;
+            this._cacheSet('monthManagers', cached);
             const lang = this._currentLang || 'en';
-            const q = becoming
-                ? (lang === 'bn' ? 'আপনি কি এই মেসের ম্যানেজার হতে চান?' : 'Become the manager of this mess?')
-                : (lang === 'bn' ? `${name} কে ম্যানেজার করবেন?` : `Promote ${name} to Manager?`);
-            if (!confirm(q)) return;
-            const permSnap = await db.ref(`messes/${this.messId}/permissions`).once('value');
-            const perms = permSnap.val() || {};
-            const oldAdminId = Object.entries(members).find(([, m]) => m && m.role === 'admin')?.[0];
-            const newAdminPerms = perms[uid] || {};
-            const updates = {};
-            if (oldAdminId && oldAdminId !== uid) {
-                updates[`messes/${this.messId}/members/${oldAdminId}/role`] = 'member';
-                updates[`messes/${this.messId}/permissions/${oldAdminId}`] = newAdminPerms;
-            }
-            updates[`messes/${this.messId}/members/${uid}/role`] = 'admin';
-            updates[`messes/${this.messId}/permissions/${uid}`] = null;
-            await db.ref().update(updates);
-            if (isSelf) {
-                this.userRole = 'admin';
-                try { localStorage.setItem(`mess_role_${this.messId}`, 'admin'); } catch (e) {}
-                try { await this.loadMyPerms(true); } catch (e) {}
-            }
-            this.toast(becoming ? 'You are now the manager!' : 'Manager changed!', 'success');
+            const mine = memberId === this.myKey();
+            this.toast(lang === 'bn'
+                ? (mine ? 'আপনি এই মাসের ম্যানেজার' : 'এই মাসের ম্যানেজার সেট হয়েছে')
+                : (mine ? 'You are the manager for this month' : 'Manager set for this month'), 'success');
+            this.loadFlat();
+            try { this.loadDashboard(); } catch (e) {}
+        } catch (e) { this.toast(this.errText(e), 'error'); }
+    },
+
+    stepDownMonthManager() {
+        if (!this.messId) return;
+        const lang = this._currentLang || 'en';
+        const q = lang === 'bn'
+            ? 'এই মাসের ম্যানেজার পদ ছাড়বেন? কেউ ম্যানেজার না হওয়া পর্যন্ত এই মাসে আর ম্যানেজার থাকবে না।'
+            : 'Step down as manager for this month? Until someone is picked, this month will have no manager.';
+        if (!confirm(q)) return;
+        this._doStepDownMonthManager();
+    },
+
+    async _doStepDownMonthManager() {
+        if (!this.messId) return;
+        const sm = this.getSelMonth();
+        try {
+            await db.ref(`messes/${this.messId}/monthManagers/${sm.key}`).remove();
+            this._monthManager = null;
+            const cached = this._cacheGet('monthManagers') || {};
+            delete cached[sm.key];
+            this._cacheSet('monthManagers', cached);
+            const lang = this._currentLang || 'en';
+            this.toast(lang === 'bn' ? 'আপনি এই মাসের ম্যানেজার পদ ছেড়েছেন' : 'You stepped down as manager for this month', 'success');
             this.loadFlat();
             try { this.loadDashboard(); } catch (e) {}
         } catch (e) { this.toast(this.errText(e), 'error'); }
@@ -2860,6 +2913,23 @@ https://u2l.ai/MessManager
     async loadDashboard() {
         if (!this.messId) return;
         this._watchTablePrefs();
+        // The first load still shows the placeholders from index.html ("-",
+        // ৳ 0, "No data") until the database answers. Mark the page while
+        // that runs so CSS shimmers those figures instead of flashing them as
+        // real numbers, and let the summary tables say the data is coming.
+        // Later loads (pull-to-refresh, resume) keep what is already on screen.
+        this._bootMark('dashStart');
+        const dashPage = document.getElementById('page-dashboard');
+        const dashFirstLoad = !this._dashLoaded;
+        let dashFailed = false;
+        if (dashFirstLoad) {
+            if (dashPage) dashPage.classList.add('dash-loading');
+            const loadingRows = this._currentLang === 'bn' ? 'লোড হচ্ছে…' : 'Loading…';
+            const mealRows = document.getElementById('dash-member-rows');
+            const utilRows = document.getElementById('dash-utility-rows');
+            if (mealRows) mealRows.innerHTML = `<tr><td colspan="5" class="empty-state">${loadingRows}</td></tr>`;
+            if (utilRows) utilRows.innerHTML = `<tr><td colspan="6" class="empty-state">${loadingRows}</td></tr>`;
+        }
         try {
             const now = new Date();
             const sm = this.getSelMonth();
@@ -3179,7 +3249,16 @@ https://u2l.ai/MessManager
             this.applyLanguage();
             this.loadJoinRequests(members);
             this._hideSplash();
-        } catch (e) { console.error('loadDashboard error:', e); this._hideSplash(); }
+        } catch (e) { dashFailed = true; console.error('loadDashboard error:', e); this._hideSplash(); }
+        finally {
+            this._bootMark('dashEnd');
+            if (dashFirstLoad) {
+                if (dashPage) dashPage.classList.remove('dash-loading');
+                // Only a load that reached the end counts, so a failed one keeps
+                // the placeholder state for the next open.
+                if (!dashFailed) this._dashLoaded = true;
+            }
+        }
     },
 
     async loadJoinRequests(members) {
@@ -3341,6 +3420,16 @@ https://u2l.ai/MessManager
         const page = this.currentPage;
         if (page === 'dashboard') this.loadDashboard();
         else this.navigate(page);
+    },
+
+    // The dashboard's own branches are small and read on every open: keep them
+    // synced so the on-disk copy is current and the first screen needs no
+    // network round trip. Meal/expense data is deliberately left out.
+    _warmHotCache() {
+        if (!this.messId || typeof db === 'undefined' || !db) return;
+        ['settings', 'members', 'monthManagers', 'notices'].forEach(k => {
+            try { db.ref(`messes/${this.messId}/${k}`).keepSynced(true); } catch (e) {}
+        });
     },
 
     // Manager for the selected month, saved under the mess so every member sees
