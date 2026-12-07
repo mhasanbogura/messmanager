@@ -898,6 +898,8 @@ select.input-sm { cursor: pointer; }
     padding: 14px 18px;
     display: flex; gap: 10px; justify-content: flex-end;
 }
+/* Modals with no footer action (the manager picker) lose the empty strip. */
+.modal-footer:empty { display: none; }
 .modal-footer .btn-primary { width: auto; padding: 10px 20px; }
 
 .form-group { margin-bottom: 14px; }
@@ -4512,7 +4514,12 @@ body.conn-offline .btn-fab, body.conn-offline .aam-footer {
 
 /* Dashboard month manager picker: one tap per member. */
 .mm-pick-list { display: flex; flex-direction: column; gap: 6px; max-height: 60vh; overflow-y: auto; }
-.mm-pick-row { display: flex; align-items: center; gap: 10px; width: 100%; padding: 12px 14px; border-radius: 12px; border: 1px solid var(--card-border); background: var(--card); color: var(--text); font-size: 15px; text-align: left; cursor: pointer; }
+.mm-pick-row { display: flex; align-items: center; gap: 10px; width: 100%; padding: 12px 14px; border-radius: 12px; border: 1.5px solid var(--card-border); background: var(--card); color: var(--text); font-size: 15px; text-align: left; cursor: pointer; }
+/* The rows sit inside the modal's own surface, where the theme's card border is
+   almost invisible (near-black on near-black); give them a card-style border
+   that reads clearly in the dark themes too. */
+[data-theme="dark"] .mm-pick-row,
+[data-theme="oled"] .mm-pick-row { border-color: #333a47; }
 .mm-pick-row .material-icons-round { font-size: 20px; color: var(--primary-ink); flex: 0 0 auto; }
 .mm-pick-name { flex: 1 1 auto; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .mm-pick-hint { font-size: 13px; color: var(--text-secondary); margin: 0 0 8px 2px; }
