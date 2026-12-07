@@ -294,7 +294,7 @@ const App = {
         prof_account:'ACCOUNT',prof_leave_mess:'Leave Mess',prof_logout:'Sign out',prof_reset_pwd:'Reset password',prof_delete:'Delete account',
         prof_more:'MORE',prof_share_app:'Share App',prof_get_app:'Get Android App',prof_about:'About App',prof_contact:'Contact Developer',
         prof_elec_card:'Electricity Card',prof_manage_elec:'Add DESCO/NESCO Account',
-        prof_version:'Version 1.6.88 (build 997)',
+        prof_version:'Version 1.6.89 (build 1000)',
         prof_update:'Update App',prof_update_available:'Update available',prof_download:'Download App',
         // Duty editor
         de_assign_dates:'Assign dates',de_yours:'yours',de_taken:'taken (tap to take over)',de_done:'Done',
@@ -471,7 +471,7 @@ const App = {
             prof_account:'অ্যাকাউন্ট',prof_leave_mess:'মেস ছাড়ুন',prof_logout:'সাইন আউট',prof_reset_pwd:'পাসওয়ার্ড রিসেট',prof_delete:'অ্যাকাউন্ট মুছুন',
             prof_more:'আরও',prof_share_app:'অ্যাপ শেয়ার',prof_get_app:'অ্যান্ড্রয়েড অ্যাপ নিন',prof_about:'অ্যাপ সম্পর্কে',prof_contact:'ডেভেলপারের সাথে যোগাযোগ',
             prof_elec_card:'বিদ্যুৎ কার্ড',prof_manage_elec:'DESCO/NESCO অ্যাকাউন্ট যোগ করুন',
-            prof_version:'ভার্সন 1.6.88 (বিল্ড 997)',
+            prof_version:'ভার্সন 1.6.89 (বিল্ড 1000)',
             prof_update:'অ্যাপ আপডেট',prof_update_available:'আপডেট পাওয়া গেছে',prof_download:'ডাউনলোড অ্যাপ',
             // Duty editor
             de_assign_dates:'তারিখ নির্ধারণ',de_yours:'আপনার',de_taken:'নেওয়া হয়েছে (ক্লিক করে নিন)',de_done:'সম্পন্ন',
@@ -2374,6 +2374,7 @@ const App = {
             let managerRequests = {};
             try { const reqSnap = await db.ref(`messes/${this.messId}/managerRequests`).once('value'); managerRequests = reqSnap.val() || {}; } catch (e) {}
             let html = '';
+            const personAvatars = [];
             for (let i = 0; i < appUsers.length; i++) {
                 const id = appUsers[i];
                 const m = members[id] || {};
@@ -2388,7 +2389,10 @@ const App = {
                 // uploaded picture as fallback for accounts without one.
                 const localPhoto = isYou ? this._gmailPhotoUrl(this.currentUser) : '';
                 const profilePic = localPhoto || u.photoURL || u.profilePicture || '';
-                const avatarStyle = profilePic ? `background-image:url("${profilePic}");background-size:cover;background-position:center;color:transparent` : `background:${color}`;
+                // Painted after the list is in the DOM by the same helper the
+                // Settings avatar uses, so the picture refreshes and caches the
+                // same way (cache-busted URL on a profile re-read).
+                personAvatars.push({ url: profilePic, initial: initial, own: isYou, bust: isYou ? (this._lastProfileRefreshAt || 0) : 0 });
                 let actionsHtml = '';
                 const canManage = this.userRole === 'admin' || this.canDo('manage');
                 if (isYou && isAdmin) {
@@ -2416,7 +2420,7 @@ const App = {
                     }
                 }
                 html += `<div class="aflat-people-item" onclick="this.classList.toggle('expanded')">
-                    <div class="aflat-people-avatar" style="${avatarStyle}">${profilePic ? '' : initial}</div>
+                    <div class="aflat-people-avatar" style="background:${color}">${initial}</div>
                     <div class="aflat-people-info">
                         <h4>${this.esc(m.name || 'Unknown')} ${isAdmin ? '<span class="role-badge">(Manager' + (isYou ? ', You' : '') + ')</span>' : ''}</h4>
                         <div class="email">${this.esc(email)}</div>
@@ -2426,6 +2430,11 @@ const App = {
                 </div>`;
             }
             div.innerHTML = html;
+            // Letter first, then the Gmail photo once it decodes.
+            const avatarEls = div.querySelectorAll('.aflat-people-avatar');
+            personAvatars.forEach((a, i) => {
+                if (avatarEls[i]) this._applyAvatarPhoto(avatarEls[i], a.url, a.initial, a.bust, a.own);
+            });
         } catch (e) { console.error('loadFlatPeoples error:', e); }
     },
 
@@ -2585,7 +2594,17 @@ const App = {
             const iAmAdmin = this.userRole === 'admin';
             const iCanToggle = iAmAdmin || this.canDo('togglePerms');
             const uid = this.myKey();
+            // Each person's Gmail photo: the same picture the Settings card
+            // shows, read from their account record.
+            const photos = {};
+            await Promise.all(mids.map(async (pid) => {
+                let pu = {};
+                try { const s = await db.ref(`users/${pid}`).once('value'); pu = s.val() || {}; } catch (e) {}
+                const local = pid === uid ? this._gmailPhotoUrl(this.currentUser) : '';
+                photos[pid] = local || pu.photoURL || pu.profilePicture || '';
+            }));
             let html = '';
+            const personAvatars = [];
             for (let i = 0; i < mids.length; i++) {
                 const id = mids[i];
                 const m = members[id] || {};
@@ -2594,6 +2613,7 @@ const App = {
                 const color = colors[i % colors.length];
                 const userPerms = perms[id] || {};
                 const isMe = id === uid;
+                personAvatars.push({ url: photos[id] || '', initial: initial, own: isMe, bust: isMe ? (this._lastProfileRefreshAt || 0) : 0 });
                 let checks = '';
                 for (let j = 0; j < permKeys.length; j++) {
                     const k = permKeys[j];
@@ -2618,6 +2638,10 @@ const App = {
                 </div>`;
             }
             div.innerHTML = html;
+            const avatarEls = div.querySelectorAll('.aflat-perm-avatar');
+            personAvatars.forEach((a, i) => {
+                if (avatarEls[i]) this._applyAvatarPhoto(avatarEls[i], a.url, a.initial, a.bust, a.own);
+            });
         } catch (e) { console.error('loadFlatPermissions error:', e); div.innerHTML = '<p class="empty-state" style="padding:20px;text-align:center;color:red">Error: ' + e.message + '</p>'; }
     },
 
@@ -8253,7 +8277,10 @@ https://u2l.ai/MessManager
                 .catch(() => {});
         } catch (e) {}
     },
-    _applyAvatarPhoto(el, url, initial, bust) {
+    // `own` is false for other people's rows: their pictures are downloaded
+    // with the same cache-busted URL, but they must not read or replace the one
+    // picture saved on the device for my own avatar.
+    _applyAvatarPhoto(el, url, initial, bust, own) {
         if (!el) return;
         const base = url || '';
         const key = this._avatarCacheBust(base, bust);
@@ -8276,7 +8303,7 @@ https://u2l.ai/MessManager
             // The saved copy paints first: on an offline launch the picture
             // still shows instead of falling back to the name letter. The
             // fresh download below replaces it as soon as it decodes.
-            const cached = base ? this._avatarCached() : null;
+            const cached = (base && own !== false) ? this._avatarCached() : null;
             const cachedData = cached && cached.dataUrl ? cached.dataUrl : '';
             if (cachedData) {
                 el._avatarUrl = cachedData;
@@ -8316,7 +8343,7 @@ https://u2l.ai/MessManager
             apply(key);
             // Save the picture the server just sent, so the next launch (or the
             // next offline open) has it on the device.
-            this._cacheAvatarBytes(base, true);
+            if (own !== false) this._cacheAvatarBytes(base, true);
         };
         img.onerror = () => {
             if (el._avatarSeq !== seq) return;

@@ -353,6 +353,22 @@ task generateReleaseNotes {
     group = 'distribution'
     description = "Writes this build's New Features/Improvements/Changes/Bug Fixes notes"
     doLast {
+        // Hand-written notes win: when RELEASE_NOTES.md was authored by a person
+        // (its bullets are descriptions rather than the `Updated path` / `New path`
+        // file listings this task generates), keep the text so the release page can
+        // carry real change descriptions instead of a file list.
+        def notesDraft = new File(project.projectDir.parentFile.parentFile, 'RELEASE_NOTES.md')
+        if (notesDraft.exists()) {
+            def draftBullets = notesDraft.getText('UTF-8').readLines().findAll { l ->
+                def t = l.trim()
+                t.startsWith('-') && t.substring(1).trim()
+            }
+            def fileListings = draftBullets.findAll { l -> l.trim() ==~ /-\s+(Updated|New) `[^`]+`/ }
+            if (!draftBullets.isEmpty() && fileListings.isEmpty()) {
+                println "RELEASE_NOTES.md was written by hand - keeping it for this release"
+                return
+            }
+        }
         def repoRoot = project.projectDir.parentFile.parentFile
         def content = versionFile.text
         def v = (content =~ /versionName "([\d.]+)"/)[0][1]
@@ -470,7 +486,9 @@ task prepareReleaseNotes {
             return
         }
         def lines = notesFile.getText('UTF-8').readLines()
-        def missing = ['## New Features', '## Improvements', '## Changes', '## Bug Fixes']
+        // The release page style is New Features + Improvements with real change
+        // descriptions, so only those two sections are required.
+        def missing = ['## New Features', '## Improvements']
                 .findAll { h -> !lines.any { it.trim() == h } }
         def items = lines.findAll { l ->
             def t = l.trim()
@@ -481,7 +499,7 @@ task prepareReleaseNotes {
             throw new GradleException(
                 "RELEASE_NOTES.md has no notes for this release.\n" +
                 (missing ? "Missing section(s): ${missing.join(', ')}\n" : '') +
-                (items.isEmpty() ? 'No items yet - add them under ## New Features / ## Improvements / ## Changes / ## Bug Fixes.\n' : '') +
+                (items.isEmpty() ? 'No items yet - add them under ## New Features / ## Improvements.\n' : '') +
                 'Each publish archives the notes to release-notes/v<version>.md and clears the file, ' +
                 'so a release can never repeat the previous release page.\n' +
                 'Bypass once with -PskipNotesCheck, or build without publishing with -PskipRelease.')
@@ -527,8 +545,8 @@ android {
         applicationId "com.mahmuduls.messmanager"
         minSdkVersion rootProject.ext.minSdkVersion
         targetSdkVersion rootProject.ext.targetSdkVersion
-        versionCode 997
-        versionName "1.6.88"
+        versionCode 1000
+        versionName "1.6.89"
         testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
         aaptOptions {
              ignoreAssetsPattern '!.svn:!.git:!.ds_store:!*.scc:.*:!CVS:!thumbs.db:!picasa.ini:!*~'
