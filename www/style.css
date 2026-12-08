@@ -4552,3 +4552,127 @@ body.conn-offline .btn-fab, body.conn-offline .aam-footer {
 }
 #page-dashboard.dash-loading .adash-mess-box strong { min-height: 20px; }
 #page-dashboard.dash-loading #dash-notice-preview { min-height: 16px; border-radius: 4px; }
+
+/* ==================== MESS HERO CARD (Dashboard + Mess Management) ====================
+   Both screens share one card: the mess name with "Mess ID" underneath, Edit and
+   Share pills on the right, and the Manager / Month boxes as two soft cards with
+   an expand chevron instead of the old round pencil buttons. */
+.adash-mess-card.mess-hero, .aflat-card.mess-hero {
+    border: 1.5px solid var(--card-edge, var(--card-border));
+    border-radius: 22px;
+    padding: 18px 16px 16px;
+    box-shadow: 0 1px 3px rgba(20,24,31,.05), 0 10px 26px rgba(20,24,31,.06);
+    overflow: visible;
+}
+.mess-hero-top { display: flex; align-items: flex-start; justify-content: space-between; gap: 8px 12px; flex-wrap: wrap; }
+.mess-hero-id { min-width: 0; flex: 1 1 auto; }
+.mess-hero-id h2, .mess-hero-id h3 {
+    margin: 0; font-size: 30px; line-height: 1.1; font-weight: 800;
+    letter-spacing: -.2px; color: var(--text);
+    overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+}
+.mess-hero-code {
+    display: inline-flex; align-items: center; gap: 8px;
+    margin-top: 6px; font-size: 15px; color: var(--text-secondary);
+    cursor: pointer; max-width: 100%;
+}
+.mess-hero-code > span:first-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.mess-hero-code strong { font-weight: 600; color: var(--text-secondary); letter-spacing: .4px; }
+.mess-hero-code .material-icons-round { font-size: 19px; color: var(--primary-ink); flex: 0 0 auto; }
+.mess-hero-code:active { opacity: .7; }
+.mess-hero-actions { display: flex; align-items: center; gap: 10px; margin-left: auto; flex-shrink: 0; }
+.mess-hero-btn {
+    display: inline-flex; align-items: center; gap: 8px;
+    padding: 10px 20px; border-radius: 999px;
+    border: 1.5px solid var(--card-edge, var(--card-border));
+    background: var(--bg); color: var(--text);
+    font-family: inherit; font-size: 15px; font-weight: 600;
+    cursor: pointer; box-shadow: 0 1px 2px rgba(20,24,31,.04);
+}
+.mess-hero-btn .material-icons-round { font-size: 20px; color: var(--primary-ink); }
+.mess-hero-btn:active { transform: scale(.97); }
+.mess-hero .adash-mess-grid {
+    display: grid; grid-template-columns: minmax(0,1fr) minmax(0,1fr);
+    margin-top: 16px; gap: 12px;
+    border: 0; border-radius: 0; overflow: visible;
+}
+.mess-hero .adash-mess-box {
+    padding: 14px 16px; border-radius: 18px;
+    border: 1.5px solid var(--card-edge, var(--card-border));
+    background: var(--card); min-width: 0;
+}
+.mess-hero .adash-mess-box + .adash-mess-box {
+    border-left: 1.5px solid var(--card-edge, var(--card-border));
+}
+.mess-hero .adash-mess-box-top { display: flex; align-items: center; gap: 8px; }
+.mess-hero .adash-mess-box-top .material-icons-round { font-size: 20px; }
+.mess-hero .adash-mess-box-top small { font-size: 15px; font-weight: 500; color: var(--text-secondary); }
+.mess-hero .adash-chev { margin-left: auto; color: var(--primary-ink); flex: 0 0 auto; }
+.mess-hero .adash-mess-box strong {
+    display: block; margin-top: 16px; font-size: 20px; font-weight: 700;
+    line-height: 1.25; text-align: left; color: var(--text);
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+@media (max-width: 480px) {
+    /* Keep the name and the Edit / Share pills on one line: the name column
+       gives up width (ellipsis) instead of pushing the buttons to a new row. */
+    .mess-hero-top { flex-wrap: nowrap; }
+    .mess-hero-id { flex: 1 1 0%; min-width: 0; }
+    .mess-hero-id h2, .mess-hero-id h3 { font-size: 25px; }
+    .mess-hero-code { margin-top: 4px; gap: 6px; font-size: 13.5px; }
+    .mess-hero-code .material-icons-round { font-size: 17px; }
+    .mess-hero-btn { padding: 8px 12px; font-size: 13px; gap: 6px; }
+    .mess-hero-btn .material-icons-round { font-size: 17px; }
+    .mess-hero .adash-mess-grid { gap: 8px; }
+    .mess-hero .adash-mess-box { padding: 11px 11px 12px; }
+    .mess-hero .adash-mess-box-top { gap: 5px; }
+    .mess-hero .adash-mess-box-top .material-icons-round { font-size: 17px; }
+    .mess-hero .adash-mess-box-top small { font-size: 12.5px; }
+    .mess-hero .adash-chev { font-size: 17px !important; }
+    .mess-hero .adash-mess-box strong { margin-top: 10px; font-size: 16px; }
+}
+@media (max-width: 380px) {
+    /* Very narrow phones: the two pills become icons so the name and Mess ID
+       keep their room instead of being cut to "Test M..." / "Mess ID: T...".
+       They take the bottom nav's selected-tab pill look: soft tinted rounded
+       square, no outline. */
+    .mess-hero-actions { gap: 6px; }
+    .mess-hero-btn {
+        width: 42px; height: 42px; padding: 0; justify-content: center;
+        border: 0; border-radius: 12px; box-shadow: none;
+        background: rgba(11, 61, 145, .08);
+    }
+    .mess-hero-btn .material-icons-round { font-size: 19px; color: var(--primary); }
+    .mess-hero-btn:active { background: rgba(11, 61, 145, .15); transform: none; }
+    .mess-hero-btn > span:last-child:not(.material-icons-round) { display: none; }
+    [data-theme="dark"] .mess-hero-btn,
+    [data-theme="oled"] .mess-hero-btn { background: rgba(124, 178, 247, .12); }
+    [data-theme="dark"] .mess-hero-btn:active,
+    [data-theme="oled"] .mess-hero-btn:active { background: rgba(124, 178, 247, .2); }
+    [data-theme="dark"] .mess-hero-btn .material-icons-round,
+    [data-theme="oled"] .mess-hero-btn .material-icons-round { color: var(--primary-ink, #7cb2f7); }
+}
+
+/* The month manager picker: no Cancel footer, and the title sits close to the
+   hint / member rows instead of leaving the modal's default gap. */
+.modal.mm-pick-modal .modal-header { padding-bottom: 2px; }
+.modal.mm-pick-modal .modal-body { padding-top: 6px; }
+.modal.mm-pick-modal .mm-pick-hint { margin-bottom: 10px; }
+
+/* Month menu scroll rail: the native overlay bar disappears after a swipe,
+   so a slim rail + thumb stays on the side to show the list continues. */
+#month-menu { scrollbar-width: none; -ms-overflow-style: none; }
+#month-menu::-webkit-scrollbar { display: none; }
+#month-scrollbar {
+    position: fixed; width: 5px; z-index: 501; display: none;
+    pointer-events: none; border-radius: 999px;
+    background: rgba(17, 24, 39, .08);
+}
+#month-scrollbar .mm-sb-thumb {
+    position: absolute; left: 0; top: 0; width: 100%;
+    border-radius: 999px; background: rgba(17, 24, 39, .42);
+}
+[data-theme="dark"] #month-scrollbar,
+[data-theme="oled"] #month-scrollbar { background: rgba(255, 255, 255, .1); }
+[data-theme="dark"] #month-scrollbar .mm-sb-thumb,
+[data-theme="oled"] #month-scrollbar .mm-sb-thumb { background: rgba(255, 255, 255, .5); }

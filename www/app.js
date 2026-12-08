@@ -185,7 +185,7 @@ const App = {
         nav_dashboard:'Dashboard',nav_mess:'Mess',nav_expense:'Expense',nav_meal:'Meal',nav_money:'Money',nav_settings:'Settings',
         // Dashboard
         dash_greet_morning:'Good morning',dash_greet_afternoon:'Good afternoon',dash_greet_evening:'Good evening',
-        dash_share:'Share Mess',dash_manager:'Manager',dash_current_month:'Current month',dash_notice:'Notice',
+        dash_share:'Share',dash_manager:'Manager',dash_current_month:'Month',dash_notice:'Notice',
         dash_notice_preview:'Pin a notice for the whole house',dash_today:'Today is',dash_breakfast:'Breakfast',dash_lunch:'Lunch',dash_dinner:'Dinner',
         dash_meal:'Meal',dash_deposit:'Deposit',dash_balance:'Balance',dash_expense_per_meal:'Meal Rate',
         dash_utility:'Utility',dash_expense_per_utility:'Expense per utility',dash_analyse:'Analyze',
@@ -199,7 +199,7 @@ const App = {
         dt_unassigned:'Unassigned dates',dt_all_assigned:'All dates assigned',dt_day:'day(s)',
         dt_no_dates:'No dates yet — tap edit to assign',dt_no_members:'No members',
         // Mess Management
-        mm_title:'Mess Management',mm_leave:'Leave',mm_my_mess:'My Mess',mm_mess_id:'Mess ID',
+        mm_title:'Mess Management',mm_leave:'Leave',mm_my_mess:'My Mess',mm_mess_id:'Mess ID',mm_edit:'Edit',
         mm_tab_members:'Members',mm_tab_peoples:'Peoples',mm_tab_perms:'Permissions',
         mm_members_info:'Members are the names your meals, cost and balances are counted against. Add everyone who eats in this mess — they do not need the app.',
         mm_add_member:'Add Member',mm_add:'ADD',mm_add_hint:'Unique name; letters, numbers & spaces only (e.g. Ziad1, Ziad2)',
@@ -212,7 +212,7 @@ const App = {
         mm_perm_manage_perms:'Manage Permissions',mm_perm_manage_people:'Manage People & Members',
         mm_no_perms:'No peoples to set permissions for',
         // Meal Entry
-        me_title:'Meal Entry',me_current_month:'Current Month:',me_view:'View',
+        me_title:'Meal Entry',me_current_month:'Month:',me_view:'View',
         me_breakfast:'Breakfast',me_lunch:'Lunch',me_dinner:'Dinner',me_add:'Add',
         me_no_members:'No members',me_error:'Error loading',
         // Add Meal
@@ -220,17 +220,17 @@ const App = {
         am_add_meal:'Add',am_total:'Total:',am_breakfast:'Breakfast',am_lunch:'Lunch',am_dinner:'Dinner',
         am_no_members:'No members',
         // Meal Records
-        mr_title:'Meal Records',mr_current_month:'Current Month:',mr_loading:'Loading...',
+        mr_title:'Meal Records',mr_current_month:'Month:',mr_loading:'Loading...',
         mr_no_edits:'No meal edits this month',mr_removed_by:'Removed by:',mr_added_by:'Added by:',
         mr_meals:'meal(s)',mr_removed:'Removed',mr_added:'Added',mr_error:'Error loading',
         // Expense List
-        el_title:'Expense List',el_current_month:'Current Month:',
+        el_title:'Expense List',el_current_month:'Month:',
         el_tab_meal:'Meal',el_tab_utility:'Rent, Utilities & Others',el_add:'Add',
         el_no_items:'No cost items this month',el_item:'ITEM',el_money_from:'MONEY FROM',el_total:'TOTAL',
         el_divided_to:'MEMBER',el_each:'EACH',el_delete:'Delete',el_edit:'Edit',
         el_each_label:'each',el_members:'member(s)',
         // Money Management
-        mm2_title:'Money Management',mm2_current_month:'Current Month:',
+        mm2_title:'Money Management',mm2_current_month:'Month:',
         mm2_tab_meal:'Meal',mm2_tab_utility:'Rent, Utilities & Others',mm2_add:'Add',
         mm2_no_deposits:'No deposits this month',mm2_money_from:'MONEY FROM',mm2_amount:'AMOUNT',
         mm2_delete:'Delete',mm2_edit:'Edit',
@@ -248,7 +248,7 @@ const App = {
         ad_title:'Add Deposit',ad_tab_meal:'Meal',ad_tab_utility:'Rent, Utilities & Others',
         ad_money_from:'Money from:',ad_amount:'Enter Amount',ad_select_date:'Select deposit date',
         // Deleted Expenses
-        de_title:'Deleted Expenses',de_current_month:'Current Month:',de_loading:'Loading...',
+        de_title:'Deleted Expenses',de_current_month:'Month:',de_loading:'Loading...',
         de_no_items:'No deleted costs this month',de_deleted_by:'Deleted by:',
         de_utility:'Rent, Utilities & Others',de_meal:'Meal',
         de_expense:'Expense:',de_orig_added_by:'Originally added by:',de_error:'Error loading',
@@ -272,7 +272,7 @@ const App = {
         mt_no_items:'No items yet',mt_special_days:'Special menus for specific dates',mt_add_special:'Add special day',
         mt_coming_soon:'Menu history coming soon',
         // Analysis
-        an_title:'Analysis',an_month:'Month',an_current_month:'Current Month:',an_tab_meal:'Meal',an_tab_utility:'Utility',
+        an_title:'Analysis',an_month:'Month',an_current_month:'Month:',an_tab_meal:'Meal',an_tab_utility:'Utility',
         an_total_meals:'Total meals',an_meal_bazar:'Meal bazar',an_members:'Members',
         an_expense_per_meal:'Meal Rate',an_bazar:'Bazar',an_meals_label:'Meals',
         an_member_balances:'Member balances',an_credit_hint:'Green = in credit · Red = owes (deposit − meal cost)',
@@ -298,7 +298,7 @@ const App = {
         prof_account:'ACCOUNT',prof_leave_mess:'Leave Mess',prof_logout:'Sign out',prof_reset_pwd:'Reset password',prof_delete:'Delete account',
         prof_more:'MORE',prof_share_app:'Share App',prof_get_app:'Get Android App',prof_about:'About App',prof_contact:'Contact Developer',
         prof_elec_card:'Electricity Card',prof_manage_elec:'Add DESCO/NESCO Account',
-        prof_version:'Version 1.6.95 (build 1018)',
+        prof_version:'Version 1.6.96 (build 1021)',
         prof_update:'Update App',prof_update_available:'Update available',prof_download:'Download App',
         // Duty editor
         de_assign_dates:'Assign dates',de_yours:'yours',de_taken:'taken (tap to take over)',de_done:'Done',
@@ -363,7 +363,7 @@ const App = {
             nav_dashboard:'ড্যাশবোর্ড',nav_mess:'মেস',nav_expense:'খরচ',nav_meal:'খাবার',nav_money:'টাকা',nav_settings:'সেটিংস',
             // Dashboard
             dash_greet_morning:'সুপ্রভাত',dash_greet_afternoon:'শুভ অপরাহ্ন',dash_greet_evening:'শুভ সন্ধ্যা',
-            dash_share:'মেস শেয়ার',dash_manager:'ম্যানেজার',dash_current_month:'বর্তমান মাস',dash_notice:'নোটিশ',
+            dash_share:'শেয়ার',dash_manager:'ম্যানেজার',dash_current_month:'মাস',dash_notice:'নোটিশ',
             dash_notice_preview:'পুরো বাড়ির জন্য একটি নোটিশ দিন',dash_today:'আজ',dash_breakfast:'সকালের নাস্তা',dash_lunch:'দুপুরের খাবার',dash_dinner:'রাতের খাবার',
             dash_meal:'খাবার',dash_deposit:'জমা',dash_balance:'ব্যালেন্স',dash_expense_per_meal:'প্রতি খাবারে খরচ',
             dash_utility:'ইউটিলিটি',dash_expense_per_utility:'প্রতি ইউটিলিটিতে খরচ',dash_analyse:'বিশ্লেষণ',
@@ -376,7 +376,7 @@ const App = {
             dt_unassigned:'নিয়োগবিহীন তারিখ',dt_all_assigned:'সব তারিখ নিয়োগ করা হয়েছে',dt_day:'দিন',
             dt_no_dates:'এখনো কোনো তারিখ নেই — সম্পাদনায় ক্লিক করে নিয়োগ করুন',dt_no_members:'কোনো সদস্য নেই',
             // Mess Management
-            mm_title:'মেস ব্যবস্থাপনা',mm_leave:'ছাড়ুন',mm_my_mess:'আমার মেস',mm_mess_id:'মেস আইডি',
+            mm_title:'মেস ব্যবস্থাপনা',mm_leave:'ছাড়ুন',mm_my_mess:'আমার মেস',mm_mess_id:'মেস আইডি',mm_edit:'সম্পাদনা',
             mm_tab_members:'সদস্যরা',mm_tab_peoples:'পিপলস',mm_tab_perms:'অনুমতি',
             mm_members_info:'সদস্যরা হলেন যাদের নামে খাবার, খরচ এবং ব্যালেন্স হিসাব হয়। যারা এই মেসে খায় তাদের সবাইকে যোগ করুন — তাদের অ্যাপ লাগবে না।',
             mm_add_member:'সদস্য যোগ করুন',mm_add:'যোগ',mm_add_hint:'অনন্য নাম; শুধু অক্ষর, সংখ্যা ও স্পেস (যেমন Ziad1, Ziad2)',
@@ -389,7 +389,7 @@ const App = {
             mm_perm_manage_perms:'অনুমতি পরিচালনা',mm_perm_manage_people:'পিপলস ও সদস্য পরিচালনা',
             mm_no_perms:'অনুমতি দেওয়ার জন্য কোনো পিপলস নেই',
             // Meal Entry
-            me_title:'খাবার এন্ট্রি',me_current_month:'বর্তমান মাস:',me_view:'দেখুন',
+            me_title:'খাবার এন্ট্রি',me_current_month:'মাস:',me_view:'দেখুন',
             me_breakfast:'সকালের নাস্তা',me_lunch:'দুপুরের খাবার',me_dinner:'রাতের খাবার',me_add:'যোগ',
             me_no_members:'কোনো সদস্য নেই',me_error:'লোড হচ্ছে না',
             // Add Meal
@@ -397,17 +397,17 @@ const App = {
             am_add_meal:'যোগ',am_total:'মোট:',am_breakfast:'সকালের নাস্তা',am_lunch:'দুপুরের খাবার',am_dinner:'রাতের খাবার',
             am_no_members:'কোনো সদস্য নেই',
             // Meal Records
-            mr_title:'খাবার রেকর্ড',mr_current_month:'বর্তমান মাস:',mr_loading:'লোড হচ্ছে...',
+            mr_title:'খাবার রেকর্ড',mr_current_month:'মাস:',mr_loading:'লোড হচ্ছে...',
             mr_no_edits:'এই মাসে কোনো খাবার সম্পাদনা নেই',mr_removed_by:'সরানো হয়েছে:',mr_added_by:'যোগ করেছে:',
             mr_meals:'খাবার',mr_removed:'সরানো হয়েছে',mr_added:'যোগ হয়েছে',mr_error:'লোড হচ্ছে না',
             // Expense List
-            el_title:'খরচ তালিকা',el_current_month:'বর্তমান মাস:',
+            el_title:'খরচ তালিকা',el_current_month:'মাস:',
             el_tab_meal:'খাবার',el_tab_utility:'ভাড়া, ইউটিলিটি ও অন্যান্য',el_add:'যোগ',
             el_no_items:'এই মাসে কোনো খরচ নেই',el_item:'আইটেম',el_money_from:'টাকা দিয়েছে',el_total:'মোট',
             el_divided_to:'ভাগ করা হয়েছে',el_each:'প্রতি',el_delete:'মুছুন',el_edit:'সম্পাদনা',
             el_each_label:'প্রতি',el_members:'সদস্য',
             // Money Management
-            mm2_title:'টাকা ব্যবস্থাপনা',mm2_current_month:'বর্তমান মাস:',
+            mm2_title:'টাকা ব্যবস্থাপনা',mm2_current_month:'মাস:',
             mm2_tab_meal:'খাবার',mm2_tab_utility:'ভাড়া, ইউটিলিটি ও অন্যান্য',mm2_add:'যোগ',
             mm2_no_deposits:'এই মাসে কোনো জমা নেই',mm2_money_from:'টাকা দিয়েছে',mm2_amount:'পরিমাণ',
             mm2_delete:'মুছুন',mm2_edit:'সম্পাদনা',
@@ -425,7 +425,7 @@ const App = {
             ad_title:'জমা যোগ',ad_tab_meal:'খাবার',ad_tab_utility:'ভাড়া, ইউটিলিটি ও অন্যান্য',
             ad_money_from:'টাকা দিয়েছে:',ad_amount:'পরিমাণ লিখুন',ad_select_date:'ডিপোজিটের তারিখ নির্বাচন করুন',
             // Deleted Expenses
-            de_title:'মুছে ফেলা খরচ',de_current_month:'বর্তমান মাস:',de_loading:'লোড হচ্ছে...',
+            de_title:'মুছে ফেলা খরচ',de_current_month:'মাস:',de_loading:'লোড হচ্ছে...',
             de_no_items:'এই মাসে কোনো মুছে ফেলা খরচ নেই',de_deleted_by:'মুছে ফেলেছে:',
             de_utility:'ভাড়া, ইউটিলিটি ও অন্যান্য',de_meal:'খাবার',
             de_expense:'খরচ:',de_orig_added_by:'মূলত যোগ করেছে:',de_error:'লোড হচ্ছে না',
@@ -449,7 +449,7 @@ const App = {
             mt_no_items:'এখনো কোনো আইটেম নেই',mt_special_days:'নির্দিষ্ট তারিখের বিশেষ মেনু',mt_add_special:'বিশেষ দিন যোগ',
             mt_coming_soon:'মেনু ইতিহাস শীঘ্রই আসছে',
             // Analysis
-            an_title:'বিশ্লেষণ',an_month:'মাস',an_current_month:'বর্তমান মাস:',an_tab_meal:'খাবার',an_tab_utility:'ইউটিলিটি',
+            an_title:'বিশ্লেষণ',an_month:'মাস',an_current_month:'মাস:',an_tab_meal:'খাবার',an_tab_utility:'ইউটিলিটি',
             an_total_meals:'মোট খাবার',an_meal_bazar:'খাবার বাজার',an_members:'সদস্য',
             an_expense_per_meal:'প্রতি খাবারে খরচ',an_bazar:'বাজার',an_meals_label:'খাবার',
             an_member_balances:'সদস্যদের ব্যালেন্স',an_credit_hint:'সবুজ = বাকি আছে · লাল = দেনা (জমা − খরচ)',
@@ -475,7 +475,7 @@ const App = {
             prof_account:'অ্যাকাউন্ট',prof_leave_mess:'মেস ছাড়ুন',prof_logout:'সাইন আউট',prof_reset_pwd:'পাসওয়ার্ড রিসেট',prof_delete:'অ্যাকাউন্ট মুছুন',
             prof_more:'আরও',prof_share_app:'অ্যাপ শেয়ার',prof_get_app:'অ্যান্ড্রয়েড অ্যাপ নিন',prof_about:'অ্যাপ সম্পর্কে',prof_contact:'ডেভেলপারের সাথে যোগাযোগ',
             prof_elec_card:'বিদ্যুৎ কার্ড',prof_manage_elec:'DESCO/NESCO অ্যাকাউন্ট যোগ করুন',
-            prof_version:'ভার্সন 1.6.95 (বিল্ড 1018)',
+            prof_version:'ভার্সন 1.6.96 (বিল্ড 1021)',
             prof_update:'অ্যাপ আপডেট',prof_update_available:'আপডেট পাওয়া গেছে',prof_download:'ডাউনলোড অ্যাপ',
             // Duty editor
             de_assign_dates:'তারিখ নির্ধারণ',de_yours:'আপনার',de_taken:'নেওয়া হয়েছে (ক্লিক করে নিন)',de_done:'সম্পন্ন',
@@ -2240,17 +2240,17 @@ const App = {
     },
 
     _fitFlatValues() {
-        const fit = (el) => {
+        const fit = (el, start) => {
             if (!el || !el.clientWidth) return;
             el.style.whiteSpace = 'nowrap';
             el.style.overflow = 'hidden';
             el.style.textOverflow = 'ellipsis';
-            let size = 14;
+            let size = start;
             el.style.fontSize = size + 'px';
             while (size > 9 && el.scrollWidth > el.clientWidth) { size -= 1; el.style.fontSize = size + 'px'; }
         };
-        fit(document.getElementById('flat-manager-name'));
-        fit(document.getElementById('flat-mess-code'));
+        fit(document.getElementById('flat-manager-name'), 20);
+        fit(document.getElementById('flat-mess-code'), 15);
         if (!this._fitBound) {
             this._fitBound = true;
             window.addEventListener('resize', () => { clearTimeout(this._fitT); this._fitT = setTimeout(() => this._fitFlatValues(), 150); });
@@ -2259,18 +2259,29 @@ const App = {
 
     async loadFlat() {
         if (!this.messId) return;
+        const loadToken = this._flatLoadToken = (this._flatLoadToken || 0) + 1;
+        const selMonth = this.getSelMonth();
         try {
             const s = await this._dbGet(`messes/${this.messId}/settings`, 'settings');
             document.getElementById('flat-mess-name').textContent = s.messName || 'My Mess';
             document.getElementById('flat-mess-code').textContent = s.messCode || '------';
+            const flatMonthEl = document.getElementById('flat-month');
+            if (flatMonthEl) flatMonthEl.textContent = this.fmtMonth(selMonth.date);
 
             const members = await this._dbGet(`messes/${this.messId}/members`, 'members');
             this._flatMembers = members;
             const mids = Object.keys(members).filter(id => id.startsWith('member_') || !(members[id] || {}).role).sort((a, b) => (members[a]?.name || '').localeCompare((members[b]?.name || '')));
-            let adminName = '-';
-            const admin = Object.keys(members).find(id => members[id] && members[id].role === 'admin');
-            if (admin) adminName = members[admin].name || '-';
-            document.getElementById('flat-manager-name').textContent = adminName;
+            // The Manager box shows the manager picked for the selected month,
+            // the same person the dashboard card and its picker work with.
+            const monthManagers = await this._dbGet(`messes/${this.messId}/monthManagers`, 'monthManagers');
+            // A slow read for an older month must not overwrite a newer pick:
+            // keep the month label and the manager from the same load.
+            if (this._flatLoadToken !== loadToken) return;
+            const monthMgr = (monthManagers && monthManagers[selMonth.key]) || null;
+            this._monthManager = monthMgr;
+            let managerName = this._currentLang === 'bn' ? 'সেট হয়নি' : 'Not set';
+            if (monthMgr && (monthMgr.name || monthMgr.memberId)) managerName = monthMgr.name || (members[monthMgr.memberId] || {}).name || monthMgr.memberId;
+            document.getElementById('flat-manager-name').textContent = managerName;
             this._fitFlatValues();
 
             document.getElementById('flat-member-count').textContent = mids.length;
@@ -2832,7 +2843,10 @@ const App = {
         try {
             await db.ref(`messes/${this.messId}/settings/messName`).set(name.trim());
             this.messName = name.trim();
-            document.getElementById('flat-mess-name').textContent = name.trim();
+            const flatNameEl = document.getElementById('flat-mess-name');
+            if (flatNameEl) flatNameEl.textContent = name.trim();
+            const dashNameEl = document.getElementById('dash-mess-name');
+            if (dashNameEl) dashNameEl.textContent = name.trim();
             this.toast('Mess name updated', 'success');
         } catch (e) { this.toast(this.errText(e), 'error'); }
     },
@@ -2996,6 +3010,8 @@ https://u2l.ai/MessManager
             }, 5000);
 
             document.getElementById('dash-mess-name').textContent = this.messName || 'My Mess';
+            const dashCodeEl = document.getElementById('dash-mess-code');
+            if (dashCodeEl) dashCodeEl.textContent = this.messCode || '------';
             this.loadElectricity();
 
             const weekdays = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
@@ -3389,7 +3405,12 @@ https://u2l.ai/MessManager
     _ensureUnitMenuCloser() {
         if (this._bzUnitOutsideBound) return;
         this._bzUnitOutsideBound = true;
-        const closeMenus = () => document.querySelectorAll('.bz-unit-menu').forEach(m => m.style.display = 'none');
+        const closeMenus = (e) => {
+            // A long month list scrolls inside its own popup: that scroll is
+            // not a reason to close the popup (only the page scrolling is).
+            if (e && e.target && e.target.closest && e.target.closest('.bz-unit-menu')) return;
+            document.querySelectorAll('.bz-unit-menu').forEach(m => m.style.display = 'none');
+        };
         document.addEventListener('click', (e) => {
             if (Date.now() - (App._monthMenuOpenedAt || 0) < 500) return;
             if (!e.target || !e.target.closest || !e.target.closest('.bz-unit-picker')) {
@@ -3426,19 +3447,85 @@ https://u2l.ai/MessManager
             }
             menu.innerHTML = opts;
             menu.style.display = 'flex';
+            menu.scrollTop = 0;
             menu.style.position = 'fixed';
             menu.style.right = 'auto';
             menu.style.bottom = 'auto';
             menu.style.zIndex = '500';
+            // Clear a clamp left by the previous open before measuring.
+            menu.style.maxHeight = 'none';
+            menu.style.overflowY = 'visible';
             const r = el && el.getBoundingClientRect ? el.getBoundingClientRect() : { top: 100, bottom: 140, right: 200 };
             const menuW = menu.offsetWidth || 200;
             const menuH = menu.offsetHeight || 200;
-            const openUp = (window.innerHeight - r.bottom) < (menuH + 8) && r.top > (menuH + 8);
-            menu.style.top = (openUp ? Math.max(8, r.top - menuH - 4) : (r.bottom + 4)) + 'px';
-            menu.style.left = Math.max(8, Math.min(r.right - menuW, window.innerWidth - menuW - 8)) + 'px';
+            const edge = 8, gap = 4;
+            // Stop the list above the bottom nav as well as above the screen
+            // edge, so the last months are not hidden behind the nav bar.
+            const nav = document.querySelector('.bottom-nav');
+            const navTop = nav && getComputedStyle(nav).display !== 'none' && nav.offsetHeight
+                ? nav.getBoundingClientRect().top
+                : window.innerHeight;
+            const viewBottom = Math.min(window.innerHeight, navTop);
+            const spaceBelow = viewBottom - r.bottom - gap - edge;
+            const spaceAbove = r.top - gap - edge;
+            // Twelve months are taller than a phone screen: open on the roomier
+            // side and scroll inside the menu instead of running off the screen.
+            const openUp = spaceBelow < menuH && spaceAbove > spaceBelow;
+            const avail = Math.max(160, openUp ? spaceAbove : spaceBelow);
+            const shownH = Math.min(menuH, avail);
+            if (shownH < menuH) {
+                menu.style.maxHeight = shownH + 'px';
+                menu.style.overflowY = 'auto';
+                menu.style.overscrollBehavior = 'contain';
+            }
+            menu.style.top = (openUp ? Math.max(edge, r.top - gap - shownH) : (r.bottom + gap)) + 'px';
+            menu.style.left = Math.max(edge, Math.min(r.right - menuW, window.innerWidth - menuW - edge)) + 'px';
+            if (!menu._mmSbWired) {
+                menu._mmSbWired = true;
+                ['scroll', 'touchmove', 'wheel'].forEach(ev =>
+                    menu.addEventListener(ev, () => this._updateMonthScrollbar(), { passive: true }));
+                // Every close path just hides the menu; the rail follows it.
+                new MutationObserver(() => this._updateMonthScrollbar())
+                    .observe(menu, { attributes: true, attributeFilter: ['style'] });
+            }
+            this._updateMonthScrollbar();
             App._monthMenuOpenedAt = Date.now();
         }
         this._ensureUnitMenuCloser();
+    },
+
+    _monthScrollbar() {
+        let bar = document.getElementById('month-scrollbar');
+        if (!bar) {
+            bar = document.createElement('div');
+            bar.id = 'month-scrollbar';
+            bar.innerHTML = '<div class="mm-sb-thumb"></div>';
+            document.body.appendChild(bar);
+        }
+        return bar;
+    },
+
+    // A slim always-visible rail + thumb beside the month list: a plain
+    // overlay scrollbar only appears while swiping, so the half of the list
+    // below the fold looked like the end of it.
+    _updateMonthScrollbar() {
+        const menu = document.getElementById('month-menu');
+        const bar = this._monthScrollbar();
+        if (!menu || menu.style.display === 'none') { bar.style.display = 'none'; return; }
+        const sh = menu.scrollHeight, ch = menu.clientHeight;
+        if (sh <= ch + 1) { bar.style.display = 'none'; return; }
+        const r = menu.getBoundingClientRect();
+        const trackH = Math.max(24, r.height - 16);
+        const thumbH = Math.max(26, Math.round(trackH * ch / sh));
+        const maxScroll = sh - ch;
+        const travel = Math.max(0, trackH - thumbH);
+        bar.style.display = 'block';
+        bar.style.top = (r.top + 8) + 'px';
+        bar.style.left = (r.right - 7) + 'px';
+        bar.style.height = trackH + 'px';
+        const thumb = bar.firstElementChild;
+        thumb.style.height = thumbH + 'px';
+        thumb.style.transform = `translateY(${maxScroll > 0 ? (travel * menu.scrollTop / maxScroll) : 0}px)`;
     },
 
     pickMonth(val) {
@@ -3523,6 +3610,7 @@ https://u2l.ai/MessManager
         // phone's back button, so the footer stays empty and hidden.
         document.getElementById('modal-footer').innerHTML = '';
         this.openModal();
+        document.getElementById('modal').classList.add('mm-pick-modal');
     },
 
     async setMonthManager(memberId) {
@@ -3558,6 +3646,7 @@ https://u2l.ai/MessManager
             this.closeModal();
             this.toast(lang === 'bn' ? 'এই মাসের ম্যানেজার সেভ হয়েছে' : 'Manager saved for this month', 'success');
             this.loadDashboard();
+            if (this.currentPage === 'members') this.loadFlat();
         } catch (e) { this.toast(this.errText(e), 'error'); }
     },
 
@@ -6093,7 +6182,11 @@ https://u2l.ai/MessManager
         }
     },
 
-    copyCode() { if (this.messCode) navigator.clipboard.writeText(this.messCode).then(() => this.toast('Copied!', 'info')); },
+    copyCode() {
+        if (!this.messCode) return;
+        const p = navigator.clipboard?.writeText(this.messCode);
+        (p || Promise.resolve()).then(() => this.toast('Copied!', 'info')).catch(() => {});
+    },
 
     toggleDeviceTheme(checked) {
         if (checked) {
@@ -8006,7 +8099,7 @@ https://u2l.ai/MessManager
                     <h2>Analysis</h2>
                 </div>
                 <div class="am-body">
-                    <div class="am-month-row" onclick="App.toggleMonthMenu(this)" style="cursor:pointer"><span data-lang-key="an_current_month">Current Month:</span><span class="month-pick"><strong id="am-month-label">-</strong><span class="material-icons-round">expand_more</span></span></div>
+                    <div class="am-month-row" onclick="App.toggleMonthMenu(this)" style="cursor:pointer"><span data-lang-key="an_current_month">Month:</span><span class="month-pick"><strong id="am-month-label">-</strong><span class="material-icons-round">expand_more</span></span></div>
                     <div class="am-tabs">
                         <button class="am-tab active" onclick="App.switchAnalysisTab('meal')"><span class="material-icons-round" style="font-size:16px;vertical-align:middle">restaurant</span> Meal</button>
                         <button class="am-tab" onclick="App.switchAnalysisTab('utility')"><span class="material-icons-round" style="font-size:16px;vertical-align:middle">lightbulb</span> Utility</button>
@@ -8781,7 +8874,7 @@ https://u2l.ai/MessManager
         document.getElementById('confirm-yes').onclick = () => { document.getElementById('modal-overlay').classList.remove('active'); cb(true); };
         document.getElementById('confirm-no').onclick = () => { document.getElementById('modal-overlay').classList.remove('active'); cb(false); };
     },
-    openModal() { document.getElementById('modal').classList.remove('confirm-mode'); document.getElementById('modal-overlay').classList.add('active'); },
+    openModal() { const m = document.getElementById('modal'); m.classList.remove('confirm-mode', 'mm-pick-modal'); document.getElementById('modal-overlay').classList.add('active'); },
     closeModal() { this._elecDetailsOpen = false; document.getElementById('modal-overlay').classList.remove('active'); },
     openDialog(title, bodyHtml, actions = [], canClose = true) {
         document.getElementById('dlgTitle').textContent = title;

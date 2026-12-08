@@ -6,7 +6,7 @@
     <meta name="theme-color" content="#0a0a0a">
     <title>Mess Manager</title>
     <link rel="icon" type="image/png" href="app-icon.png?v=1.4.40">
-    <link rel="stylesheet" href="style.css?v=202611282240">
+    <link rel="stylesheet" href="style.css?v=202612081835">
     <link href="fonts/material-icons.css" rel="stylesheet">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -169,25 +169,34 @@
                     </div>
                 </div>
 
-                <div class="adash-mess-card">
-                    <div class="adash-mess-top">
-                        <h2 id="dash-mess-name">My Mess</h2>
-                        <button class="adash-share" onclick="App.shareMessCode()"><span class="material-icons-round">share</span> <span data-lang-key="dash_share">Share Mess</span></button>
+                <div class="adash-mess-card mess-hero">
+                    <div class="mess-hero-top">
+                        <div class="mess-hero-id">
+                            <h2 id="dash-mess-name">My Mess</h2>
+                            <div class="mess-hero-code" onclick="App.copyCode()">
+                                <span><span data-lang-key="mm_mess_id">Mess ID</span>: <strong id="dash-mess-code">------</strong></span>
+                                <span class="material-icons-round">content_copy</span>
+                            </div>
+                        </div>
+                        <div class="mess-hero-actions">
+                            <button class="mess-hero-btn" onclick="App.editMessName()" aria-label="Edit"><span class="material-icons-round">edit</span><span data-lang-key="mm_edit">Edit</span></button>
+                            <button class="mess-hero-btn" onclick="App.shareMessCode()" aria-label="Share"><span class="material-icons-round">share</span><span data-lang-key="dash_share">Share</span></button>
+                        </div>
                     </div>
                     <div class="adash-mess-grid">
-                        <div class="adash-mess-box">
+                        <div class="adash-mess-box" onclick="App.openMonthManagerPicker()" style="cursor:pointer">
                             <div class="adash-mess-box-top">
                                 <span class="material-icons-round">person</span>
                                 <small data-lang-key="dash_manager">Manager</small>
-                                <span class="adash-edit" onclick="App.openMonthManagerPicker()"><span class="material-icons-round">edit</span></span>
+                                <span class="material-icons-round adash-chev">expand_more</span>
                             </div>
                             <strong id="dash-manager">-</strong>
                         </div>
-                        <div class="adash-mess-box">
+                        <div class="adash-mess-box" onclick="App.toggleMonthMenu(this)" style="cursor:pointer">
                             <div class="adash-mess-box-top">
                                 <span class="material-icons-round">calendar_month</span>
-                                <small data-lang-key="dash_current_month">Current month</small>
-                                <span class="adash-edit" onclick="App.toggleMonthMenu(this)"><span class="material-icons-round">edit</span></span>
+                                <small data-lang-key="dash_current_month">Month</small>
+                                <span class="material-icons-round adash-chev">expand_more</span>
                             </div>
                             <strong id="dash-month">-</strong>
                         </div>
@@ -316,24 +325,36 @@
                     <h2 data-lang-key="mm_title">Mess Management</h2>
                     <button class="aflat-leave" onclick="App.leaveMess()"><span class="material-icons-round">logout</span> <span data-lang-key="mm_leave">Leave</span></button>
                 </div>
-                <div class="aflat-card">
-                    <div class="aflat-card-top">
-                        <div class="aflat-home-icon"><span class="material-icons-round">home</span></div>
-                        <div class="aflat-card-info">
+                <div class="aflat-card mess-hero">
+                    <div class="mess-hero-top">
+                        <div class="mess-hero-id">
                             <h3 id="flat-mess-name">My Mess</h3>
+                            <div class="mess-hero-code" onclick="App.copyCode()">
+                                <span><span data-lang-key="mm_mess_id">Mess ID</span>: <strong id="flat-mess-code">------</strong></span>
+                                <span class="material-icons-round">content_copy</span>
+                            </div>
                         </div>
-                        <div class="aflat-card-actions">
-                            <button class="aflat-icon-btn" onclick="App.editMessName()"><span class="material-icons-round">edit</span></button>
+                        <div class="mess-hero-actions">
+                            <button class="mess-hero-btn" onclick="App.editMessName()" aria-label="Edit"><span class="material-icons-round">edit</span><span data-lang-key="mm_edit">Edit</span></button>
+                            <button class="mess-hero-btn" onclick="App.shareMessCode()" aria-label="Share"><span class="material-icons-round">share</span><span data-lang-key="dash_share">Share</span></button>
                         </div>
                     </div>
-                    <div class="aflat-card-row">
-                        <div class="aflat-card-box">
-                            <div class="aflat-card-box-head"><span class="material-icons-round">vpn_key</span><span class="aflat-card-label">Mess ID</span><button class="aflat-share-inline" onclick="App.shareMessCode()"><span class="material-icons-round">share</span></button></div>
-                            <strong id="flat-mess-code">------</strong>
-                        </div>
-                        <div class="aflat-card-box" onclick="App.switchFlatTab('peoples')" style="cursor:pointer">
-                            <div class="aflat-card-box-head"><span class="material-icons-round">person</span><span class="aflat-card-label">Manager</span><span class="material-icons-round" style="font-size:18px">chevron_right</span></div>
+                    <div class="adash-mess-grid">
+                        <div class="adash-mess-box" onclick="App.openMonthManagerPicker()" style="cursor:pointer">
+                            <div class="adash-mess-box-top">
+                                <span class="material-icons-round">person</span>
+                                <small data-lang-key="dash_manager">Manager</small>
+                                <span class="material-icons-round adash-chev">expand_more</span>
+                            </div>
                             <strong id="flat-manager-name">-</strong>
+                        </div>
+                        <div class="adash-mess-box" onclick="App.toggleMonthMenu(this)" style="cursor:pointer">
+                            <div class="adash-mess-box-top">
+                                <span class="material-icons-round">calendar_month</span>
+                                <small data-lang-key="dash_current_month">Month</small>
+                                <span class="material-icons-round adash-chev">expand_more</span>
+                            </div>
+                            <strong id="flat-month">-</strong>
                         </div>
                     </div>
                 </div>
@@ -381,7 +402,7 @@
                         <h2 data-lang-key="me_title">Meal Entry</h2>
                         <button class="icon-btn" onclick="App.navigate('mealhistory')"><span class="material-icons-round">history</span></button>
                 </div>
-                <div class="ameal-month-row" onclick="App.toggleMonthMenu(this)" style="cursor:pointer"><span data-lang-key="me_current_month">Current Month:</span><span class="month-pick"><strong id="ameal-month">-</strong><span class="material-icons-round">expand_more</span></span></div>
+                <div class="ameal-month-row" onclick="App.toggleMonthMenu(this)" style="cursor:pointer"><span data-lang-key="me_current_month">Month:</span><span class="month-pick"><strong id="ameal-month">-</strong><span class="material-icons-round">expand_more</span></span></div>
                 <div class="ameal-grid-wrap">
                     <div class="ameal-loader" id="ameal-loader"><div class="ameal-spinner"></div></div>
                     <div class="ameal-grid-scroll" id="ameal-grid-scroll" style="display:none">
@@ -415,7 +436,7 @@
                 <div class="ameal-head">
                     <h2 data-lang-key="mr_title">Meal Records</h2>
                 </div>
-                <div class="ameal-month-row" onclick="App.toggleMonthMenu(this)" style="cursor:pointer"><span data-lang-key="me_current_month">Current Month:</span><span class="month-pick"><strong id="mealhist-month">-</strong><span class="material-icons-round">expand_more</span></span></div>
+                <div class="ameal-month-row" onclick="App.toggleMonthMenu(this)" style="cursor:pointer"><span data-lang-key="me_current_month">Month:</span><span class="month-pick"><strong id="mealhist-month">-</strong><span class="material-icons-round">expand_more</span></span></div>
                 <div id="mealhist-list"></div>
             </div>
 
@@ -424,7 +445,7 @@
                     <h2 data-lang-key="el_title">Expense List</h2>
                     <button class="icon-btn" onclick="App.navigate('costtrash')"><span class="material-icons-round">delete</span></button>
                 </div>
-                <div class="abazar-month-row" onclick="App.toggleMonthMenu(this)" style="cursor:pointer"><span data-lang-key="el_current_month">Current Month:</span><span class="month-pick"><strong id="abazar-month">-</strong><span class="material-icons-round">expand_more</span></span></div>
+                <div class="abazar-month-row" onclick="App.toggleMonthMenu(this)" style="cursor:pointer"><span data-lang-key="el_current_month">Month:</span><span class="month-pick"><strong id="abazar-month">-</strong><span class="material-icons-round">expand_more</span></span></div>
                 <div class="abazar-filters" id="abazar-filters">
                     <button class="abazar-filter-btn active" data-filter="bazar" onclick="App.filterBazar('bazar')"><span class="material-icons-round">restaurant</span> <span data-lang-key="el_tab_meal">Meal</span></button>
                     <button class="abazar-filter-btn" data-filter="utility" onclick="App.filterBazar('utility')"><span class="material-icons-round">lightbulb</span> <span data-lang-key="el_tab_utility">Rent, Utilities & Others</span></button>
@@ -477,7 +498,7 @@
                     <h2 data-lang-key="mm2_title">Money Management</h2>
                     <button class="icon-btn" onclick="App.navigate('deptrash')"><span class="material-icons-round">delete</span></button>
                 </div>
-                <div class="abazar-month-row" onclick="App.toggleMonthMenu(this)" style="cursor:pointer"><span data-lang-key="mm2_current_month">Current Month:</span><span class="month-pick"><strong id="abalance-month">-</strong><span class="material-icons-round">expand_more</span></span></div>
+                <div class="abazar-month-row" onclick="App.toggleMonthMenu(this)" style="cursor:pointer"><span data-lang-key="mm2_current_month">Month:</span><span class="month-pick"><strong id="abalance-month">-</strong><span class="material-icons-round">expand_more</span></span></div>
                 <div class="abazar-filters" id="abalance-filters">
                     <button class="abazar-filter-btn active" data-filter="meal" onclick="App.filterDeposits('meal')"><span class="material-icons-round">restaurant</span> <span data-lang-key="mm2_tab_meal">Meal</span></button>
                     <button class="abazar-filter-btn" data-filter="utility" onclick="App.filterDeposits('utility')"><span class="material-icons-round">lightbulb</span> <span data-lang-key="mm2_tab_utility">Rent, Utilities & Others</span></button>
@@ -537,14 +558,14 @@
                 <div class="abazar-head">
                     <h2 data-lang-key="de_title">Deleted Expenses</h2>
                 </div>
-                <div class="abazar-month-row" onclick="App.toggleMonthMenu(this)" style="cursor:pointer"><span data-lang-key="de_current_month">Current Month:</span><span class="month-pick"><strong id="costtrash-month">-</strong><span class="material-icons-round">expand_more</span></span></div>
+                <div class="abazar-month-row" onclick="App.toggleMonthMenu(this)" style="cursor:pointer"><span data-lang-key="de_current_month">Month:</span><span class="month-pick"><strong id="costtrash-month">-</strong><span class="material-icons-round">expand_more</span></span></div>
                 <div id="costtrash-list"></div>
             </div>
             <div class="page" id="page-deptrash">
                 <div class="abazar-head">
                     <h2 data-lang-key="dt2_title">Deleted Transactions</h2>
                 </div>
-                <div class="abazar-month-row" onclick="App.toggleMonthMenu(this)" style="cursor:pointer"><span data-lang-key="de_current_month">Current Month:</span><span class="month-pick"><strong id="deptrash-month">-</strong><span class="material-icons-round">expand_more</span></span></div>
+                <div class="abazar-month-row" onclick="App.toggleMonthMenu(this)" style="cursor:pointer"><span data-lang-key="de_current_month">Month:</span><span class="month-pick"><strong id="deptrash-month">-</strong><span class="material-icons-round">expand_more</span></span></div>
                 <div id="deptrash-list"></div>
             </div>
             <div class="page" id="page-notices">
@@ -739,6 +760,6 @@
     <script src="firebase-auth-compat.js" defer></script>
     <script src="firebase-database-compat.js" defer></script>
     <script src="firebase-config.js" defer></script>
-    <script src="app.js?v=202611282240" defer></script>
+    <script src="app.js?v=202612081835" defer></script>
 </body>
 </html>
