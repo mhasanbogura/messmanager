@@ -298,7 +298,7 @@ const App = {
         prof_account:'ACCOUNT',prof_leave_mess:'Leave Mess',prof_logout:'Sign out',prof_reset_pwd:'Reset password',prof_delete:'Delete account',
         prof_more:'MORE',prof_share_app:'Share App',prof_get_app:'Get Android App',prof_about:'About App',prof_contact:'Contact Developer',
         prof_elec_card:'Electricity Card',prof_manage_elec:'Add DESCO/NESCO Account',
-        prof_version:'Version 1.6.97 (build 1024)',
+        prof_version:'Version 1.6.98 (build 1027)',
         prof_update:'Update App',prof_update_available:'Update available',prof_download:'Download App',
         // Duty editor
         de_assign_dates:'Assign dates',de_yours:'yours',de_taken:'taken (tap to take over)',de_done:'Done',
@@ -475,7 +475,7 @@ const App = {
             prof_account:'অ্যাকাউন্ট',prof_leave_mess:'মেস ছাড়ুন',prof_logout:'সাইন আউট',prof_reset_pwd:'পাসওয়ার্ড রিসেট',prof_delete:'অ্যাকাউন্ট মুছুন',
             prof_more:'আরও',prof_share_app:'অ্যাপ শেয়ার',prof_get_app:'অ্যান্ড্রয়েড অ্যাপ নিন',prof_about:'অ্যাপ সম্পর্কে',prof_contact:'ডেভেলপারের সাথে যোগাযোগ',
             prof_elec_card:'বিদ্যুৎ কার্ড',prof_manage_elec:'DESCO/NESCO অ্যাকাউন্ট যোগ করুন',
-            prof_version:'ভার্সন 1.6.97 (বিল্ড 1024)',
+            prof_version:'ভার্সন 1.6.98 (বিল্ড 1027)',
             prof_update:'অ্যাপ আপডেট',prof_update_available:'আপডেট পাওয়া গেছে',prof_download:'ডাউনলোড অ্যাপ',
             // Duty editor
             de_assign_dates:'তারিখ নির্ধারণ',de_yours:'আপনার',de_taken:'নেওয়া হয়েছে (ক্লিক করে নিন)',de_done:'সম্পন্ন',
@@ -2284,6 +2284,7 @@ const App = {
             if (monthMgr && (monthMgr.name || monthMgr.memberId)) managerName = monthMgr.name || (members[monthMgr.memberId] || {}).name || monthMgr.memberId;
             document.getElementById('flat-manager-name').textContent = managerName;
             this._fitFlatValues();
+            this._syncRenameAccess();
 
             document.getElementById('flat-member-count').textContent = mids.length;
             const canManage = this.userRole === 'admin' || this.canDo('manage');
@@ -2573,6 +2574,7 @@ const App = {
             const cached = this._cacheGet('monthManagers') || {};
             cached[sm.key] = row;
             this._cacheSet('monthManagers', cached);
+            this._setManagerRights(memberId, sm.key);
             const lang = this._currentLang || 'en';
             const mine = memberId === this.myKey();
             this.toast(lang === 'bn'
@@ -2602,6 +2604,7 @@ const App = {
             const cached = this._cacheGet('monthManagers') || {};
             delete cached[sm.key];
             this._cacheSet('monthManagers', cached);
+            this._setManagerRights(null, sm.key);
             const lang = this._currentLang || 'en';
             this.toast(lang === 'bn' ? 'আপনি এই মাসের ম্যানেজার পদ ছেড়েছেন' : 'You stepped down as manager for this month', 'success');
             this.loadFlat();
@@ -2803,6 +2806,7 @@ const App = {
             try { this._userPerms = JSON.parse(localStorage.getItem(cacheKey) || '{}'); } catch (e2) { this._userPerms = {}; }
         }
         this._permsLoaded = true;
+        try { this._applyRenameAccess(); } catch (e) {}
     },
     canDo(key) {
         if (!this._permsLoaded) return false;
@@ -2829,6 +2833,44 @@ const App = {
         return true;
     },
 
+    // Renaming the mess is the manager's job: the mess manager (admin), the
+    // manager of the running month, or a People with 'Manage Permissions'.
+    _renameMgrMine: false,
+    _canRenameMess() {
+        return this.userRole === 'admin' || this._renameMgrMine || this.canDo('togglePerms');
+    },
+    _applyRenameAccess() {
+        const ok = this._canRenameMess();
+        document.querySelectorAll('.mess-edit-btn').forEach(b => { b.style.display = ok ? '' : 'none'; });
+    },
+    // Reads who may rename and hides the Edit pills for everyone else. The
+    // running month's manager is kept at managerRights/<memberId> so the
+    // database rule can check it without knowing the month.
+    async _syncRenameAccess() {
+        if (!this.messId || !this.currentUser) return;
+        const me = this.myKey();
+        const ck = this.mk(new Date());
+        let rights = null, current = null;
+        try { const s = await db.ref(`messes/${this.messId}/managerRights`).once('value'); rights = s.val() || null; } catch (e) {}
+        try { const s = await db.ref(`messes/${this.messId}/monthManagers/${ck}`).once('value'); current = s.val() || null; } catch (e) {}
+        if (current && current.memberId === me && !rights) {
+            try {
+                rights = { memberId: me, month: ck, updatedAt: Date.now() };
+                await db.ref(`messes/${this.messId}/managerRights`).set(rights);
+            } catch (e) { rights = null; }
+        }
+        this._renameMgrMine = !!(rights && rights.memberId === me && rights.month === ck);
+        if (this._permsLoaded) this._applyRenameAccess();
+    },
+    async _setManagerRights(memberId, monthKey) {
+        if (!this.messId || monthKey !== this.mk(new Date())) return;
+        try {
+            if (memberId) await db.ref(`messes/${this.messId}/managerRights`).set({ memberId, month: monthKey, updatedAt: Date.now() });
+            else await db.ref(`messes/${this.messId}/managerRights`).remove();
+        } catch (e) { /* the rule may refuse a hand-over; the load sync retries it */ }
+        this._syncRenameAccess();
+    },
+
     timeAgo(d) {
         const diff = Math.floor((Date.now() - d.getTime()) / 1000);
         if (diff < 60) return 'just now';
@@ -2843,6 +2885,10 @@ const App = {
     editMessName() {
         this._hintOffline();
         const lang = this._currentLang;
+        if (!this._canRenameMess()) {
+            this.toast(lang === 'bn' ? 'শুধু ম্যানেজার বা অনুমতি পরিচালনার অনুমতিপ্রাপ্ত ব্যক্তি মেসের নাম বদলাতে পারেন' : "Only the manager or a person with Manage Permissions can rename the mess", 'error', 'toast-perm');
+            return;
+        }
         const bn = lang === 'bn';
         document.getElementById('modal-title').textContent = bn ? 'মেসের নতুন নাম লিখুন:' : 'Enter updated mess name:';
         document.getElementById('modal-body').innerHTML = `
@@ -2863,6 +2909,7 @@ const App = {
     },
 
     async saveMessName() {
+        if (!this._canRenameMess()) { this.closeModal(); return; }
         const inp = document.getElementById('mess-name-input');
         const name = inp ? inp.value.trim() : '';
         const bn = this._currentLang === 'bn';
@@ -3091,6 +3138,7 @@ https://u2l.ai/MessManager
             this._monthManager = monthMgr;
             let managerName = this._currentLang === 'bn' ? 'সেট হয়নি' : 'Not set';
             if (monthMgr && (monthMgr.name || monthMgr.memberId)) managerName = monthMgr.name || resolveName(monthMgr.memberId);
+            this._syncRenameAccess();
             const mgrEl = document.getElementById('dash-manager');
             mgrEl.textContent = managerName;
             const monEl = document.getElementById('dash-month');
@@ -3680,6 +3728,7 @@ https://u2l.ai/MessManager
                 cached[sm.key] = row;
                 this._cacheSet('monthManagers', cached);
             }
+            this._setManagerRights(memberId || null, sm.key);
             this.closeModal();
             this.toast(lang === 'bn' ? 'এই মাসের ম্যানেজার সেভ হয়েছে' : 'Manager saved for this month', 'success');
             this.loadDashboard();
