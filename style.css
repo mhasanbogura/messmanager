@@ -914,6 +914,12 @@ select.input-sm { cursor: pointer; }
     border-color: var(--primary); box-shadow: 0 0 0 3px rgba(11,61,145,0.12);
 }
 .form-group textarea { resize: vertical; min-height: 80px; }
+/* Rename sheet: the field has no label, so the input sits close under the title
+   and the sheet has no big empty gaps. */
+.modal.rename-mode .modal-header { padding-bottom: 0; }
+.modal.rename-mode .modal-body { padding-top: 18px; padding-bottom: 10px; }
+.modal.rename-mode .modal-footer { padding-top: 12px; padding-bottom: 14px; }
+.rename-group { margin-bottom: 0; }
 #notice-body { background: transparent; color: #14181f; }
 #notice-body::placeholder { color: #999; }
 

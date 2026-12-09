@@ -2249,7 +2249,8 @@ const App = {
             el.style.fontSize = size + 'px';
             while (size > 9 && el.scrollWidth > el.clientWidth) { size -= 1; el.style.fontSize = size + 'px'; }
         };
-        fit(document.getElementById('flat-manager-name'), 20);
+        // Manager name and month share the dashboard's size (see _fitHeroText).
+        this._fitHeroText();
         fit(document.getElementById('flat-mess-code'), 15);
         if (!this._fitBound) {
             this._fitBound = true;
@@ -2836,18 +2837,46 @@ const App = {
         return Math.floor(diff / 86400) + ' days ago';
     },
 
-    async editMessName() {
+    // Rename in the app's own sheet. The phone's native prompt opens empty, so
+    // the name has to be typed again from the start; this one opens with the
+    // current name filled in and selected.
+    editMessName() {
         this._hintOffline();
-        const name = prompt('Enter new mess name:', this.messName || '');
-        if (!name || !name.trim()) return;
+        const lang = this._currentLang;
+        const bn = lang === 'bn';
+        document.getElementById('modal-title').textContent = bn ? 'মেসের নতুন নাম লিখুন:' : 'Enter updated mess name:';
+        document.getElementById('modal-body').innerHTML = `
+            <div class="form-group rename-group">
+                <input type="text" id="mess-name-input" maxlength="40" autocomplete="off"
+                    value="${this.esc(this.messName || '')}" placeholder="${bn ? 'মেসের নাম লিখুন' : 'Mess name'}">
+            </div>`;
+        document.getElementById('modal-footer').innerHTML = `
+            <button class="btn-modal-cancel" onclick="App.closeModal()">${bn ? 'বাতিল' : 'Cancel'}</button>
+            <button class="btn-modal-add" onclick="App.saveMessName()">${bn ? 'সেভ' : 'Save'}</button>`;
+        this.openModal();
+        document.getElementById('modal').classList.add('rename-mode');
+        setTimeout(() => {
+            const inp = document.getElementById('mess-name-input');
+            if (!inp) return;
+            try { inp.focus(); inp.setSelectionRange(0, inp.value.length); } catch (e) { /* ignore */ }
+        }, 80);
+    },
+
+    async saveMessName() {
+        const inp = document.getElementById('mess-name-input');
+        const name = inp ? inp.value.trim() : '';
+        const bn = this._currentLang === 'bn';
+        if (!name) { this.toast(bn ? 'মেসের নাম লিখুন' : 'Enter a mess name', 'error'); return; }
+        if (name === (this.messName || '')) { this.closeModal(); return; }
         try {
-            await db.ref(`messes/${this.messId}/settings/messName`).set(name.trim());
-            this.messName = name.trim();
+            await db.ref(`messes/${this.messId}/settings/messName`).set(name);
+            this.messName = name;
             const flatNameEl = document.getElementById('flat-mess-name');
-            if (flatNameEl) flatNameEl.textContent = name.trim();
+            if (flatNameEl) flatNameEl.textContent = name;
             const dashNameEl = document.getElementById('dash-mess-name');
-            if (dashNameEl) dashNameEl.textContent = name.trim();
-            this.toast('Mess name updated', 'success');
+            if (dashNameEl) dashNameEl.textContent = name;
+            this.closeModal();
+            this.toast(bn ? 'মেসের নাম আপডেট হয়েছে' : 'Mess name updated', 'success');
         } catch (e) { this.toast(this.errText(e), 'error'); }
     },
 
@@ -2939,18 +2968,31 @@ https://u2l.ai/MessManager
         }
     },
 
-    _fitDashStrong(el, attempt = 0) {
-        if (!el) return;
-        el.style.fontSize = '';
-        if (!el.clientWidth) {
-            if (attempt < 60) requestAnimationFrame(() => this._fitDashStrong(el, attempt + 1));
+    // The manager name and the month each shrink until they fit their own box,
+    // so no value is cut off with "…". The same steps run for every value, on
+    // both cards (Dashboard and Mess Management).
+    _fitHeroText(attempt = 0) {
+        const ids = ['dash-manager', 'dash-month', 'flat-manager-name', 'flat-month'];
+        const shown = ids.map(id => document.getElementById(id)).filter(el => el && el.clientWidth > 0);
+        if (!shown.length) {
+            if (attempt < 60) requestAnimationFrame(() => this._fitHeroText(attempt + 1));
             return;
         }
-        let size = parseFloat(getComputedStyle(el).fontSize) || 16;
-        const min = Math.min(9, Math.floor(size));
-        while (size > min && el.scrollWidth > el.clientWidth + 1) {
-            size -= 1;
+        shown.forEach(el => {
+            el.style.fontSize = '';
+            let size = Math.floor(parseFloat(getComputedStyle(el).fontSize) || 16);
             el.style.fontSize = size + 'px';
+            while (size > 9 && el.scrollWidth > el.clientWidth) {
+                size -= 1;
+                el.style.fontSize = size + 'px';
+            }
+        });
+        if (!this._heroFitBound) {
+            this._heroFitBound = true;
+            window.addEventListener('resize', () => {
+                clearTimeout(this._heroFitT);
+                this._heroFitT = setTimeout(() => this._fitHeroText(), 150);
+            });
         }
     },
 
@@ -3051,17 +3093,12 @@ https://u2l.ai/MessManager
             if (monthMgr && (monthMgr.name || monthMgr.memberId)) managerName = monthMgr.name || resolveName(monthMgr.memberId);
             const mgrEl = document.getElementById('dash-manager');
             mgrEl.textContent = managerName;
-            this._fitDashStrong(mgrEl);
             const monEl = document.getElementById('dash-month');
             monEl.textContent = this.fmtMonth(this.getSelMonth().date);
-            this._fitDashStrong(monEl);
-            if (!this._dashFitBound) {
-                this._dashFitBound = true;
-                window.addEventListener('resize', () => {
-                    this._fitDashStrong(document.getElementById('dash-manager'));
-                    this._fitDashStrong(document.getElementById('dash-month'));
-                });
-            }
+            // Same size as the Mess Management card; a second pass catches a card
+            // that was still laying out when the name was written.
+            this._fitHeroText();
+            setTimeout(() => this._fitHeroText(), 400);
 
             let bf = 0, ln = 0, dn = 0;
             Object.values(todayMeals).forEach(m => { bf += (m.breakfast || 0); ln += (m.lunch || 0); dn += (m.dinner || 0); });
@@ -8874,7 +8911,7 @@ https://u2l.ai/MessManager
         document.getElementById('confirm-yes').onclick = () => { document.getElementById('modal-overlay').classList.remove('active'); cb(true); };
         document.getElementById('confirm-no').onclick = () => { document.getElementById('modal-overlay').classList.remove('active'); cb(false); };
     },
-    openModal() { const m = document.getElementById('modal'); m.classList.remove('confirm-mode', 'mm-pick-modal'); document.getElementById('modal-overlay').classList.add('active'); },
+    openModal() { const m = document.getElementById('modal'); m.classList.remove('confirm-mode', 'mm-pick-modal', 'rename-mode'); document.getElementById('modal-overlay').classList.add('active'); },
     closeModal() { this._elecDetailsOpen = false; document.getElementById('modal-overlay').classList.remove('active'); },
     openDialog(title, bodyHtml, actions = [], canClose = true) {
         document.getElementById('dlgTitle').textContent = title;
