@@ -4291,14 +4291,23 @@ body.conn-offline #app-screen.on-adddeposit .main-content { padding-bottom: calc
 
 /* The Name column is a label column, but it sat hard left while every figure
    beside it was centered. Center it in both dashboard tables, header and rows,
-   so the names line up with the figures. */
+   so the names line up with the figures. Keep a small gap on both sides: the
+   longest name reached the cell edge when the column was centered. */
 .adash-table.msum-table thead th:first-child,
 .adash-table#dash-util-table thead th:first-child {
-    text-align: center; padding-left: 0; padding-right: 0;
+    text-align: center; padding-left: 6px; padding-right: 6px;
 }
 .adash-table.msum-table tbody td.c-name,
 .adash-table#dash-util-table tbody td.c-name {
-    text-align: center; padding-left: 0; padding-right: 0;
+    text-align: center; padding-left: 6px; padding-right: 6px;
+}
+@media (max-width: 480px) {
+    .adash-table.msum-table thead th:first-child,
+    .adash-table#dash-util-table thead th:first-child,
+    .adash-table.msum-table tbody td.c-name,
+    .adash-table#dash-util-table tbody td.c-name {
+        padding-left: 5px; padding-right: 5px;
+    }
 }
 
 /* The header row and the Total row are always bold in both tables; the
