@@ -298,7 +298,7 @@ const App = {
         prof_account:'ACCOUNT',prof_leave_mess:'Leave Mess',prof_logout:'Sign out',prof_reset_pwd:'Reset password',prof_delete:'Delete account',
         prof_more:'MORE',prof_share_app:'Share App',prof_get_app:'Get Android App',prof_about:'About App',prof_contact:'Contact Developer',
         prof_elec_card:'Electricity Card',prof_manage_elec:'Add DESCO/NESCO Account',
-        prof_version:'Version 1.6.99 (build 1030)',
+        prof_version:'Version 1.7.0 (build 1033)',
         prof_update:'Update App',prof_update_available:'Update available',prof_download:'Download App',
         // Duty editor
         de_assign_dates:'Assign dates',de_yours:'yours',de_taken:'taken (tap to take over)',de_done:'Done',
@@ -475,7 +475,7 @@ const App = {
             prof_account:'অ্যাকাউন্ট',prof_leave_mess:'মেস ছাড়ুন',prof_logout:'সাইন আউট',prof_reset_pwd:'পাসওয়ার্ড রিসেট',prof_delete:'অ্যাকাউন্ট মুছুন',
             prof_more:'আরও',prof_share_app:'অ্যাপ শেয়ার',prof_get_app:'অ্যান্ড্রয়েড অ্যাপ নিন',prof_about:'অ্যাপ সম্পর্কে',prof_contact:'ডেভেলপারের সাথে যোগাযোগ',
             prof_elec_card:'বিদ্যুৎ কার্ড',prof_manage_elec:'DESCO/NESCO অ্যাকাউন্ট যোগ করুন',
-            prof_version:'ভার্সন 1.6.99 (বিল্ড 1030)',
+            prof_version:'ভার্সন 1.7.0 (বিল্ড 1033)',
             prof_update:'অ্যাপ আপডেট',prof_update_available:'আপডেট পাওয়া গেছে',prof_download:'ডাউনলোড অ্যাপ',
             // Duty editor
             de_assign_dates:'তারিখ নির্ধারণ',de_yours:'আপনার',de_taken:'নেওয়া হয়েছে (ক্লিক করে নিন)',de_done:'সম্পন্ন',
@@ -3588,6 +3588,15 @@ https://u2l.ai/MessManager
             }
             menu.style.top = (openUp ? Math.max(edge, r.top - gap - shownH) : (r.bottom + gap)) + 'px';
             menu.style.left = Math.max(edge, Math.min(r.right - menuW, window.innerWidth - menuW - edge)) + 'px';
+            // Twelve months do not fit on a phone: open the list at the
+            // selected month instead of always at the newest one.
+            const act = menu.querySelector('.bz-unit-opt.active');
+            if (act && menu.scrollHeight > menu.clientHeight + 1) {
+                const mt = menu.getBoundingClientRect().top;
+                const at = act.getBoundingClientRect().top - mt + menu.scrollTop;
+                const max = menu.scrollHeight - menu.clientHeight;
+                menu.scrollTop = Math.max(0, Math.min(at - (menu.clientHeight - act.offsetHeight) / 2, max));
+            }
             if (!menu._mmSbWired) {
                 menu._mmSbWired = true;
                 ['scroll', 'touchmove', 'wheel'].forEach(ev =>
