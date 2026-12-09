@@ -298,7 +298,7 @@ const App = {
         prof_account:'ACCOUNT',prof_leave_mess:'Leave Mess',prof_logout:'Sign out',prof_reset_pwd:'Reset password',prof_delete:'Delete account',
         prof_more:'MORE',prof_share_app:'Share App',prof_get_app:'Get Android App',prof_about:'About App',prof_contact:'Contact Developer',
         prof_elec_card:'Electricity Card',prof_manage_elec:'Add DESCO/NESCO Account',
-        prof_version:'Version 1.7.2 (build 1039)',
+        prof_version:'Version 1.7.3 (build 1042)',
         prof_update:'Update App',prof_update_available:'Update available',prof_download:'Download App',
         // Duty editor
         de_assign_dates:'Assign dates',de_yours:'yours',de_taken:'taken (tap to take over)',de_done:'Done',
@@ -475,7 +475,7 @@ const App = {
             prof_account:'অ্যাকাউন্ট',prof_leave_mess:'মেস ছাড়ুন',prof_logout:'সাইন আউট',prof_reset_pwd:'পাসওয়ার্ড রিসেট',prof_delete:'অ্যাকাউন্ট মুছুন',
             prof_more:'আরও',prof_share_app:'অ্যাপ শেয়ার',prof_get_app:'অ্যান্ড্রয়েড অ্যাপ নিন',prof_about:'অ্যাপ সম্পর্কে',prof_contact:'ডেভেলপারের সাথে যোগাযোগ',
             prof_elec_card:'বিদ্যুৎ কার্ড',prof_manage_elec:'DESCO/NESCO অ্যাকাউন্ট যোগ করুন',
-            prof_version:'ভার্সন 1.7.2 (বিল্ড 1039)',
+            prof_version:'ভার্সন 1.7.3 (বিল্ড 1042)',
             prof_update:'অ্যাপ আপডেট',prof_update_available:'আপডেট পাওয়া গেছে',prof_download:'ডাউনলোড অ্যাপ',
             // Duty editor
             de_assign_dates:'তারিখ নির্ধারণ',de_yours:'আপনার',de_taken:'নেওয়া হয়েছে (ক্লিক করে নিন)',de_done:'সম্পন্ন',
@@ -4390,6 +4390,56 @@ https://u2l.ai/MessManager
         const p = this._utilPrefs();
         t.classList.toggle('msum-grid', !!p.grid);
         t.classList.toggle('msum-bold', !!p.bold);
+        this._fitTableNames();
+    },
+
+    /* Member names stay on one line in both dashboard tables. A long name
+       first widens its column (up to a share of the card); only when the
+       column cannot grow more does the name font step down, the same way the
+       manager and month cards fit their text. */
+    _fitTableNames() {
+        if (!this._tableNamesFontHooked && document.fonts && document.fonts.ready) {
+            this._tableNamesFontHooked = true;
+            try { document.fonts.ready.then(() => this._fitTableNames()); } catch (e) {}
+        }
+        ['dash-meal-summary', 'dash-util-table'].forEach(id => {
+            const t = document.getElementById(id);
+            if (!t) return;
+            const head = t.querySelector('thead th:first-child');
+            const cells = [...t.querySelectorAll('tbody td.c-name')];
+            if (!head || !cells.length) return;
+            head.style.width = '';
+            cells.forEach(c => { c.style.fontSize = ''; });
+            const padOf = (c, side) => parseFloat(getComputedStyle(c)[side]) || 0;
+            // Measure the text itself: the cell box is already as wide as the
+            // column, so its width cannot say how much the text needs.
+            const textW = c => {
+                const r = document.createRange();
+                r.selectNodeContents(c);
+                const w = r.getBoundingClientRect().width;
+                if (r.detach) r.detach();
+                return w;
+            };
+            const padX = padOf(cells[0], 'paddingLeft') + padOf(cells[0], 'paddingRight');
+            const need = Math.ceil(Math.max(...cells.map(textW)) + padX) + 2;
+            const wrap = t.closest('.adash-table-wrap');
+            const avail = (wrap ? wrap.clientWidth : t.clientWidth) - 2;
+            // A fixed-layout table keeps its columns where the card puts them,
+            // so the name column must be widened by hand. With the default
+            // layout the browser grows the column on its own.
+            const fixedLayout = getComputedStyle(t).tableLayout === 'fixed';
+            if (fixedLayout && avail > 0 && need > head.getBoundingClientRect().width + 0.5) {
+                head.style.width = Math.min(need, Math.round(avail * 0.45)) + 'px';
+            }
+            const fits = c => textW(c) <= c.clientWidth - padOf(c, 'paddingLeft') - padOf(c, 'paddingRight') + 0.5;
+            const wrapFits = () => !wrap || wrap.scrollWidth <= wrap.clientWidth + 1;
+            let size = parseFloat(getComputedStyle(cells[0]).fontSize) || 12;
+            let guard = 0;
+            while (guard++ < 14 && size > 9 && !(cells.every(fits) && wrapFits())) {
+                size -= 1;
+                cells.forEach(c => { c.style.fontSize = size + 'px'; });
+            }
+        });
     },
     openUtilitySummaryCustomise() {
         if (!this._mealSummaryAllowed()) {

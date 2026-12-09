@@ -4301,6 +4301,12 @@ body.conn-offline #app-screen.on-adddeposit .main-content { padding-bottom: calc
 .adash-table#dash-util-table tbody td.c-name {
     text-align: center; padding-left: 6px; padding-right: 6px;
 }
+/* A name is never split over two lines. The app widens the column, then
+   steps the font down, so the text always stays inside the cell. */
+.adash-table thead th:first-child,
+.adash-table tbody td.c-name {
+    white-space: nowrap; overflow: hidden; text-overflow: clip;
+}
 @media (max-width: 480px) {
     .adash-table.msum-table thead th:first-child,
     .adash-table#dash-util-table thead th:first-child,
@@ -4308,6 +4314,12 @@ body.conn-offline #app-screen.on-adddeposit .main-content { padding-bottom: calc
     .adash-table#dash-util-table tbody td.c-name {
         padding-left: 5px; padding-right: 5px;
     }
+    /* The name column takes what the widest name needs; the four figure
+       columns share the rest in equal parts. */
+    .adash-table.msum-table thead th:nth-child(2),
+    .adash-table.msum-table thead th:nth-child(3),
+    .adash-table.msum-table thead th:nth-child(4),
+    .adash-table.msum-table thead th:nth-child(5) { width: auto; }
 }
 
 /* The header row and the Total row are always bold in both tables; the
