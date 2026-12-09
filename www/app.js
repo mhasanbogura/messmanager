@@ -298,7 +298,7 @@ const App = {
         prof_account:'ACCOUNT',prof_leave_mess:'Leave Mess',prof_logout:'Sign out',prof_reset_pwd:'Reset password',prof_delete:'Delete account',
         prof_more:'MORE',prof_share_app:'Share App',prof_get_app:'Get Android App',prof_about:'About App',prof_contact:'Contact Developer',
         prof_elec_card:'Electricity Card',prof_manage_elec:'Add DESCO/NESCO Account',
-        prof_version:'Version 1.6.98 (build 1027)',
+        prof_version:'Version 1.6.99 (build 1030)',
         prof_update:'Update App',prof_update_available:'Update available',prof_download:'Download App',
         // Duty editor
         de_assign_dates:'Assign dates',de_yours:'yours',de_taken:'taken (tap to take over)',de_done:'Done',
@@ -475,7 +475,7 @@ const App = {
             prof_account:'অ্যাকাউন্ট',prof_leave_mess:'মেস ছাড়ুন',prof_logout:'সাইন আউট',prof_reset_pwd:'পাসওয়ার্ড রিসেট',prof_delete:'অ্যাকাউন্ট মুছুন',
             prof_more:'আরও',prof_share_app:'অ্যাপ শেয়ার',prof_get_app:'অ্যান্ড্রয়েড অ্যাপ নিন',prof_about:'অ্যাপ সম্পর্কে',prof_contact:'ডেভেলপারের সাথে যোগাযোগ',
             prof_elec_card:'বিদ্যুৎ কার্ড',prof_manage_elec:'DESCO/NESCO অ্যাকাউন্ট যোগ করুন',
-            prof_version:'ভার্সন 1.6.98 (বিল্ড 1027)',
+            prof_version:'ভার্সন 1.6.99 (বিল্ড 1030)',
             prof_update:'অ্যাপ আপডেট',prof_update_available:'আপডেট পাওয়া গেছে',prof_download:'ডাউনলোড অ্যাপ',
             // Duty editor
             de_assign_dates:'তারিখ নির্ধারণ',de_yours:'আপনার',de_taken:'নেওয়া হয়েছে (ক্লিক করে নিন)',de_done:'সম্পন্ন',
@@ -1285,7 +1285,10 @@ const App = {
         // never have written this user's index, so the mess exists but this
         // account is not linked to it. Relink by the signed-in email.
         if (!finalIds.length && !offline) {
-            const recoveredMid = await this._recoverMembershipByEmail();
+            // currentMess is the account's own note of the mess it last had, and
+            // the member row there proves the join, so it is tried first: the
+            // index can be missing for an account that is in a mess.
+            const recoveredMid = (await this._recoverFromCurrentMess()) || (await this._recoverMembershipByEmail());
             if (recoveredMid) { this.enterMess(recoveredMid); return; }
         }
         if (finalIds.length === 1) {
@@ -1368,6 +1371,26 @@ const App = {
         } catch (e) { return null; }
         try { this._userMessesCacheUpdate(pick.mid, pick.row.role || 'member'); } catch (e) {}
         return pick.mid;
+    },
+
+    // The list under users/<key>/messes is missing for some accounts even though
+    // the mess still lists them (a join made before the index was written, or an
+    // approval that could not write another account's record). currentMess is
+    // written by this account, so it is always readable here; the member row in
+    // that mess is the proof. The index is repaired so the next login is direct.
+    async _recoverFromCurrentMess() {
+        if (!this.currentUser || this._offline()) return null;
+        let mid = null;
+        try { mid = (await db.ref(`users/${this.myKey()}/currentMess`).once('value')).val() || null; } catch (e) { return null; }
+        if (!mid || !this._validMid(mid) || this._lastRecoveredMid === mid) return null;
+        let self = null;
+        try { self = await this._selfMemberRow(mid); } catch (e) { return null; }
+        if (!self || !self.row || self.row.status === 'pending') return null;
+        this._lastRecoveredMid = mid;
+        const role = self.row.role || 'member';
+        try { await db.ref(`users/${this.myKey()}/messes/${mid}`).set({ role, joinedAt: self.row.joinedAt || Date.now() }); } catch (e) {}
+        try { this._userMessesCacheUpdate(mid, role); } catch (e) {}
+        return mid;
     },
 
     _userMessesCacheUpdate(mid, role) {
