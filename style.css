@@ -2503,8 +2503,8 @@ select.input-sm { cursor: pointer; }
 /* Visible ring around the avatars and the app icon (dashboard + settings). */
 .adash-avatar,
 .adash-app-icon,
-.aprof-avatar { border: 2px solid #cfd7e3; }
-.dlg-update #dlgBody img { border: 2px solid #cfd7e3; }
+.aprof-avatar { border: 1px solid #cfd7e3; }
+.dlg-update #dlgBody img { border: 1px solid #cfd7e3; }
 [data-theme="dark"] .adash-avatar,
 [data-theme="dark"] .adash-app-icon,
 [data-theme="dark"] .aprof-avatar,
