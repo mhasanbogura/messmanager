@@ -8093,15 +8093,17 @@ https://u2l.ai/MessManager
             // One parallel batch instead of six sequential round trips. Members,
             // bazar and deposits come from the offline cache when it is warm, so
             // repeat visits paint immediately (a background refresh corrects them).
-            const [membersRaw, allBz, depAll, mlSnap] = await Promise.all([
+            const [membersRaw, allBzRaw, depAllRaw, mlSnap] = await Promise.all([
                 this._dbGet(`messes/${this.messId}/members`, 'members'),
                 this._dbGet(`messes/${this.messId}/bazarItems`, 'bazarItems'),
                 this._dbGet(`messes/${this.messId}/deposits`, 'deposits'),
                 this._dbGet(`messes/${this.messId}/meals`, 'meals_month')
             ]);
-            this._applyPending(`messes/${this.messId}/meals`, mlSnap);
-            this._applyPending(`messes/${this.messId}/bazarItems`, allBz);
-            this._applyPending(`messes/${this.messId}/deposits`, depAll);
+            // _dbGet returns plain objects, so overlay the queued writes and read
+            // the result (the pending map mutates in place).
+            const mlData = this._applyPending(`messes/${this.messId}/meals`, mlSnap || {});
+            const allBz = this._applyPending(`messes/${this.messId}/bazarItems`, allBzRaw || {});
+            const depAll = this._applyPending(`messes/${this.messId}/deposits`, depAllRaw || {});
             const members = membersRaw || {};
             const mids = Object.keys(members).filter(id => id.startsWith('member_')).sort((a, b) => (members[a]?.name || '').localeCompare(members[b]?.name || ''));
             const allMids = Object.keys(members);
@@ -8167,10 +8169,10 @@ https://u2l.ai/MessManager
             const memberMeals = {};
             let totalMeals = 0;
             const mealsByDay = {};
-            mlSnap.forEach(d => {
-                if (!d.key.startsWith(month + '-')) return;
-                const day = parseInt(d.key.slice(8, 10), 10);
-                Object.entries(d.val() || {}).forEach(([name, m]) => {
+            Object.entries(mlData).forEach(([dayKey, dayVal]) => {
+                if (!dayKey.startsWith(month + '-')) return;
+                const day = parseInt(dayKey.slice(8, 10), 10);
+                Object.entries(dayVal || {}).forEach(([name, m]) => {
                     if (!currentNames.has(name)) { if (name !== 'Manager') orphanNames.add(name); }
                     const base = (m.breakfast || 0) + (m.lunch || 0) + (m.dinner || 0);
                     memberMeals[name] = (memberMeals[name] || 0) + base;
@@ -8239,9 +8241,9 @@ https://u2l.ai/MessManager
                 if (b.date && b.date >= prevMonth + '-01' && b.date <= prevEnd) prevBzTotal += parseFloat(b.cost) || 0;
             });
             let prevMeals = 0;
-            mlSnap.forEach(d => {
-                if (d.key < prevMonth + '-01' || d.key > prevEnd) return;
-                Object.values(d.val() || {}).forEach(m => { prevMeals += (m.breakfast || 0) + (m.lunch || 0) + (m.dinner || 0); });
+            Object.entries(mlData).forEach(([dayKey, dayVal]) => {
+                if (dayKey < prevMonth + '-01' || dayKey > prevEnd) return;
+                Object.values(dayVal || {}).forEach(m => { prevMeals += (m.breakfast || 0) + (m.lunch || 0) + (m.dinner || 0); });
             });
             const prevRate = prevMeals > 0 ? prevBzTotal / prevMeals : 0;
             const rateDiff = prevRate > 0 ? ((rate - prevRate) / prevRate * 100).toFixed(0) : 0;
@@ -8392,7 +8394,15 @@ https://u2l.ai/MessManager
                 this.drawUtilBzChart(utilBzByDay, daysInMonth);
                 this.drawUtilRateChart(utilBzByDay, daysInMonth, mids.length);
             }, 100);
-        } catch (e) { console.error('loadMonthly error:', e); }
+        } catch (e) {
+            console.error('loadMonthly error:', e);
+            const page = document.getElementById('page-monthly');
+            if (page && !page.children.length) {
+                page.innerHTML = `<div class="am-head"><h2>Analysis</h2></div>
+                    <div class="am-body"><div class="am-card"><h3>Could not load</h3>
+                    <p class="am-sub">Check your connection and open the page again.</p></div></div>`;
+            }
+        }
     },
 
     switchAnalysisTab(tab) {
@@ -9045,6 +9055,7 @@ https://u2l.ai/MessManager
     openModal() { const m = document.getElementById('modal'); m.classList.remove('confirm-mode', 'mm-pick-modal', 'rename-mode'); document.getElementById('modal-overlay').classList.add('active'); },
     closeModal() { this._elecDetailsOpen = false; document.getElementById('modal-overlay').classList.remove('active'); },
     openDialog(title, bodyHtml, actions = [], canClose = true) {
+        document.getElementById('dlg').classList.remove('dlg-update');
         document.getElementById('dlgTitle').textContent = title;
         document.getElementById('dlgBody').innerHTML = bodyHtml;
         document.getElementById('dlgActions').innerHTML = actions.map(a => {
@@ -9196,8 +9207,8 @@ https://u2l.ai/MessManager
 
         this.openDialog(
             '',
-            `<div class="body-text" style="text-align:center; padding: 2px 0;">
-               <img src="app-icon.png" style="width: 36px; height: 36px; margin: 0 auto 2px auto; display: block;">
+            `<div class="body-text" style="text-align:center; padding: 0;">
+               <img src="app-icon.png" style="width: 34px; height: 34px; margin: 0 auto 4px auto; display: block; border-radius: 8px;">
                <p class="body-text" style="margin: 0; font-size: 15px; font-weight: bold;">Update Available</p>
                <p class="body-text" style="margin: 2px 0 2px 0; font-size: 12.5px; color: #64748b;">A new version (${this.esc(info.latestName || '')}) is available.</p>
              </div>`,
@@ -9223,6 +9234,8 @@ https://u2l.ai/MessManager
             !forced // canClose = false only in the app → backdrop click does nothing
         );
 
+        document.getElementById('dlg').classList.add('dlg-update');
+
         // Force button to be full width blue in CSS
         setTimeout(() => {
             const btn = document.querySelector('#dlgActions .primary-action');
@@ -9231,10 +9244,10 @@ https://u2l.ai/MessManager
     },
 
     _styleUpdateButton(btn) {
-        btn.style.width = '90%';
+        btn.style.width = '100%';
         btn.style.display = 'block';
-        btn.style.margin = '0 auto 2px auto';
-        btn.style.padding = '8px';
+        btn.style.margin = '0';
+        btn.style.padding = '10px 14px';
         btn.style.borderRadius = '12px';
         btn.style.backgroundColor = '#2563eb';
         btn.style.color = '#ffffff';

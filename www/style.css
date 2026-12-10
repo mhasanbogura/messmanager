@@ -868,6 +868,12 @@ select.input-sm { cursor: pointer; }
     border: 1px solid var(--card-border);
 }
 .dialog h3 { margin-bottom: 14px; font-size: 17px; font-weight: 700; color: var(--text); }
+/* Update dialog: same look, less empty space on every side. */
+#dlg.dlg-update { padding: 14px; padding-bottom: calc(14px + var(--sab)); }
+#dlg.dlg-update .dialog { padding: 16px 14px 14px; max-width: 340px; border-radius: 18px; }
+#dlg.dlg-update #dlgTitle:empty { display: none; }
+#dlg.dlg-update #dlgActions { margin-top: 14px; }
+#dlg.dlg-update #dlgActions .btn { padding: 10px 14px; }
 .settings-box {
     background: var(--bg); border: 1px solid var(--border); border-radius: 16px;
     padding: 13px 14px; font-size: 15px; font-weight: 600; color: var(--primary); cursor: pointer;
