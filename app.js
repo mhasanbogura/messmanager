@@ -9208,7 +9208,7 @@ https://u2l.ai/MessManager
         this.openDialog(
             '',
             `<div class="body-text" style="text-align:center; padding: 0;">
-               <img src="app-icon.png" style="width: 34px; height: 34px; margin: 0 auto 4px auto; display: block; border-radius: 8px;">
+               <img src="app-icon.png" style="width: 34px; height: 34px; margin: 0 auto 4px auto; display: block; border-radius: 8px; border: 2px solid #cfd7e3;">
                <p class="body-text" style="margin: 0; font-size: 15px; font-weight: bold;">Update Available</p>
                <p class="body-text" style="margin: 2px 0 2px 0; font-size: 12.5px; color: #64748b;">A new version (${this.esc(info.latestName || '')}) is available.</p>
              </div>`,
