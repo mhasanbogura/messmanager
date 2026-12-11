@@ -8596,70 +8596,14 @@ https://u2l.ai/MessManager
     },
 
     drawRateChart(bzByDay, mealsByDay, days) {
-        const c = document.getElementById('am-rate-chart');
-        if (!c) return;
-        const cw = Math.max(days * 24, 350);
-        const { ctx, w, h } = this._setupHiDPI(c, cw, 180);
-        const pad = { t: 20, r: 15, b: 30, l: 40 };
-        ctx.clearRect(0, 0, w, h);
-        const data = [];
+        // A bar for each day, same style as the other day charts.
+        const data = {};
         for (let d = 1; d <= days; d++) {
             const bz = bzByDay[d] || 0;
             const ml = mealsByDay[d] || 0;
-            data.push(ml > 0 ? bz / ml : 0);
+            data[d] = ml > 0 ? bz / ml : 0;
         }
-        const maxV = Math.max(...data, 1);
-        const xStep = (w - pad.l - pad.r) / (days - 1 || 1);
-        const chartH = h - pad.t - pad.b;
-
-        ctx.strokeStyle = 'rgba(0,0,0,0.06)';
-        ctx.lineWidth = 1;
-        const gridLines = 5;
-        for (let i = 0; i <= gridLines; i++) {
-            const y = pad.t + (chartH / gridLines) * i;
-            ctx.beginPath(); ctx.moveTo(pad.l, y); ctx.lineTo(w - pad.r, y); ctx.stroke();
-        }
-
-        ctx.fillStyle = '#aaa'; ctx.font = '10px sans-serif'; ctx.textAlign = 'right';
-        for (let i = 0; i <= gridLines; i++) {
-            const v = maxV - (maxV / gridLines) * i;
-            const y = pad.t + (chartH / gridLines) * i;
-            ctx.fillText(v % 1 === 0 ? v : v.toFixed(1), pad.l - 6, y + 3);
-        }
-        ctx.textAlign = 'left';
-
-        const pts = data.map((v, i) => ({
-            x: pad.l + i * xStep,
-            y: h - pad.b - (v / maxV) * chartH
-        }));
-
-        ctx.beginPath();
-        pts.forEach((p, i) => i === 0 ? ctx.moveTo(p.x, p.y) : ctx.lineTo(p.x, p.y));
-        ctx.strokeStyle = '#1565C0';
-        ctx.lineWidth = 2.5;
-        ctx.lineJoin = 'round';
-        ctx.lineCap = 'round';
-        ctx.stroke();
-
-        ctx.lineTo(pts[pts.length - 1].x, h - pad.b);
-        ctx.lineTo(pad.l, h - pad.b);
-        ctx.closePath();
-        ctx.fillStyle = 'rgba(21,101,192,0.08)';
-        ctx.fill();
-
-        pts.forEach(p => {
-            ctx.beginPath(); ctx.arc(p.x, p.y, 4, 0, Math.PI * 2);
-            ctx.fillStyle = '#1565C0'; ctx.fill();
-            ctx.beginPath(); ctx.arc(p.x, p.y, 2, 0, Math.PI * 2);
-            ctx.fillStyle = '#fff'; ctx.fill();
-        });
-
-        ctx.fillStyle = '#aaa'; ctx.font = '10px sans-serif'; ctx.textAlign = 'center';
-        for (let d = 1; d <= days; d += Math.ceil(days / 6)) {
-            const x = pad.l + (d - 1) * xStep;
-            ctx.fillText(d, x, h - 8);
-        }
-        ctx.textAlign = 'left';
+        this.drawBarChart('am-rate-chart', data, days, '#1565C0', true);
     },
 
     drawBarChart(canvasId, data, days, color, isMoney) {
@@ -8771,60 +8715,13 @@ https://u2l.ai/MessManager
     },
 
     drawUtilRateChart(utilBzByDay, days, memberCount) {
-        const c = document.getElementById('am-util-rate-chart');
-        if (!c) return;
-        const cw = Math.max(days * 24, 350);
-        const { ctx, w, h } = this._setupHiDPI(c, cw, 180);
-        const pad = { t: 20, r: 15, b: 30, l: 40 };
-        ctx.clearRect(0, 0, w, h);
-        const data = [];
+        // A bar for each day, same style as the other day charts.
+        const data = {};
         for (let d = 1; d <= days; d++) {
             const bz = utilBzByDay[d] || 0;
-            data.push(memberCount > 0 ? bz / memberCount : 0);
+            data[d] = memberCount > 0 ? bz / memberCount : 0;
         }
-        const maxV = Math.max(...data, 1);
-        const xStep = (w - pad.l - pad.r) / (days - 1 || 1);
-        const chartH = h - pad.t - pad.b;
-
-        ctx.strokeStyle = 'rgba(0,0,0,0.06)';
-        ctx.lineWidth = 1;
-        for (let i = 0; i <= 4; i++) {
-            const y = pad.t + (chartH / 4) * i;
-            ctx.beginPath(); ctx.moveTo(pad.l, y); ctx.lineTo(w - pad.r, y); ctx.stroke();
-        }
-
-        const pts = data.map((v, i) => ({
-            x: pad.l + i * xStep,
-            y: h - pad.b - (v / maxV) * chartH
-        }));
-
-        ctx.beginPath();
-        pts.forEach((p, i) => i === 0 ? ctx.moveTo(p.x, p.y) : ctx.lineTo(p.x, p.y));
-        ctx.strokeStyle = '#F57C00';
-        ctx.lineWidth = 2.5;
-        ctx.lineJoin = 'round';
-        ctx.lineCap = 'round';
-        ctx.stroke();
-
-        ctx.lineTo(pts[pts.length - 1].x, h - pad.b);
-        ctx.lineTo(pad.l, h - pad.b);
-        ctx.closePath();
-        ctx.fillStyle = 'rgba(245,124,0,0.08)';
-        ctx.fill();
-
-        pts.forEach(p => {
-            ctx.beginPath(); ctx.arc(p.x, p.y, 4, 0, Math.PI * 2);
-            ctx.fillStyle = '#F57C00'; ctx.fill();
-            ctx.beginPath(); ctx.arc(p.x, p.y, 2, 0, Math.PI * 2);
-            ctx.fillStyle = '#fff'; ctx.fill();
-        });
-
-        ctx.fillStyle = '#aaa'; ctx.font = '10px sans-serif'; ctx.textAlign = 'center';
-        for (let d = 1; d <= days; d += Math.ceil(days / 6)) {
-            const x = pad.l + (d - 1) * xStep;
-            ctx.fillText(d, x, h - 8);
-        }
-        ctx.textAlign = 'left';
+        this.drawBarChart('am-util-rate-chart', data, days, '#F57C00', true);
     },
 
     drawDonut(share) {
