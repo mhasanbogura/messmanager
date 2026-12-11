@@ -4806,13 +4806,13 @@ table, thead, tbody, tfoot, tr, th, td { border-radius: 0 !important; }
 /* ==================== ONE PAGE HEADER ====================
    Every page title sits at the same place, uses the same larger size, and has
    a subtitle line under it, so the header does not jump between pages. */
-/* One fixed header box on every page: same height and same centre line, so
-   the title never sits higher or lower when the user changes page. */
+/* One fixed header box on every page. The title always starts at the same
+   point from the top, whatever the subtitle length is. */
 .adash-head, .aflat-head, .ameal-head, .abazar-head, .aprof-head {
-    padding: 0 10px !important;
+    padding: 14px 10px 0 !important;
     height: 76px !important;
     min-height: 76px !important;
-    align-items: center !important;
+    align-items: flex-start !important;
     box-sizing: border-box;
 }
 .adash-banner-text h2,
@@ -4837,9 +4837,9 @@ table, thead, tbody, tfoot, tr, th, td { border-radius: 0 !important; }
 /* The header pills and icon buttons sit with the title line. */
 .aflat-head > button, .ameal-head > button, .abazar-head > button,
 .adash-head .adash-head-actions { margin-top: 1px; }
-/* Settings stacks the title over the subtitle, so centre that stack in the
-   same header box the other pages use. */
-.aprof-head { justify-content: center !important; }
+/* Settings stacks the title over the subtitle, so keep that stack at the top
+   of the same header box the other pages use. */
+.aprof-head { justify-content: flex-start !important; }
 
 /* Permission rows use a switch, so they keep the pill shape. */
 .aflat-perm-switch { border-radius: 999px !important; }
