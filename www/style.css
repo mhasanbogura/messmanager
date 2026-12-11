@@ -4806,6 +4806,11 @@ table, thead, tbody, tfoot, tr, th, td { border-radius: 0 !important; }
 /* ==================== ONE PAGE HEADER ====================
    Every page title sits at the same place, uses the same larger size, and has
    a subtitle line under it, so the header does not jump between pages. */
+/* Dashboard and Mess Management drop the phone shell's 10px top padding, so
+   their header started higher than every other page. Give it back. */
+#app-screen.on-dashboard .main-content,
+#app-screen.on-members .main-content { padding-top: 10px !important; }
+
 /* One fixed header box on every page. The title always starts at the same
    point from the top, whatever the subtitle length is. */
 .adash-head, .aflat-head, .ameal-head, .abazar-head, .aprof-head {
