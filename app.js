@@ -5067,11 +5067,32 @@ https://u2l.ai/MessManager
         </div>`;
     },
 
-    /* List view: one card per item, no date headings, then one total row for
-       the whole list. Meal items get no total row. */
+    /* List view: one card per item, no date headings, and one total row after
+       the last card of each date. Meal items get no total row. */
     _bazarFlatHtml(objs, members, showTotal) {
-        let html = '<div class="abazar-flat-list">' + objs.map(i => {
-            const isUtil = (i.category || 'bazar') === 'utility';
+        let html = '<div class="abazar-flat-list">';
+        let curDay = null;
+        let dayItems = [];
+        const flushDay = () => {
+            if (showTotal && dayItems.length) {
+                const total = dayItems.reduce((s, i) => s + (parseFloat(i.cost) || 0), 0);
+                html += this._bzTotalBlockHtml('Total (' + dayItems.length + ')', total, dayItems, true, 'All bills');
+            }
+            dayItems = [];
+        };
+        objs.forEach(i => {
+            const day = (i.date || '').slice(0, 10);
+            if (curDay !== null && day !== curDay) flushDay();
+            curDay = day;
+            dayItems.push(i);
+            html += this._bazarFlatCardHtml(i, members);
+        });
+        flushDay();
+        return html + '</div>';
+    },
+
+    _bazarFlatCardHtml(i, members) {
+        const isUtil = (i.category || 'bazar') === 'utility';
             const buyer = isUtil ? (i.splitWith || '') : ((members[i.memberId] || {}).name || i.memberId || '');
             const d = new Date((i.date || '').slice(0, 10) + 'T00:00:00');
             const dateStr = isNaN(d) ? '' : `${d.getDate()} ${this.shortMon(d)}, ${d.getFullYear()}`;
@@ -5088,12 +5109,6 @@ https://u2l.ai/MessManager
                 </div>
                 ${isUtil ? '' : this._bazarItemDetailHtml(i)}
             </div>`;
-        }).join('');
-        if (showTotal && objs.length) {
-            const total = objs.reduce((s, i) => s + (parseFloat(i.cost) || 0), 0);
-            html += this._bzTotalBlockHtml('Total (' + objs.length + ')', total, objs, true, 'All bills');
-        }
-        return html + '</div>';
     },
 
     renderBazarList() {

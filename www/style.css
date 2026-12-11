@@ -4942,8 +4942,10 @@ table, thead, tbody, tfoot, tr, th, td { border-radius: 0 !important; }
 }
 .abazar-del-pill .material-icons-round { font-size: 18px; }
 
-/* List view ends in one total row for the whole list. */
-.abazar-flat-list .abazar-flat-item { margin-bottom: 8px; }
+/* List view: the same 8px gap between cards as every other page, and one
+   total row after the last card of each date. */
+.abazar-flat-list { gap: 8px !important; }
+.abazar-flat-list .abazar-flat-item { margin-bottom: 0 !important; }
 .abazar-flat-list .abazar-total-block {
     background: #fff; border: 1px solid var(--border); border-radius: 10px;
     overflow: hidden; margin-bottom: 8px;
