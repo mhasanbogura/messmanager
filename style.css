@@ -4944,7 +4944,7 @@ table, thead, tbody, tfoot, tr, th, td { border-radius: 0 !important; }
 
 /* The Meal Entry table is a card, like every other card on the pages: same
    edge, corner radius and shadow, and the same 10px side gap. */
-.ameal-grid-wrap { padding: 8px 10px 70px !important; }
+.ameal-grid-wrap { padding: 8px 0 70px !important; }
 /* Table lines use the same light weight as the card borders. */
 .ameal-table thead th,
 .ameal-table tbody td { border-color: var(--border) !important; }
