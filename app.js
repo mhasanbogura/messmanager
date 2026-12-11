@@ -5052,21 +5052,24 @@ https://u2l.ai/MessManager
         return gid;
     },
 
-    _bzTotalBlockHtml(label, amount, items) {
+    _bzTotalBlockHtml(label, amount, items, canEdit) {
         const gid = this._bzGroupId(items);
+        (this._bzGroupInfo = this._bzGroupInfo || {})[gid] = { label, total: amount };
         return `<div class="abazar-total-block">
             <div class="abazar-total-row" onclick="App.toggleTotalDelete(this)">
                 <span class="abazar-total-label">${this.esc(label)}</span>
-                <span class="abazar-total-amt">৳${this.fmtNum(amount)}</span>
+                <span class="abazar-total-amt">৳${this.fmtNum(amount)} <span class="material-icons-round">expand_more</span></span>
             </div>
             <div class="abazar-total-del">
                 <button class="abazar-del-pill" onclick="event.stopPropagation();App.deleteTotalItems('${gid}')"><span class="material-icons-round">delete</span> Delete all</button>
+                ${canEdit ? `<button class="abazar-edit-pill" onclick="event.stopPropagation();App.editTotalItems('${gid}')"><span class="material-icons-round">edit</span> Edit</button>` : ''}
             </div>
         </div>`;
     },
 
-    /* List view: the same cards, grouped by date, with one total row per date. */
-    _bazarFlatHtml(objs, members) {
+    /* List view: the same cards, grouped by date, with one total row per date.
+       Meal items get no total row. */
+    _bazarFlatHtml(objs, members, showTotal) {
         const groups = {};
         objs.forEach(i => {
             const day = (i.date || '').slice(0, 10);
@@ -5081,19 +5084,21 @@ https://u2l.ai/MessManager
             dayItems.forEach(i => {
                 const isUtil = (i.category || 'bazar') === 'utility';
                 const buyer = isUtil ? (i.splitWith || '') : ((members[i.memberId] || {}).name || i.memberId || '');
+                /* A bill item opens nothing: its total row holds Delete and Edit. */
                 html += `<div class="abazar-flat-item">
-                <div class="abazar-flat-head" onclick="App.toggleBazarItem(this)">
+                <div class="abazar-flat-head"${isUtil ? '' : ' onclick="App.toggleBazarItem(this)"'}> 
                     <div class="abazar-flat-info">
                         <h4>${this.esc(this.bzDisplayName(i))}</h4>
                         <p>${buyer ? 'Money from: ' + this.esc(buyer) : ''}</p>
                         ${this._flatAddedMeta(i)}
                     </div>
-                    <span class="abazar-flat-amount">৳${this.fmtNum(parseFloat(i.cost)||0)} <span class="material-icons-round">expand_more</span></span>
+                    <span class="abazar-flat-amount">৳${this.fmtNum(parseFloat(i.cost)||0)}${isUtil ? '' : ' <span class="material-icons-round">expand_more</span>'}</span>
                 </div>
-                ${isUtil ? this._bazarUtilDetailHtml(i) : this._bazarItemDetailHtml(i)}
+                ${isUtil ? '' : this._bazarItemDetailHtml(i)}
             </div>`;
             });
-            html += this._bzTotalBlockHtml('Total (' + dayItems.length + ')', dayTotal, dayItems) + '</div>';
+            if (showTotal) html += this._bzTotalBlockHtml('Total (' + dayItems.length + ')', dayTotal, dayItems, false);
+            html += '</div>';
         });
         return html + '</div>';
     },
@@ -5133,7 +5138,7 @@ https://u2l.ai/MessManager
         const sort = this._bazarSort || 'newest';
         const view = this._bazarView || 'date';
         this._bzTotalGroups = {};
-        if (view === 'list') { div.innerHTML = this._bazarFlatHtml(this._sortEntries(objs, sort, 'cost'), members); return; }
+        if (view === 'list') { div.innerHTML = this._bazarFlatHtml(this._sortEntries(objs, sort, 'cost'), members, isUtility); return; }
         const grouped2 = {};
         objs.forEach(i => {
             const day = i.date.slice(0, 10);
@@ -5169,22 +5174,25 @@ https://u2l.ai/MessManager
                             const groupTotal = items.reduce((s, i) => s + (parseFloat(i.cost) || 0), 0);
                             items.forEach(i => {
                                 const each = i._count ? Math.round((parseFloat(i.cost) || 0) / i._count * 100) / 100 : parseFloat(i.cost) || 0;
-                                html2 += `<div class="abazar-item-row abazar-util-grid" onclick="App.toggleBazarItem(this)">
+                                html2 += `<div class="abazar-item-row abazar-util-grid">
                                 <span class="abazar-item-name">${this.esc(this.bzDisplayName(i))}</span>
                                 <span class="abazar-item-buyer">${this.esc(i.splitWith || '-')}</span>
                                 <span class="abazar-item-each">৳${this.fmtNum(each)}</span>
-                                <span class="abazar-item-cost">৳${this.fmtNum(parseFloat(i.cost)||0)} <span class="material-icons-round">expand_more</span></span>
-                            </div>
-                            ${this._bazarUtilDetailHtml(i)}`;
+                                <span class="abazar-item-cost">৳${this.fmtNum(parseFloat(i.cost)||0)}</span>
+                            </div>`;
                             });
+                            /* The whole bill type gets one total row. Its caret opens
+                               Delete and Edit for every item in that bill. */
                             const gid = this._bzGroupId(items);
+                            (this._bzGroupInfo = this._bzGroupInfo || {})[gid] = { label: typeName, total: groupTotal };
                             html2 += `<div class="abazar-total-block">
                                 <div class="abazar-util-subtotal abazar-util-grid abazar-total-util" style="background:var(--bg);font-weight:700;font-size:13px" onclick="App.toggleTotalDelete(this)">
                                     <span>${this.esc(typeName)} (${items.length})</span><span></span><span></span>
-                                    <span style="color:var(--primary)">৳${this.fmtNum(groupTotal)}</span>
+                                    <span style="color:var(--primary)">৳${this.fmtNum(groupTotal)} <span class="material-icons-round">expand_more</span></span>
                                 </div>
                                 <div class="abazar-total-del">
                                     <button class="abazar-del-pill" onclick="event.stopPropagation();App.deleteTotalItems('${gid}')"><span class="material-icons-round">delete</span> Delete all</button>
+                                    <button class="abazar-edit-pill" onclick="event.stopPropagation();App.editTotalItems('${gid}')"><span class="material-icons-round">edit</span> Edit</button>
                                 </div>
                             </div>`;
                         });
@@ -5236,6 +5244,45 @@ https://u2l.ai/MessManager
         this._cacheClearAll();
         this.loadBazarList();
         this.toast('Deleted!', 'success');
+    },
+
+    /* Edit every item of one total row: the new total is split again over the
+       members of that bill. */
+    editTotalItems(gid) {
+        if (!this.checkPerm('bazarEntry')) return;
+        const info = (this._bzGroupInfo || {})[gid];
+        const keys = (this._bzTotalGroups || {})[gid] || [];
+        if (!info || !keys.length) return;
+        this._editGroupId = gid;
+        document.getElementById('modal-title').textContent = 'Edit ' + info.label;
+        document.getElementById('modal-body').innerHTML = `
+            <div class="form-group"><label>Total bill amount (৳)</label><input type="number" id="edit-group-amount" value="${info.total}"></div>
+            <p class="bz-hint">${keys.length} member${keys.length > 1 ? 's' : ''} share this amount again.</p>`;
+        document.getElementById('modal-footer').innerHTML = `
+            <div class="dep-footer-btns">
+                <button class="btn-modal-cancel" onclick="App.closeModal()">Cancel</button>
+                <button class="btn-modal-add" onclick="App.saveTotalEdit()">Save</button>
+            </div>`;
+        this.openModal();
+    },
+
+    async saveTotalEdit() {
+        if (!this.checkPerm('bazarEntry')) return;
+        const keys = (this._bzTotalGroups || {})[this._editGroupId] || [];
+        const total = parseFloat(document.getElementById('edit-group-amount').value) || 0;
+        if (!keys.length) return;
+        if (total <= 0) { this.toast('Enter amount', 'error'); return; }
+        const each = Math.round(total / keys.length * 100) / 100;
+        const userName = this.currentUser?.displayName || 'Unknown';
+        const editData = { cost: each, editedBy: userName, editedAt: Date.now() };
+        for (const key of keys) {
+            if (this._editPendingWrite(key, editData)) continue;
+            await this._saveWrite(`messes/${this.messId}/bazarItems/${key}`, editData, 'update');
+        }
+        this.closeModal();
+        this._cacheClearAll();
+        this.loadBazarList();
+        this.toast('Updated!', 'success');
     },
 
     toggleBazarItem(el) {
