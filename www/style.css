@@ -4837,6 +4837,10 @@ table, thead, tbody, tfoot, tr, th, td { border-radius: 0 !important; }
 /* The header pills and icon buttons sit with the title line. */
 .aflat-head > button, .ameal-head > button, .abazar-head > button,
 .adash-head .adash-head-actions { margin-top: 1px; }
+/* Dashboard and Mess Management start a little higher than the other pages,
+   so nudge their headers down to the same line. */
+#app-screen.on-dashboard .adash-head,
+#app-screen.on-members .aflat-head { position: relative; top: 8px; }
 
 /* Permission rows use a switch, so they keep the pill shape. */
 .aflat-perm-switch { border-radius: 999px !important; }
