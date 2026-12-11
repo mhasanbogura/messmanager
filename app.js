@@ -5073,20 +5073,29 @@ https://u2l.ai/MessManager
         let html = '<div class="abazar-flat-list">';
         let curDay = null;
         let dayItems = [];
-        /* One total row per bill type of each date, like the date view does:
-           Wi-Fi (4) 500, Rent (4) 11100. */
+        /* Cards of one bill type stay together and its total follows right
+           after them: all Wi-Fi cards, Wi-Fi (4) 500, then all Rent cards,
+           Rent (4) 11100. */
         const flushDay = () => {
-            if (showTotal && dayItems.length) {
-                const groups = {};
-                dayItems.forEach(i => {
-                    const n = this.bzDisplayName(i) || '-';
-                    (groups[n] = groups[n] || []).push(i);
-                });
-                Object.entries(groups).forEach(([name, items]) => {
-                    const total = items.reduce((s, i) => s + (parseFloat(i.cost) || 0), 0);
-                    html += this._bzTotalBlockHtml(name + ' (' + items.length + ')', total, items, true, name);
-                });
+            if (!dayItems.length) return;
+            if (!showTotal) {
+                dayItems.forEach(i => { html += this._bazarFlatCardHtml(i, members); });
+                dayItems = [];
+                return;
             }
+            const groups = {};
+            const order = [];
+            dayItems.forEach(i => {
+                const n = this.bzDisplayName(i) || '-';
+                if (!groups[n]) { groups[n] = []; order.push(n); }
+                groups[n].push(i);
+            });
+            order.forEach(name => {
+                const items = groups[name];
+                items.forEach(i => { html += this._bazarFlatCardHtml(i, members); });
+                const total = items.reduce((s, i) => s + (parseFloat(i.cost) || 0), 0);
+                html += this._bzTotalBlockHtml(name + ' (' + items.length + ')', total, items, true, name);
+            });
             dayItems = [];
         };
         objs.forEach(i => {
@@ -5094,7 +5103,6 @@ https://u2l.ai/MessManager
             if (curDay !== null && day !== curDay) flushDay();
             curDay = day;
             dayItems.push(i);
-            html += this._bazarFlatCardHtml(i, members);
         });
         flushDay();
         return html + '</div>';

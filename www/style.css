@@ -4949,10 +4949,10 @@ table, thead, tbody, tfoot, tr, th, td { border-radius: 0 !important; }
 .ameal-table thead th,
 .ameal-table tbody td { border-color: var(--border) !important; }
 .ameal-table thead th:not([data-today]) {
-    background: #f2f5f9 !important; color: var(--text) !important;
+    background: #e9edf3 !important; color: var(--text) !important;
 }
 .ameal-table tbody td.am-col-name,
-.ameal-table tbody td.am-col-type { background: #f2f5f9 !important; }
+.ameal-table tbody td.am-col-type { background: #e9edf3 !important; }
 .ameal-grid-scroll {
     background: #fff;
     border: 1.5px solid var(--card-edge) !important;
