@@ -5052,9 +5052,9 @@ https://u2l.ai/MessManager
         return gid;
     },
 
-    _bzTotalBlockHtml(label, amount, items, canEdit) {
+    _bzTotalBlockHtml(label, amount, items, canEdit, editLabel) {
         const gid = this._bzGroupId(items);
-        (this._bzGroupInfo = this._bzGroupInfo || {})[gid] = { label, total: amount };
+        (this._bzGroupInfo = this._bzGroupInfo || {})[gid] = { label: editLabel || label, total: amount };
         return `<div class="abazar-total-block">
             <div class="abazar-total-row" onclick="App.toggleTotalDelete(this)">
                 <span class="abazar-total-label">${this.esc(label)}</span>
@@ -5067,39 +5067,32 @@ https://u2l.ai/MessManager
         </div>`;
     },
 
-    /* List view: the same cards, grouped by date, with one total row per date.
-       Meal items get no total row. */
+    /* List view: one card per item, no date headings, then one total row for
+       the whole list. Meal items get no total row. */
     _bazarFlatHtml(objs, members, showTotal) {
-        const groups = {};
-        objs.forEach(i => {
-            const day = (i.date || '').slice(0, 10);
-            (groups[day] = groups[day] || []).push(i);
-        });
-        let html = '<div class="abazar-flat-list">';
-        Object.entries(groups).forEach(([day, dayItems]) => {
-            const d = new Date(day + 'T00:00:00');
-            const dayTotal = dayItems.reduce((s, i) => s + (parseFloat(i.cost) || 0), 0);
-            html += `<div class="abazar-flat-day">
-                <div class="abazar-flat-day-head"><h3>${d.getDate()} ${this.shortMon(d)}, ${d.toLocaleDateString('en',{weekday:'long'})}</h3><span>৳${this.fmtNum(dayTotal)}</span></div>`;
-            dayItems.forEach(i => {
-                const isUtil = (i.category || 'bazar') === 'utility';
-                const buyer = isUtil ? (i.splitWith || '') : ((members[i.memberId] || {}).name || i.memberId || '');
-                /* A bill item opens nothing: its total row holds Delete and Edit. */
-                html += `<div class="abazar-flat-item">
+        let html = '<div class="abazar-flat-list">' + objs.map(i => {
+            const isUtil = (i.category || 'bazar') === 'utility';
+            const buyer = isUtil ? (i.splitWith || '') : ((members[i.memberId] || {}).name || i.memberId || '');
+            const d = new Date((i.date || '').slice(0, 10) + 'T00:00:00');
+            const dateStr = isNaN(d) ? '' : `${d.getDate()} ${this.shortMon(d)}, ${d.getFullYear()}`;
+            const line = [dateStr, buyer ? 'Money from: ' + this.esc(buyer) : ''].filter(Boolean).join(' · ');
+            /* A bill item opens nothing: the total row holds Delete and Edit. */
+            return `<div class="abazar-flat-item">
                 <div class="abazar-flat-head"${isUtil ? '' : ' onclick="App.toggleBazarItem(this)"'}> 
                     <div class="abazar-flat-info">
                         <h4>${this.esc(this.bzDisplayName(i))}</h4>
-                        <p>${buyer ? 'Money from: ' + this.esc(buyer) : ''}</p>
+                        <p>${line}</p>
                         ${this._flatAddedMeta(i)}
                     </div>
                     <span class="abazar-flat-amount">৳${this.fmtNum(parseFloat(i.cost)||0)}${isUtil ? '' : ' <span class="material-icons-round">expand_more</span>'}</span>
                 </div>
                 ${isUtil ? '' : this._bazarItemDetailHtml(i)}
             </div>`;
-            });
-            if (showTotal) html += this._bzTotalBlockHtml('Total (' + dayItems.length + ')', dayTotal, dayItems, false);
-            html += '</div>';
-        });
+        }).join('');
+        if (showTotal && objs.length) {
+            const total = objs.reduce((s, i) => s + (parseFloat(i.cost) || 0), 0);
+            html += this._bzTotalBlockHtml('Total (' + objs.length + ')', total, objs, true, 'All bills');
+        }
         return html + '</div>';
     },
 

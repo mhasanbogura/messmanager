@@ -4942,17 +4942,10 @@ table, thead, tbody, tfoot, tr, th, td { border-radius: 0 !important; }
 }
 .abazar-del-pill .material-icons-round { font-size: 18px; }
 
-/* List view groups its cards by date, so each date gets one heading. */
-.abazar-flat-day { margin: 0 0 8px; }
-.abazar-flat-day-head {
-    display: flex; align-items: center; justify-content: space-between;
-    padding: 8px 2px 6px;
-}
-.abazar-flat-day-head h3 { font-size: 15px; font-weight: 700; color: var(--text); }
-.abazar-flat-day-head span { font-size: 14px; font-weight: 700; color: #d32f2f; }
-.abazar-flat-day .abazar-flat-item { margin-bottom: 8px; }
-.abazar-flat-day .abazar-total-block {
+/* List view ends in one total row for the whole list. */
+.abazar-flat-list .abazar-flat-item { margin-bottom: 8px; }
+.abazar-flat-list .abazar-total-block {
     background: #fff; border: 1px solid var(--border); border-radius: 10px;
     overflow: hidden; margin-bottom: 8px;
 }
-.abazar-flat-day .abazar-total-row { border-top: none; }
+.abazar-flat-list .abazar-total-row { border-top: none; }
