@@ -4788,10 +4788,43 @@ body.conn-offline .btn-fab, body.conn-offline .aam-footer {
 
 /* ==================== ONE CORNER RADIUS ====================
    Cards, boxes, inputs, sheets, pills and buttons all use the same 10px
-   corner, so nothing in the app looks rounder than the rest. */
+   corner, so nothing in the app looks rounder than the rest. Switches stay
+   pill shaped, because a switch knob must read as a switch. */
 *,
 *::before,
 *::after { border-radius: 10px !important; }
+.toggle, .toggle-slider, .lang-toggle { border-radius: 26px !important; }
+.toggle-slider::after, .lang-toggle .lt-knob { border-radius: 50% !important; }
+
+/* ==================== ONE PAGE HEADER ====================
+   Every page title sits at the same place and uses the same size, so the
+   header does not jump when the user changes page. */
+.adash-head, .aflat-head, .ameal-head, .abazar-head, .aprof-head {
+    padding: 10px 14px !important;
+    min-height: 52px;
+    align-items: center;
+}
+.adash-banner-text h2,
+.aflat-head h2, .ameal-head h2, .abazar-head h2, .aprof-head h2 {
+    font-size: 18px !important;
+    font-weight: 700 !important;
+    line-height: 1.25;
+    margin: 0;
+}
+.adash-banner-text p, .aprof-head-sub { font-size: 12px !important; }
+
+/* ==================== COMPACT CONFIRM POPUP ====================
+   The account popups (Leave Mess, Sign out, Delete account) use less empty
+   space, so the question and the two buttons fit as one small block. */
+.modal.confirm-mode { max-width: 340px; }
+.modal.confirm-mode .modal-header { padding: 14px 16px 2px; }
+.modal.confirm-mode .modal-header h3 { font-size: 16px; }
+.modal.confirm-mode .modal-body { padding: 6px 16px 14px; }
+.modal.confirm-mode .modal-body p { margin: 0 !important; font-size: 14px !important; line-height: 1.45; }
+.modal.confirm-mode .modal-confirm-actions { margin-top: 14px; gap: 8px; }
+.modal.confirm-mode .modal-confirm-actions .btn-cancel,
+.modal.confirm-mode .modal-confirm-actions .btn-danger,
+.modal.confirm-mode .modal-confirm-actions .btn-primary-action { padding: 10px 14px; font-size: 14px; }
 
 /* The month manager picker: no Cancel footer, and the title sits close to the
    hint / member rows instead of leaving the modal's default gap. */
