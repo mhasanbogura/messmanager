@@ -4795,6 +4795,12 @@ body.conn-offline .btn-fab, body.conn-offline .aam-footer {
 *::after { border-radius: 10px !important; }
 .toggle, .toggle-slider, .lang-toggle { border-radius: 26px !important; }
 .toggle-slider::after, .lang-toggle .lt-knob { border-radius: 50% !important; }
+/* Table cells keep square corners. */
+table, thead, tbody, tfoot, tr, th, td { border-radius: 0 !important; }
+/* The splash screen keeps its own shapes: a rounded app icon and a round
+   loading ring. */
+.splash-icon { border-radius: 18px !important; }
+.spinner { border-radius: 50% !important; }
 
 /* ==================== ONE PAGE HEADER ====================
    Every page title sits at the same place and uses the same size, so the
