@@ -4803,23 +4803,36 @@ table, thead, tbody, tfoot, tr, th, td { border-radius: 0 !important; }
 .spinner { border-radius: 50% !important; }
 
 /* ==================== ONE PAGE HEADER ====================
-   Every page title sits at the same place and uses the same size, so the
-   header does not jump when the user changes page. */
+   Every page title sits at the same place, uses the same larger size, and has
+   a subtitle line under it, so the header does not jump between pages. */
 .adash-head, .aflat-head, .ameal-head, .abazar-head, .aprof-head {
-    padding: 10px 14px !important;
-    min-height: 52px;
+    padding: 12px 14px 8px !important;
+    min-height: 64px;
     align-items: center;
 }
 .adash-banner-text h2,
 .aflat-head h2, .ameal-head h2, .abazar-head h2, .aprof-head h2 {
-    font-size: 18px !important;
+    font-size: 22px !important;
     font-weight: 700 !important;
-    line-height: 1.25;
+    line-height: 1.2;
     margin: 0;
 }
-.adash-banner-text p, .aprof-head-sub { font-size: 12px !important; }
-/* Settings stacks a title over a subtitle, so keep it left aligned. */
-.aprof-head { align-items: flex-start !important; }
+.page-head-text { min-width: 0; flex: 1 1 auto; }
+/* The subtitle under every page title: same size, colour and gap as Settings. */
+.adash-banner-text p, .aprof-head-sub, .page-sub {
+    font-size: 13px !important;
+    color: var(--text) !important;
+    opacity: .5;
+    margin: 2px 0 0 !important;
+    line-height: 1.3;
+    font-weight: 400;
+}
+/* Pages that stack a title over a subtitle stay left aligned. */
+.aprof-head, .page-head-text { align-items: flex-start; }
+
+/* Permission rows use a switch, so they keep the pill shape. */
+.aflat-perm-switch { border-radius: 999px !important; }
+.aflat-perm-knob { border-radius: 50% !important; }
 
 /* ==================== COMPACT CONFIRM POPUP ====================
    The account popups (Leave Mess, Sign out, Delete account) use less empty

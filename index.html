@@ -6,7 +6,7 @@
     <meta name="theme-color" content="#0a0a0a">
     <title>Mess Manager</title>
     <link rel="icon" type="image/png" href="app-icon.png?v=1.4.40">
-    <link rel="stylesheet" href="style.css?v=202612111600">
+    <link rel="stylesheet" href="style.css?v=202612111700">
     <link href="fonts/material-icons.css" rel="stylesheet">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -327,7 +327,10 @@
             </div>
             <div class="page" id="page-members">
                 <div class="aflat-head">
-                    <h2 data-lang-key="mm_title">Mess Management</h2>
+                    <div class="page-head-text">
+                        <h2 data-lang-key="mm_title">Mess Management</h2>
+                        <p class="page-sub" data-lang-key="mm_sub">Members, permissions and your mess code.</p>
+                    </div>
                     <button class="aflat-leave" onclick="App.leaveMess()"><span class="material-icons-round">logout</span> <span data-lang-key="mm_leave">Leave</span></button>
                 </div>
                 <div class="aflat-card mess-hero">
@@ -404,7 +407,10 @@
             </div>
             <div class="page" id="page-meals">
                     <div class="ameal-head">
-                        <h2 data-lang-key="me_title">Meal Entry</h2>
+                        <div class="page-head-text">
+                            <h2 data-lang-key="me_title">Meal Entry</h2>
+                            <p class="page-sub" data-lang-key="me_sub">Meal counts for every member, day by day.</p>
+                        </div>
                         <button class="icon-btn" onclick="App.navigate('mealhistory')"><span class="material-icons-round">history</span></button>
                 </div>
                 <div class="ameal-month-row" onclick="App.toggleMonthMenu(this)" style="cursor:pointer"><span data-lang-key="me_current_month">Month:</span><span class="month-pick"><strong id="ameal-month">-</strong><span class="material-icons-round">expand_more</span></span></div>
@@ -447,7 +453,10 @@
 
             <div class="page" id="page-bazaar">
                 <div class="abazar-head">
-                    <h2 data-lang-key="el_title">Expense List</h2>
+                    <div class="page-head-text">
+                        <h2 data-lang-key="el_title">Expense List</h2>
+                        <p class="page-sub" data-lang-key="el_sub">Every meal and utility cost this month.</p>
+                    </div>
                     <button class="icon-btn" onclick="App.navigate('costtrash')"><span class="material-icons-round">delete</span></button>
                 </div>
                 <div class="abazar-month-row" onclick="App.toggleMonthMenu(this)" style="cursor:pointer"><span data-lang-key="el_current_month">Month:</span><span class="month-pick"><strong id="abazar-month">-</strong><span class="material-icons-round">expand_more</span></span></div>
@@ -500,7 +509,10 @@
             </div>
             <div class="page" id="page-balance">
                 <div class="abazar-head">
-                    <h2 data-lang-key="mm2_title">Money Management</h2>
+                    <div class="page-head-text">
+                        <h2 data-lang-key="mm2_title">Money Management</h2>
+                        <p class="page-sub" data-lang-key="mm2_sub">Deposits and balance of every member.</p>
+                    </div>
                     <button class="icon-btn" onclick="App.navigate('deptrash')"><span class="material-icons-round">delete</span></button>
                 </div>
                 <div class="abazar-month-row" onclick="App.toggleMonthMenu(this)" style="cursor:pointer"><span data-lang-key="mm2_current_month">Month:</span><span class="month-pick"><strong id="abalance-month">-</strong><span class="material-icons-round">expand_more</span></span></div>

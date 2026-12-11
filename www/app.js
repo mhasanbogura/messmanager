@@ -211,6 +211,9 @@ const App = {
         mm_perm_add_expense:'Manage Expenses',mm_perm_manage_money:'Manage Money',mm_perm_manage_meals:'Manage Meals',
         mm_perm_manage_perms:'Manage Permissions',mm_perm_manage_people:'Manage People & Members',
         mm_no_perms:'No peoples to set permissions for',
+        // Page subtitles under each page title
+        mm_sub:'Members, permissions and your mess code.',me_sub:'Meal counts for every member, day by day.',
+        el_sub:'Every meal and utility cost this month.',mm2_sub:'Deposits and balance of every member.',
         // Meal Entry
         me_title:'Meal Entry',me_current_month:'Month:',me_view:'View',
         me_breakfast:'Breakfast',me_lunch:'Lunch',me_dinner:'Dinner',me_add:'Add',
@@ -388,6 +391,8 @@ const App = {
             mm_perm_add_expense:'খরচ পরিচালনা',mm_perm_manage_money:'টাকা পরিচালনা',mm_perm_manage_meals:'খাবার পরিচালনা',
             mm_perm_manage_perms:'অনুমতি পরিচালনা',mm_perm_manage_people:'পিপলস ও সদস্য পরিচালনা',
             mm_no_perms:'অনুমতি দেওয়ার জন্য কোনো পিপলস নেই',
+            mm_sub:'সদস্য, অনুমতি এবং আপনার মেস কোড।',me_sub:'প্রতিদিন সদস্যদের খাবারের হিসাব।',
+            el_sub:'এই মাসের সব খাবার ও ইউটিলিটি খরচ।',mm2_sub:'প্রতিটি সদস্যের জমা ও ব্যালেন্স।',
             // Meal Entry
             me_title:'খাবার এন্ট্রি',me_current_month:'মাস:',me_view:'দেখুন',
             me_breakfast:'সকালের নাস্তা',me_lunch:'দুপুরের খাবার',me_dinner:'রাতের খাবার',me_add:'যোগ',
