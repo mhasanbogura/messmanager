@@ -4768,16 +4768,17 @@ body.conn-offline .btn-fab, body.conn-offline .aam-footer {
 /* Destructive icon buttons keep their red ink. */
 .icon-btn.red, .icon-btn.red > span { color: var(--danger-ink, #F44336) !important; }
 .icon-btn.dark, .icon-btn.dark > span { color: var(--text) !important; }
-/* The "Leave" header button uses the same pill, with red ink to show it is
+/* The "Leave" header button is an icon-only pill with red ink, to show it is
    destructive. */
 .aflat-leave {
     background: #e8ebf1 !important;
     border: 0;
     border-radius: 10px !important;
     color: var(--danger-ink, #d32f2f) !important;
-    font-size: 15px !important; padding: 8px 12px;
-    gap: 6px !important;
+    width: 40px; height: 40px; padding: 0 !important;
+    justify-content: center; gap: 0 !important;
 }
+.aflat-leave > span:not(.material-icons-round) { display: none; }
 .aflat-leave:hover, .aflat-leave:active { background: #dde2ea !important; }
 [data-theme="dark"] .aflat-leave,
 [data-theme="oled"] .aflat-leave { background: #24262b !important; }
@@ -4807,8 +4808,8 @@ table, thead, tbody, tfoot, tr, th, td { border-radius: 0 !important; }
    a subtitle line under it, so the header does not jump between pages. */
 .adash-head, .aflat-head, .ameal-head, .abazar-head, .aprof-head {
     padding: 12px 10px 8px !important;
-    min-height: 60px;
-    align-items: center;
+    min-height: 0 !important;
+    align-items: flex-start !important;
 }
 .adash-banner-text h2,
 .aflat-head h2, .ameal-head h2, .abazar-head h2, .aprof-head h2 {
@@ -4829,6 +4830,9 @@ table, thead, tbody, tfoot, tr, th, td { border-radius: 0 !important; }
 }
 /* Pages that stack a title over a subtitle stay left aligned. */
 .aprof-head, .page-head-text { align-items: flex-start; }
+/* The header pills and icon buttons sit with the title line. */
+.aflat-head > button, .ameal-head > button, .abazar-head > button,
+.adash-head .adash-head-actions { margin-top: 1px; }
 
 /* Permission rows use a switch, so they keep the pill shape. */
 .aflat-perm-switch { border-radius: 999px !important; }
