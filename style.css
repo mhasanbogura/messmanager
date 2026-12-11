@@ -4768,6 +4768,23 @@ body.conn-offline .btn-fab, body.conn-offline .aam-footer {
 /* Destructive icon buttons keep their red ink. */
 .icon-btn.red, .icon-btn.red > span { color: var(--danger-ink, #F44336) !important; }
 .icon-btn.dark, .icon-btn.dark > span { color: var(--text) !important; }
+/* The "Leave" header button uses the same pill, with red ink to show it is
+   destructive. */
+.aflat-leave {
+    background: #e8ebf1 !important;
+    border: 0;
+    border-radius: 10px !important;
+    color: var(--danger-ink, #d32f2f) !important;
+    font-size: 15px !important; padding: 8px 12px;
+    gap: 6px !important;
+}
+.aflat-leave:hover, .aflat-leave:active { background: #dde2ea !important; }
+[data-theme="dark"] .aflat-leave,
+[data-theme="oled"] .aflat-leave { background: #24262b !important; }
+[data-theme="dark"] .aflat-leave:hover,
+[data-theme="oled"] .aflat-leave:hover,
+[data-theme="dark"] .aflat-leave:active,
+[data-theme="oled"] .aflat-leave:active { background: #2e3037 !important; }
 
 /* ==================== ONE CORNER RADIUS ====================
    Cards, boxes, inputs, sheets, pills and buttons all use the same 10px
