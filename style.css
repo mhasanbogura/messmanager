@@ -319,6 +319,28 @@ body::after { bottom: 0; height: var(--sab); }
     background: radial-gradient(circle at 60% 30%, rgba(11,61,145,0.05) 0%, transparent 50%);
     pointer-events: none;
 }
+/* Signed-in account line with a sign-out control that stays above the fold,
+   so the user never has to scroll past the two cards to leave the account. */
+.ms-account-row {
+    display: flex; align-items: center; justify-content: center;
+    flex-wrap: wrap; gap: 8px; margin-top: 6px;
+}
+.ms-account-row p { margin: 0; }
+.ms-logout-btn {
+    display: inline-flex; align-items: center; gap: 4px;
+    background: rgba(11,61,145,0.08); border: 1px solid rgba(11,61,145,0.18);
+    color: #0b3d91; font-family: inherit; font-size: 12px; font-weight: 600;
+    padding: 5px 10px; border-radius: 999px; cursor: pointer;
+}
+.ms-logout-btn:hover { background: rgba(11,61,145,0.14); }
+.ms-logout-btn .material-icons-round { font-size: 15px; }
+[data-theme="dark"] .ms-logout-btn,
+[data-theme="oled"] .ms-logout-btn {
+    color: var(--primary-ink); background: rgba(124,178,247,0.12);
+    border-color: rgba(124,178,247,0.3);
+}
+[data-theme="dark"] .ms-logout-btn:hover,
+[data-theme="oled"] .ms-logout-btn:hover { background: rgba(124,178,247,0.2); }
 
 /* ==================== TOPBAR ==================== */
 .topbar {
@@ -4710,6 +4732,49 @@ body.conn-offline .btn-fab, body.conn-offline .aam-footer {
     [data-theme="dark"] .mess-hero-btn .material-icons-round,
     [data-theme="oled"] .mess-hero-btn .material-icons-round { color: var(--primary-ink, #7cb2f7); }
 }
+
+/* ==================== UNIFIED PILL BUTTONS ====================
+   Every header icon button on every page, and the mess card's Edit / Share
+   buttons, share one look: header text ink at 70%, a soft grey fill (dark
+   grey on dark and OLED themes), no outline, and the same 10px radius. */
+.icon-btn,
+.mess-hero-btn {
+    background: #e8ebf1 !important;
+    border: 0;
+    border-radius: 10px !important;
+    color: var(--text) !important;
+    box-shadow: none;
+    min-width: 40px; min-height: 40px;
+}
+.icon-btn > span,
+.mess-hero-btn > span { color: inherit !important; opacity: .7; }
+.icon-btn:hover,
+.mess-hero-btn:hover { color: var(--text) !important; background: #dde2ea !important; }
+.icon-btn:active,
+.mess-hero-btn:active { background: #dde2ea !important; }
+.mess-hero-btn:active { transform: scale(.97); }
+[data-theme="dark"] .icon-btn,
+[data-theme="oled"] .icon-btn,
+[data-theme="dark"] .mess-hero-btn,
+[data-theme="oled"] .mess-hero-btn { background: #24262b !important; color: var(--text) !important; }
+[data-theme="dark"] .icon-btn:hover,
+[data-theme="oled"] .icon-btn:hover,
+[data-theme="dark"] .mess-hero-btn:hover,
+[data-theme="oled"] .mess-hero-btn:hover { background: #2e3037 !important; }
+[data-theme="dark"] .icon-btn:active,
+[data-theme="oled"] .icon-btn:active,
+[data-theme="dark"] .mess-hero-btn:active,
+[data-theme="oled"] .mess-hero-btn:active { background: #33363d !important; }
+/* Destructive icon buttons keep their red ink. */
+.icon-btn.red, .icon-btn.red > span { color: var(--danger-ink, #F44336) !important; }
+.icon-btn.dark, .icon-btn.dark > span { color: var(--text) !important; }
+
+/* ==================== ONE CORNER RADIUS ====================
+   Cards, boxes, inputs, sheets, pills and buttons all use the same 10px
+   corner, so nothing in the app looks rounder than the rest. */
+*,
+*::before,
+*::after { border-radius: 10px !important; }
 
 /* The month manager picker: no Cancel footer, and the title sits close to the
    hint / member rows instead of leaving the modal's default gap. */

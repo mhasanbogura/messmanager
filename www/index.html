@@ -6,7 +6,7 @@
     <meta name="theme-color" content="#0a0a0a">
     <title>Mess Manager</title>
     <link rel="icon" type="image/png" href="app-icon.png?v=1.4.40">
-    <link rel="stylesheet" href="style.css?v=202612091443">
+    <link rel="stylesheet" href="style.css?v=202612111400">
     <link href="fonts/material-icons.css" rel="stylesheet">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -116,7 +116,13 @@
                 <img src="app-icon.png" alt="Mess Manager" class="auth-logo-img">
                 <h1 data-lang-key="ms_title" style="font-size:22px">Your Messes</h1>
                 <p data-lang-key="ms_subtitle" style="font-size:13px">Select a mess or create a new one</p>
-                <p id="mess-select-account" style="font-size:12px;color:#8a8f98;margin-top:4px"></p>
+                <div class="ms-account-row">
+                    <p id="mess-select-account" style="font-size:12px;color:#8a8f98;margin:0"></p>
+                    <button class="ms-logout-btn" onclick="App.signOutConfirm()" aria-label="Sign Out">
+                        <span class="material-icons-round">logout</span>
+                        <span data-lang-key="ms_signout">Sign Out</span>
+                    </button>
+                </div>
             </div>
             <div id="my-messes-list" class="card" style="margin-bottom:10px"><div class="card-body" style="padding:10px"><p class="empty-state" data-lang-key="ms_no_mess">No messes yet</p></div></div>
             <div class="auth-card" style="padding:18px 16px;margin-bottom:10px">
@@ -131,7 +137,6 @@
                 <button class="btn-primary" id="join-mess-btn" data-lang-key="ms_join_btn">Join Mess</button>
                 <p class="hint-text" data-lang-key="ms_code_hint">Ask your mess admin for the code</p>
             </div>
-            <button class="btn-text" onclick="auth.signOut()" style="font-weight:600" data-lang-key="ms_signout">Sign Out</button>
             <button class="btn-text" onclick="App.deleteAccount()" style="color:#d32f2f;font-weight:600" data-lang-key="ms_delete_account">Delete Account</button>
         </div>
     </div>
