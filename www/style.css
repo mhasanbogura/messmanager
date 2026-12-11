@@ -4812,6 +4812,8 @@ body.conn-offline .btn-fab, body.conn-offline .aam-footer {
     margin: 0;
 }
 .adash-banner-text p, .aprof-head-sub { font-size: 12px !important; }
+/* Settings stacks a title over a subtitle, so keep it left aligned. */
+.aprof-head { align-items: flex-start !important; }
 
 /* ==================== COMPACT CONFIRM POPUP ====================
    The account popups (Leave Mess, Sign out, Delete account) use less empty
