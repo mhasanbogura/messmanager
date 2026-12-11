@@ -5043,24 +5043,59 @@ https://u2l.ai/MessManager
         return `<div class="abazar-flat-meta">${parts.join('')}</div>`;
     },
 
+    /* Keeps the keys behind one total row, so its Delete pill knows which items
+       the total counts. */
+    _bzGroupId(items) {
+        this._bzTotalGroups = this._bzTotalGroups || {};
+        const gid = 'g' + Object.keys(this._bzTotalGroups).length;
+        this._bzTotalGroups[gid] = items.map(i => i.key);
+        return gid;
+    },
+
+    _bzTotalBlockHtml(label, amount, items) {
+        const gid = this._bzGroupId(items);
+        return `<div class="abazar-total-block">
+            <div class="abazar-total-row" onclick="App.toggleTotalDelete(this)">
+                <span class="abazar-total-label">${this.esc(label)}</span>
+                <span class="abazar-total-amt">৳${this.fmtNum(amount)}</span>
+            </div>
+            <div class="abazar-total-del">
+                <button class="abazar-del-pill" onclick="event.stopPropagation();App.deleteTotalItems('${gid}')"><span class="material-icons-round">delete</span> Delete all</button>
+            </div>
+        </div>`;
+    },
+
+    /* List view: the same cards, grouped by date, with one total row per date. */
     _bazarFlatHtml(objs, members) {
-        return `<div class="abazar-flat-list">${objs.map(i => {
-            const isUtil = (i.category || 'bazar') === 'utility';
-            const buyer = isUtil ? (i.splitWith || '-') : ((members[i.memberId] || {}).name || i.memberId || '-');
-            const d = new Date((i.date || '').slice(0, 10) + 'T00:00:00');
-            const dateStr = isNaN(d) ? '' : `${d.getDate()} ${this.shortMon(d)}, ${d.getFullYear()}`;
-            return `<div class="abazar-flat-item">
+        const groups = {};
+        objs.forEach(i => {
+            const day = (i.date || '').slice(0, 10);
+            (groups[day] = groups[day] || []).push(i);
+        });
+        let html = '<div class="abazar-flat-list">';
+        Object.entries(groups).forEach(([day, dayItems]) => {
+            const d = new Date(day + 'T00:00:00');
+            const dayTotal = dayItems.reduce((s, i) => s + (parseFloat(i.cost) || 0), 0);
+            html += `<div class="abazar-flat-day">
+                <div class="abazar-flat-day-head"><h3>${d.getDate()} ${this.shortMon(d)}, ${d.toLocaleDateString('en',{weekday:'long'})}</h3><span>৳${this.fmtNum(dayTotal)}</span></div>`;
+            dayItems.forEach(i => {
+                const isUtil = (i.category || 'bazar') === 'utility';
+                const buyer = isUtil ? (i.splitWith || '') : ((members[i.memberId] || {}).name || i.memberId || '');
+                html += `<div class="abazar-flat-item">
                 <div class="abazar-flat-head" onclick="App.toggleBazarItem(this)">
                     <div class="abazar-flat-info">
                         <h4>${this.esc(this.bzDisplayName(i))}</h4>
-                        <p>${dateStr}${buyer ? ' · Money from: ' + this.esc(buyer) : ''}</p>
+                        <p>${buyer ? 'Money from: ' + this.esc(buyer) : ''}</p>
                         ${this._flatAddedMeta(i)}
                     </div>
                     <span class="abazar-flat-amount">৳${this.fmtNum(parseFloat(i.cost)||0)} <span class="material-icons-round">expand_more</span></span>
                 </div>
                 ${isUtil ? this._bazarUtilDetailHtml(i) : this._bazarItemDetailHtml(i)}
             </div>`;
-        }).join('')}</div>`;
+            });
+            html += this._bzTotalBlockHtml('Total (' + dayItems.length + ')', dayTotal, dayItems) + '</div>';
+        });
+        return html + '</div>';
     },
 
     renderBazarList() {
@@ -5097,6 +5132,7 @@ https://u2l.ai/MessManager
         const objs = items.map(([k, v]) => ({ key: k, ...v }));
         const sort = this._bazarSort || 'newest';
         const view = this._bazarView || 'date';
+        this._bzTotalGroups = {};
         if (view === 'list') { div.innerHTML = this._bazarFlatHtml(this._sortEntries(objs, sort, 'cost'), members); return; }
         const grouped2 = {};
         objs.forEach(i => {
@@ -5141,9 +5177,15 @@ https://u2l.ai/MessManager
                             </div>
                             ${this._bazarUtilDetailHtml(i)}`;
                             });
-                            html2 += `<div class="abazar-util-subtotal abazar-util-grid" style="background:var(--bg);font-weight:700;font-size:13px;border-top:2px solid var(--border)">
-                                <span>${this.esc(typeName)} (${items.length})</span><span></span><span></span>
-                                <span style="color:var(--primary)">৳${this.fmtNum(groupTotal)}</span>
+                            const gid = this._bzGroupId(items);
+                            html2 += `<div class="abazar-total-block">
+                                <div class="abazar-util-subtotal abazar-util-grid abazar-total-util" style="background:var(--bg);font-weight:700;font-size:13px" onclick="App.toggleTotalDelete(this)">
+                                    <span>${this.esc(typeName)} (${items.length})</span><span></span><span></span>
+                                    <span style="color:var(--primary)">৳${this.fmtNum(groupTotal)}</span>
+                                </div>
+                                <div class="abazar-total-del">
+                                    <button class="abazar-del-pill" onclick="event.stopPropagation();App.deleteTotalItems('${gid}')"><span class="material-icons-round">delete</span> Delete all</button>
+                                </div>
                             </div>`;
                         });
                         nonUtilItems.forEach(i => {
@@ -5169,6 +5211,31 @@ https://u2l.ai/MessManager
             </div>`;
         });
         div.innerHTML = html;
+    },
+
+    toggleTotalDelete(row) {
+        const block = row.closest('.abazar-total-block');
+        if (block) block.classList.toggle('open');
+    },
+
+    /* Deletes every item counted in one total row. */
+    async deleteTotalItems(gid) {
+        const keys = (this._bzTotalGroups || {})[gid] || [];
+        if (!this.messId || !keys.length) return;
+        if (!this.checkPerm('bazarEntry')) return;
+        if (!confirm('Delete all ' + keys.length + ' items of this date?')) return;
+        const userName = this.currentUser?.displayName || 'Unknown';
+        for (const key of keys) {
+            if (this._dropPendingWrite(key)) continue;
+            const found = (this._allBazar || []).find(([k]) => k === key);
+            if (found) {
+                await this._saveWrite(`messes/${this.messId}/costTrash`, { ...found[1], deletedBy: userName, deletedAt: Date.now() }, 'push');
+            }
+            await this._saveWrite(`messes/${this.messId}/bazarItems/${key}`, null, 'remove');
+        }
+        this._cacheClearAll();
+        this.loadBazarList();
+        this.toast('Deleted!', 'success');
     },
 
     toggleBazarItem(el) {

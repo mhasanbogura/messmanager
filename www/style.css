@@ -4813,10 +4813,11 @@ table, thead, tbody, tfoot, tr, th, td { border-radius: 0 !important; }
 
 /* One fixed header box on every page. The title always starts at the same
    point from the top, whatever the subtitle length is. */
+/* The gap after the subtitle is the same 8px gap the cards use. */
 .adash-head, .aflat-head, .ameal-head, .abazar-head, .aprof-head {
-    padding: 14px 10px 0 !important;
-    height: 76px !important;
-    min-height: 76px !important;
+    padding: 14px 10px 8px !important;
+    height: auto !important;
+    min-height: 0 !important;
     align-items: flex-start !important;
     box-sizing: border-box;
 }
@@ -4907,3 +4908,39 @@ table, thead, tbody, tfoot, tr, th, td { border-radius: 0 !important; }
 [data-theme="oled"] #month-scrollbar { background: rgba(255, 255, 255, .1); }
 [data-theme="dark"] #month-scrollbar .mm-sb-thumb,
 [data-theme="oled"] #month-scrollbar .mm-sb-thumb { background: rgba(255, 255, 255, .5); }
+
+/* ==================== TOTAL ROW DELETE ====================
+   Tap a total row (date view subtotal or list view date total) and one pill
+   appears that deletes every item counted in that total. */
+.abazar-total-row {
+    display: flex; align-items: center; justify-content: space-between; gap: 8px;
+    padding: 10px 14px; cursor: pointer; background: var(--bg);
+    border-top: 1px solid var(--border);
+}
+.abazar-total-label { font-size: 14px; font-weight: 700; color: var(--text); }
+.abazar-total-amt { font-size: 14px; font-weight: 700; color: #d32f2f; }
+.abazar-total-del { display: none; padding: 0 14px 10px; background: var(--bg); }
+.abazar-total-block.open .abazar-total-del { display: block; }
+.abazar-util-subtotal.abazar-total-util { cursor: pointer; border-bottom: none; }
+.abazar-del-pill {
+    display: flex; align-items: center; justify-content: center; gap: 6px;
+    width: 100%; padding: 9px 12px; border: none; border-radius: 10px;
+    background: #d32f2f; color: #fff; font-size: 13px; font-weight: 600;
+    font-family: inherit; cursor: pointer;
+}
+.abazar-del-pill .material-icons-round { font-size: 18px; }
+
+/* List view groups its cards by date, so each date gets one heading. */
+.abazar-flat-day { margin: 0 0 8px; }
+.abazar-flat-day-head {
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 8px 2px 6px;
+}
+.abazar-flat-day-head h3 { font-size: 15px; font-weight: 700; color: var(--text); }
+.abazar-flat-day-head span { font-size: 14px; font-weight: 700; color: #d32f2f; }
+.abazar-flat-day .abazar-flat-item { margin-bottom: 8px; }
+.abazar-flat-day .abazar-total-block {
+    background: #fff; border: 1px solid var(--border); border-radius: 10px;
+    overflow: hidden; margin-bottom: 8px;
+}
+.abazar-flat-day .abazar-total-row { border-top: none; }
