@@ -4942,6 +4942,16 @@ table, thead, tbody, tfoot, tr, th, td { border-radius: 0 !important; }
 }
 .abazar-del-pill .material-icons-round { font-size: 18px; }
 
+/* The Meal Entry table is a card, like every other card on the pages: same
+   edge, corner radius and shadow, and the same 10px side gap. */
+.ameal-grid-wrap { padding: 0 10px 70px !important; }
+.ameal-grid-scroll {
+    background: #fff;
+    border: 1.5px solid var(--card-edge) !important;
+    border-radius: 10px !important;
+    box-shadow: var(--card-shadow-mm);
+}
+
 /* List view: the same 8px gap between cards as every other page, and one
    total row after the last card of each date. */
 .abazar-flat-list { gap: 8px !important; }
