@@ -4839,8 +4839,8 @@ table, thead, tbody, tfoot, tr, th, td { border-radius: 0 !important; }
 .adash-head .adash-head-actions { margin-top: 1px; }
 /* Dashboard and Mess Management start a little higher than the other pages,
    so nudge their headers down to the same line. */
-#app-screen.on-dashboard .adash-head,
-#app-screen.on-members .aflat-head { position: relative; top: 8px; }
+#app-screen.on-dashboard .adash-head { margin-top: 4px !important; }
+#app-screen.on-members .aflat-head { margin-top: 12px !important; }
 
 /* Permission rows use a switch, so they keep the pill shape. */
 .aflat-perm-switch { border-radius: 999px !important; }
