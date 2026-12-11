@@ -2364,16 +2364,44 @@ const App = {
         } catch (e) { this.toast(this.errText(e), 'error'); }
     },
 
-    async editFlatMember(id, currentName) {
+    // Same sheet as "Edit" on the mess card: the field opens with the current
+    // name filled in and selected, instead of the phone's empty prompt.
+    editFlatMember(id, currentName) {
         if (!this.checkPerm('manage')) return;
-        const name = prompt('Rename member:', currentName);
-        if (!name || !name.trim()) return;
-        if (name.trim() === currentName) return;
+        this._hintOffline();
+        const bn = this._currentLang === 'bn';
+        this._renameMemberId = id;
+        document.getElementById('modal-title').textContent = bn ? 'সদস্যের নতুন নাম লিখুন:' : 'Enter updated member name:';
+        document.getElementById('modal-body').innerHTML = `
+            <div class="form-group rename-group">
+                <input type="text" id="member-name-input" maxlength="40" autocomplete="off"
+                    value="${this.esc(currentName || '')}" placeholder="${bn ? 'সদস্যের নাম লিখুন' : 'Member name'}">
+            </div>`;
+        document.getElementById('modal-footer').innerHTML = `
+            <button class="btn-modal-cancel" onclick="App.closeModal()">${bn ? 'বাতিল' : 'Cancel'}</button>
+            <button class="btn-modal-add" onclick="App.saveMemberName()">${bn ? 'সেভ' : 'Save'}</button>`;
+        this.openModal();
+        document.getElementById('modal').classList.add('rename-mode');
+        setTimeout(() => {
+            const inp = document.getElementById('member-name-input');
+            if (!inp) return;
+            try { inp.focus(); inp.setSelectionRange(0, inp.value.length); } catch (e) { /* ignore */ }
+        }, 80);
+    },
+
+    async saveMemberName() {
+        const id = this._renameMemberId;
+        const inp = document.getElementById('member-name-input');
+        const name = inp ? inp.value.trim() : '';
+        const bn = this._currentLang === 'bn';
+        if (!id) { this.closeModal(); return; }
+        if (!name) { this.toast(bn ? 'সদস্যের নাম লিখুন' : 'Enter a member name', 'error'); return; }
         try {
-            await db.ref(`messes/${this.messId}/members/${id}/name`).set(name.trim());
+            await db.ref(`messes/${this.messId}/members/${id}/name`).set(name);
             this._cacheClearAll();
+            this.closeModal();
             this.loadFlat();
-            this.toast('Member renamed', 'success');
+            this.toast(bn ? 'সদস্যের নাম আপডেট হয়েছে' : 'Member updated', 'success');
         } catch (e) { this.toast(this.errText(e), 'error'); }
     },
 
