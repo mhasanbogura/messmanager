@@ -5073,10 +5073,19 @@ https://u2l.ai/MessManager
         let html = '<div class="abazar-flat-list">';
         let curDay = null;
         let dayItems = [];
+        /* One total row per bill type of each date, like the date view does:
+           Wi-Fi (4) 500, Rent (4) 11100. */
         const flushDay = () => {
             if (showTotal && dayItems.length) {
-                const total = dayItems.reduce((s, i) => s + (parseFloat(i.cost) || 0), 0);
-                html += this._bzTotalBlockHtml('Total (' + dayItems.length + ')', total, dayItems, true, 'All bills');
+                const groups = {};
+                dayItems.forEach(i => {
+                    const n = this.bzDisplayName(i) || '-';
+                    (groups[n] = groups[n] || []).push(i);
+                });
+                Object.entries(groups).forEach(([name, items]) => {
+                    const total = items.reduce((s, i) => s + (parseFloat(i.cost) || 0), 0);
+                    html += this._bzTotalBlockHtml(name + ' (' + items.length + ')', total, items, true, name);
+                });
             }
             dayItems = [];
         };
