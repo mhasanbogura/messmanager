@@ -4806,10 +4806,14 @@ table, thead, tbody, tfoot, tr, th, td { border-radius: 0 !important; }
 /* ==================== ONE PAGE HEADER ====================
    Every page title sits at the same place, uses the same larger size, and has
    a subtitle line under it, so the header does not jump between pages. */
+/* One fixed header box on every page: same height and same centre line, so
+   the title never sits higher or lower when the user changes page. */
 .adash-head, .aflat-head, .ameal-head, .abazar-head, .aprof-head {
-    padding: 12px 10px 8px !important;
-    min-height: 0 !important;
-    align-items: flex-start !important;
+    padding: 0 10px !important;
+    height: 76px !important;
+    min-height: 76px !important;
+    align-items: center !important;
+    box-sizing: border-box;
 }
 .adash-banner-text h2,
 .aflat-head h2, .ameal-head h2, .abazar-head h2, .aprof-head h2 {
