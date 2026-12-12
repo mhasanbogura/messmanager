@@ -989,16 +989,21 @@ select.input-sm { cursor: pointer; }
     #toast-container { left: calc(50% - var(--col-half)); right: calc(50% - var(--col-half)); }
 }
 
+/* One toast look for the whole app: soft gradient fill, 14px corners, bold
+   white text and a soft drop shadow, like the "Updated" toast. Only the
+   colour changes with the type: green success, blue info, red error. */
 .toast {
-    padding: 14px 24px; border-radius: var(--radius-sm); color: white;
-    font-size: 14px; font-weight: 600; box-shadow: 0 8px 32px rgba(0,0,0,0.5);
-    backdrop-filter: blur(12px);
+    padding: 14px 24px; border-radius: 14px; color: white;
+    font-size: 15px; font-weight: 700; letter-spacing: .2px;
+    box-shadow: 0 10px 26px rgba(0,0,0,0.28);
     animation: slideIn 0.3s ease; width: 100%;
     text-align: center;
+    background-image: linear-gradient(135deg, #2e9e63, #1f7a4a 45%, #0f5f3a);
+    background-color: #1f7a4a;
 }
-.toast.success { background: linear-gradient(135deg, rgba(11,61,145,0.9), rgba(56,142,60,0.9)); }
-.toast.error { background: linear-gradient(135deg, rgba(244,67,54,0.9), rgba(211,47,47,0.9)); }
-.toast.info { background: linear-gradient(135deg, rgba(25,118,210,0.9), rgba(21,101,192,0.9)); }
+.toast.success { background-image: linear-gradient(135deg, #2e9e63, #1f7a4a 45%, #0f5f3a); background-color: #1f7a4a; }
+.toast.error { background-image: linear-gradient(135deg, #ef5350, #d32f2f 45%, #a82323); background-color: #d32f2f; }
+.toast.info { background-image: linear-gradient(135deg, #42a5f5, #1976d2 45%, #12579f); background-color: #1976d2; }
 
 /* Permission message: spans wrap so the text breaks onto a second line on
    phones while desktop keeps it on one line inside the full-width box. */
@@ -3851,8 +3856,8 @@ body.conn-offline #app-screen.on-adddeposit .main-content { padding-bottom: calc
 /* Toast: compact centered pill at the bottom (Meter Manager style) */
 #toast-container { align-items: center; }
 .toast {
-    width: auto; max-width: 88vw; padding: 12px 18px;
-    border-radius: 12px; font-size: 13.5px; font-weight: 600;
+    width: auto; max-width: 88vw; padding: 13px 22px;
+    border-radius: 14px; font-size: 14px; font-weight: 700;
 }
 .toast.toast-perm { width: 100%; }
 
