@@ -301,7 +301,7 @@ const App = {
         prof_account:'ACCOUNT',prof_leave_mess:'Leave Mess',prof_logout:'Sign out',prof_reset_pwd:'Reset password',prof_delete:'Delete account',
         prof_more:'MORE',prof_share_app:'Share App',prof_get_app:'Get Android App',prof_about:'About App',prof_contact:'Contact Developer',
         prof_elec_card:'Electricity Card',prof_manage_elec:'Add DESCO/NESCO Account',
-        prof_version:'Version 1.7.11 (build 1066)',
+        prof_version:'Version 1.7.12 (build 1069)',
         prof_update:'Update App',prof_update_available:'Update available',prof_download:'Download App',
         // Duty editor
         de_assign_dates:'Assign dates',de_yours:'yours',de_taken:'taken (tap to take over)',de_done:'Done',
@@ -480,7 +480,7 @@ const App = {
             prof_account:'অ্যাকাউন্ট',prof_leave_mess:'মেস ছাড়ুন',prof_logout:'সাইন আউট',prof_reset_pwd:'পাসওয়ার্ড রিসেট',prof_delete:'অ্যাকাউন্ট মুছুন',
             prof_more:'আরও',prof_share_app:'অ্যাপ শেয়ার',prof_get_app:'অ্যান্ড্রয়েড অ্যাপ নিন',prof_about:'অ্যাপ সম্পর্কে',prof_contact:'ডেভেলপারের সাথে যোগাযোগ',
             prof_elec_card:'বিদ্যুৎ কার্ড',prof_manage_elec:'DESCO/NESCO অ্যাকাউন্ট যোগ করুন',
-            prof_version:'ভার্সন 1.7.11 (বিল্ড 1066)',
+            prof_version:'ভার্সন 1.7.12 (বিল্ড 1069)',
             prof_update:'অ্যাপ আপডেট',prof_update_available:'আপডেট পাওয়া গেছে',prof_download:'ডাউনলোড অ্যাপ',
             // Duty editor
             de_assign_dates:'তারিখ নির্ধারণ',de_yours:'আপনার',de_taken:'নেওয়া হয়েছে (ক্লিক করে নিন)',de_done:'সম্পন্ন',
@@ -5745,6 +5745,7 @@ https://u2l.ai/MessManager
         this._bzUtilType = '';
         this._bzUtilAmount = '';
         this._bzUtilSelected = names.slice();
+        this._bzUtilShares = {};
         document.getElementById('addcost-body').innerHTML = `
             <div class="bz-tabs" style="padding:0 0 8px">
                 <button class="bz-tab active" data-tab="bazar" onclick="App.bzSwitchTab('bazar')"><span class="material-icons-round">restaurant</span> Meal</button>
@@ -5782,7 +5783,7 @@ https://u2l.ai/MessManager
                     ${['Rent','Electricity','Wi-Fi','Cook','Waste Disposal Bill'].map(t => `<button class="dep-chip" data-type="${t}" onclick="App.bzPickType(this)">${t}</button>`).join('')}
                     <button class="dep-chip" onclick="App.bzAddType()"><span class="material-icons-round" style="font-size:16px">add</span> Others</button>
                 </div>
-                <div class="dep-input-wrap" style="margin:6px 0"><span style="font-size:20px;font-weight:700">৳</span><input class="bz-input" type="number" placeholder="Total bill amount" oninput="App._bzUtilAmount=this.value;App.bzRenderFooter()"></div>
+                <div class="dep-input-wrap" style="margin:6px 0"><span style="font-size:20px;font-weight:700">৳</span><input class="bz-input" type="number" placeholder="Total bill amount" oninput="App.bzUtilAmountChanged(this)"></div>
                 <div class="dep-label">Expense from:</div>
                 <div class="bz-util-money-wrap"><select id="bz-util-money-by" class="bz-util-money-select" onchange="App._bzUtilMoneyBy=this.value">
                     <option value="Manager" selected>Manager</option>
@@ -5797,11 +5798,12 @@ https://u2l.ai/MessManager
                         <button type="button" class="bz-select-caret" onclick="event.stopPropagation();App.bzToggleList(this)"><span class="material-icons-round">expand_more</span></button>
                     </div>
                     <div class="bz-util-members-list" style="display:none">
-                        ${names.map(n => `<label class="bz-util-member"><input type="checkbox" checked data-member="${n}" onchange="App.bzUpdateUtilCount(this)"><span>${n}</span></label>`).join('')}
+                        ${names.map(n => `<label class="bz-util-member"><input type="checkbox" checked data-member="${this.esc(n)}" onchange="App.bzUpdateUtilCount(this)"><span class="bz-util-member-name">${this.esc(n)}</span><input class="bz-util-share-input" type="number" inputmode="decimal" min="0" step="any" data-member="${this.esc(n)}" placeholder="0" aria-label="${this.esc(n)} amount" oninput="App.bzUtilShareInput(this)"></label>`).join('')}
                     </div>
                 </div>
             </div>`;
         this.applyLanguage();
+        this._bzSyncUtilShares();
     },
 
     async bzSavePage() {
@@ -5916,6 +5918,8 @@ https://u2l.ai/MessManager
         document.querySelectorAll('.bz-tab').forEach(t => t.classList.toggle('active', t.dataset.tab === tab));
         document.getElementById('bz-bazar-section').style.display = tab === 'bazar' ? '' : 'none';
         document.getElementById('bz-utility-section').style.display = tab === 'utility' ? '' : 'none';
+        const footer = document.querySelector('#page-addcost .aam-footer');
+        if (footer) footer.classList.toggle('util-list-open', tab === 'utility' && this._bzUtilListIsOpen());
         this.bzRenderFooter();
     },
 
@@ -6170,20 +6174,112 @@ https://u2l.ai/MessManager
         const open = root.dataset.listOpen === '1';
         if (list) list.style.display = open ? '' : 'none';
         if (caret) caret.textContent = open ? 'expand_less' : 'expand_more';
+        /* The floating Add pill would cover the last name while the amount
+           rows are open, so the footer joins the page flow for that state. */
+        const page = root.closest('#page-addcost');
+        const footer = page ? page.querySelector('.aam-footer') : null;
+        if (footer) footer.classList.toggle('util-list-open', open);
+    },
+
+    _bzUtilListIsOpen() {
+        const root = document.querySelector('#page-addcost .bz-util-members') || document.querySelector('.bz-util-members');
+        return !!(root && root.dataset.listOpen === '1');
+    },
+
+    /* Shares are kept in cents so the rows always add back up to the total. */
+    _bzUtilTotalCents() {
+        return Math.max(0, Math.round((parseFloat(this._bzUtilAmount) || 0) * 100));
+    },
+
+    _bzUtilCheckedNames(root) {
+        if (!root) return (this._bzUtilSelected || []).slice();
+        return [...root.querySelectorAll('.bz-util-member input[type="checkbox"]')]
+            .filter(c => c.checked)
+            .map(c => c.dataset.member);
+    },
+
+    _bzSplitCents(totalCents, names) {
+        const out = {};
+        const n = names.length;
+        if (!n) return out;
+        const base = Math.floor(totalCents / n);
+        let extra = totalCents - base * n;
+        names.forEach(name => {
+            out[name] = base + (extra > 0 ? 1 : 0);
+            if (extra > 0) extra--;
+        });
+        return out;
+    },
+
+    _bzCentsText(cents) {
+        const v = (Math.max(0, Math.round(cents || 0)) / 100).toFixed(2);
+        return v.replace(/\.00$/, '').replace(/(\.\d)0$/, '$1');
+    },
+
+    _bzSyncUtilShares(root, skipName) {
+        root = root || this._bzUtilCard();
+        if (!root) return;
+        const shares = this._bzUtilShares || {};
+        root.querySelectorAll('.bz-util-member').forEach(row => {
+            const cb = row.querySelector('input[type="checkbox"]');
+            const inp = row.querySelector('.bz-util-share-input');
+            if (!cb || !inp) return;
+            const name = cb.dataset.member;
+            row.classList.toggle('off', !cb.checked);
+            inp.disabled = !cb.checked;
+            if (name === skipName) return;
+            inp.value = cb.checked ? this._bzCentsText(shares[name] || 0) : '';
+        });
+    },
+
+    _bzResetUtilShares(root) {
+        root = root || this._bzUtilCard();
+        const selected = this._bzUtilCheckedNames(root);
+        this._bzUtilShares = this._bzSplitCents(this._bzUtilTotalCents(), selected);
+        this._bzSyncUtilShares(root);
+    },
+
+    bzUtilAmountChanged(el) {
+        if (el) this._bzUtilAmount = el.value;
+        this.bzRenderFooter();
+        this._bzResetUtilShares();
+    },
+
+    /* Typing one person's share gives everyone else an equal cut of what is
+       left, so the rows keep adding up to the total bill. */
+    bzUtilShareInput(el) {
+        const root = this._bzUtilCard(el);
+        if (!root || !el) return;
+        const name = el.dataset.member;
+        const selected = this._bzUtilCheckedNames(root);
+        if (!selected.includes(name)) return;
+        const total = this._bzUtilTotalCents();
+        const raw = String(el.value || '').trim();
+        let cents = raw === '' ? 0 : Math.round((parseFloat(raw) || 0) * 100);
+        if (!isFinite(cents) || cents < 0) cents = 0;
+        if (cents > total) cents = total;
+        const others = selected.filter(n => n !== name);
+        const rest = this._bzSplitCents(Math.max(0, total - cents), others);
+        this._bzUtilShares = Object.assign({}, this._bzUtilShares, rest, { [name]: cents });
+        /* Leave the field being typed in alone (apart from clamping); redraw
+           every other row with its new share. */
+        if (raw !== '' && this._bzCentsText(cents) !== el.value) el.value = this._bzCentsText(cents);
+        this._bzSyncUtilShares(root, name);
     },
 
     bzUpdateUtilCount(el) {
         const root = this._bzUtilCard(el);
         if (!root) return;
-        const all = [...root.querySelectorAll('.bz-util-member input')];
+        const all = [...root.querySelectorAll('.bz-util-member input[type="checkbox"]')];
         const checked = all.filter(c => c.checked).length;
         const countEl = root.querySelector('.bz-util-count');
         if (countEl) countEl.textContent = `${checked}/${all.length} selected`;
         const sa = root.querySelector('.bz-util-selectall input[type="checkbox"]');
         if (sa) sa.checked = all.length > 0 && checked === all.length;
         root.dataset.listOpen = (all.length > 0 && checked === all.length) ? '0' : '1';
-        this._bzApplyUtilListState(root);
         this._bzUtilSelected = all.filter(c => c.checked).map(c => c.dataset.member);
+        this._bzResetUtilShares(root);
+        this._bzApplyUtilListState(root);
         this.bzRenderFooter();
     },
 
@@ -6227,10 +6323,16 @@ https://u2l.ai/MessManager
             const amt = parseFloat(this._bzUtilAmount) || 0;
             if (!amt) { this.toast('Enter bill amount', 'error'); return false; }
             if (!this._bzUtilType) { this.toast('Pick a type', 'error'); return false; }
-            const share = this._bzUtilSelected.length ? amt / this._bzUtilSelected.length : 0;
-            for (const name of this._bzUtilSelected) {
+            const selected = (this._bzUtilSelected || []).slice();
+            if (!selected.length) { this.toast('Divided to: select at least one member', 'error'); return false; }
+            /* Use the amounts shown in the open list; the last row takes any
+               leftover cent so the saved shares match the bill exactly. */
+            const shares = Object.assign(this._bzSplitCents(this._bzUtilTotalCents(), selected), this._bzUtilShares || {});
+            let diff = this._bzUtilTotalCents() - selected.reduce((s, n) => s + (shares[n] || 0), 0);
+            shares[selected[selected.length - 1]] = (shares[selected[selected.length - 1]] || 0) + diff;
+            for (const name of selected) {
                 writes.push(this._saveWrite(`messes/${this.messId}/bazarItems`, {
-                    name: this._bzUtilType, cost: Math.round(share * 100) / 100,
+                    name: this._bzUtilType, cost: (shares[name] || 0) / 100,
                     memberId: this._bzUtilMoneyBy || 'Manager', splitWith: name, date: dateKey, category: 'utility', addedBy: userName, createdAt: Date.now()
                 }));
             }
