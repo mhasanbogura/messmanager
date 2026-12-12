@@ -301,7 +301,7 @@ const App = {
         prof_account:'ACCOUNT',prof_leave_mess:'Leave Mess',prof_logout:'Sign out',prof_reset_pwd:'Reset password',prof_delete:'Delete account',
         prof_more:'MORE',prof_share_app:'Share App',prof_get_app:'Get Android App',prof_about:'About App',prof_contact:'Contact Developer',
         prof_elec_card:'Electricity Card',prof_manage_elec:'Add DESCO/NESCO Account',
-        prof_version:'Version 1.7.6 (build 1051)',
+        prof_version:'Version 1.7.7 (build 1054)',
         prof_update:'Update App',prof_update_available:'Update available',prof_download:'Download App',
         // Duty editor
         de_assign_dates:'Assign dates',de_yours:'yours',de_taken:'taken (tap to take over)',de_done:'Done',
@@ -480,7 +480,7 @@ const App = {
             prof_account:'অ্যাকাউন্ট',prof_leave_mess:'মেস ছাড়ুন',prof_logout:'সাইন আউট',prof_reset_pwd:'পাসওয়ার্ড রিসেট',prof_delete:'অ্যাকাউন্ট মুছুন',
             prof_more:'আরও',prof_share_app:'অ্যাপ শেয়ার',prof_get_app:'অ্যান্ড্রয়েড অ্যাপ নিন',prof_about:'অ্যাপ সম্পর্কে',prof_contact:'ডেভেলপারের সাথে যোগাযোগ',
             prof_elec_card:'বিদ্যুৎ কার্ড',prof_manage_elec:'DESCO/NESCO অ্যাকাউন্ট যোগ করুন',
-            prof_version:'ভার্সন 1.7.6 (বিল্ড 1051)',
+            prof_version:'ভার্সন 1.7.7 (বিল্ড 1054)',
             prof_update:'অ্যাপ আপডেট',prof_update_available:'আপডেট পাওয়া গেছে',prof_download:'ডাউনলোড অ্যাপ',
             // Duty editor
             de_assign_dates:'তারিখ নির্ধারণ',de_yours:'আপনার',de_taken:'নেওয়া হয়েছে (ক্লিক করে নিন)',de_done:'সম্পন্ন',
@@ -8457,7 +8457,7 @@ https://u2l.ai/MessManager
                     <div class="am-tab-content active" id="am-tab-meal">
                         <div class="am-stats-row">
                             <div class="am-stat-card"><small>Total meals</small><strong>${totalMeals}</strong></div>
-                            <div class="am-stat-card"><small>Meal bazar</small><strong>৳ ${this.fmtNum(totalMealBazar)}</strong><small>${mids.length} Members</small></div>
+                            <div class="am-stat-card"><small>Meal cost</small><strong>৳ ${this.fmtNum(totalMealBazar)}</strong><small>${mids.length} Members</small></div>
                             <div class="am-stat-card"><small>Meal Rate</small><strong>৳ ${rate.toFixed(2)}</strong><small>Bazar ৳${this.fmtNum(totalMealBazar)}</small><small>÷ Meals ${totalMeals}</small></div>
                         </div>
                         ${mealShare.length ? `<div class="am-card">
@@ -8508,14 +8508,9 @@ https://u2l.ai/MessManager
                     </div>
                     <div class="am-tab-content" id="am-tab-utility">
                         <div class="am-stats-row">
-                            <div class="am-stat-card"><small>Total utility</small><strong>৳ ${this.fmtNum(totalUtility + totalRent)}</strong></div>
-                            <div class="am-stat-card"><small>Rent</small><strong>৳ ${this.fmtNum(totalRent)}</strong></div>
-                            <div class="am-stat-card"><small>Other utility</small><strong>৳ ${this.fmtNum(totalUtility)}</strong></div>
-                        </div>
-                        <div class="am-card">
-                            <h3>Balance</h3>
-                            <div class="am-calc-row"><span>৳ ${this.fmtNum(totalUtilDep)}</span><span class="am-op">−</span><span>৳ ${this.fmtNum(totalUtility + totalRent)}</span><span class="am-op">=</span><span class="${totalUtilDep - totalUtility - totalRent >= 0 ? 'am-pos' : 'am-neg'}">৳ ${this.fmtNum(totalUtilDep - totalUtility - totalRent)}</span></div>
-                            <div class="am-calc-labels"><span>Collection</span><span>Spending</span><span>Balance</span></div>
+                            <div class="am-stat-card"><small>Total deposit</small><strong>৳ ${this.fmtNum(totalUtilDep)}</strong></div>
+                            <div class="am-stat-card"><small>Utility cost</small><strong>৳ ${this.fmtNum(totalUtility + totalRent)}</strong><small class="am-stat-note">Rent ৳ ${this.fmtNum(totalRent)} + Others ৳ ${this.fmtNum(totalUtility)}</small></div>
+                            <div class="am-stat-card"><small>Balance</small><strong class="${totalUtilDep - totalUtility - totalRent >= 0 ? 'am-pos' : 'am-neg'}">৳ ${this.fmtNum(totalUtilDep - totalUtility - totalRent)}</strong><small class="am-stat-note">Total deposit ৳ ${this.fmtNum(totalUtilDep)} − Utility cost ৳ ${this.fmtNum(totalUtility + totalRent)}</small></div>
                         </div>
                         ${utilCostShare.length ? `<div class="am-card">
                             <h3>Cost share by member</h3>

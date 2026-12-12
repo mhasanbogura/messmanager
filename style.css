@@ -4969,3 +4969,6 @@ table, thead, tbody, tfoot, tr, th, td { border-radius: 0 !important; }
     overflow: hidden; margin-bottom: 8px;
 }
 .abazar-flat-list .abazar-total-row { border-top: none; }
+
+/* Analysis > Utility summary cards: small note line under the value. */
+.am-stat-card .am-stat-note { font-size: 9.5px; line-height: 1.35; margin-top: 2px; color: var(--text-secondary); }
