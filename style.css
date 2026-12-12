@@ -4046,8 +4046,8 @@ body.conn-offline #app-screen.on-adddeposit .main-content { padding-bottom: calc
 .adash-elec-head, .adash-fin-head { justify-self: stretch; display: flex; align-items: center; gap: 4px; }
 .adash-elec-refresh {
     margin-left: auto; display: flex; align-items: center; justify-content: center;
-    width: 26px; height: 26px; padding: 0; border: none; border-radius: 7px;
-    background: transparent; color: var(--text-secondary, #5b6472); cursor: pointer;
+    width: 26px; height: 26px; padding: 0; border: 1px solid var(--card-border); border-radius: 7px;
+    background: var(--bg); color: var(--text-secondary, #5b6472); cursor: pointer;
 }
 .adash-elec-refresh .material-icons-round { font-size: 17px; }
 .adash-elec-refresh:active { background: rgba(0,0,0,.06); }
