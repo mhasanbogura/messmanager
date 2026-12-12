@@ -8435,6 +8435,14 @@ https://u2l.ai/MessManager
                 return { name, meals: memberMeals[name] || 0 };
             }).filter(m => m.meals > 0).sort((a, b) => b.meals - a.meals);
 
+            const utilShareNames = mids.map(mid => members[mid]?.name || 'Unknown');
+            [...orphanNames].sort((a, b) => a.localeCompare(b)).forEach(n => {
+                if (((rentByName[n] || 0) + (utilByName[n] || 0)) > 0) utilShareNames.push(n);
+            });
+            const utilCostShare = [...new Set(utilShareNames)].map(name => ({
+                name, meals: (rentByName[name] || 0) + (utilByName[name] || 0)
+            })).filter(m => m.meals > 0).sort((a, b) => b.meals - a.meals);
+
             const page = document.getElementById('page-monthly');
             page.innerHTML = `
                 <div class="am-head">
@@ -8452,6 +8460,17 @@ https://u2l.ai/MessManager
                             <div class="am-stat-card"><small>Meal bazar</small><strong>৳ ${this.fmtNum(totalMealBazar)}</strong><small>${mids.length} Members</small></div>
                             <div class="am-stat-card"><small>Meal Rate</small><strong>৳ ${rate.toFixed(2)}</strong><small>Bazar ৳${this.fmtNum(totalMealBazar)}</small><small>÷ Meals ${totalMeals}</small></div>
                         </div>
+                        ${mealShare.length ? `<div class="am-card">
+                            <h3>Meal share by member</h3>
+                            <p class="am-sub">Who ate how much of the ${totalMeals} meals</p>
+                            <div class="am-donut-wrap">
+                                <canvas id="am-donut" width="160" height="160"></canvas>
+                                <div class="am-donut-legend">${mealShare.map((m, i) => {
+                                const colors = ['#1565C0','#0d4fb5','#FFB300','#2E7D32'];
+                                return `<div class="am-donut-item"><span class="am-donut-swatch" style="background:${colors[i % colors.length]}"></span><span class="am-donut-name">${this.esc(m.name)}</span><span class="am-donut-val">${m.meals}</span></div>`;
+                            }).join('')}</div>
+                            </div>
+                        </div>` : ''}
                         ${memberBalances.length ? `<div class="am-card">
                             <h3>Member balances</h3>
                             <p class="am-sub">Green = in credit · Red = owes (deposit – meal cost)</p>
@@ -8467,17 +8486,6 @@ https://u2l.ai/MessManager
                             <p class="am-sub">${rateDiff >= 0 ? '▲' : '▼'} ${Math.abs(rateDiff)}% vs last month · ${rateDiff >= 0 ? 'costlier' : 'cheaper'}</p>
                             <div class="am-chart-scroll"><canvas id="am-rate-chart"></canvas></div>
                         </div>
-                        ${mealShare.length ? `<div class="am-card">
-                            <h3>Meal share by member</h3>
-                            <p class="am-sub">Who ate how much of the ${totalMeals} meals</p>
-                            <div class="am-donut-wrap">
-                                <canvas id="am-donut" width="160" height="160"></canvas>
-                                <div class="am-donut-legend">${mealShare.map((m, i) => {
-                                const colors = ['#1565C0','#0d4fb5','#FFB300','#2E7D32'];
-                                return `<div class="am-donut-item"><span class="am-donut-swatch" style="background:${colors[i % colors.length]}"></span><span class="am-donut-name">${this.esc(m.name)}</span><span class="am-donut-val">${m.meals}</span></div>`;
-                            }).join('')}</div>
-                            </div>
-                        </div>` : ''}
                         <div class="am-card">
                             <h3>Bazar by day</h3>
                             <p class="am-sub">৳ ${this.fmtNum(totalMealBazar)} spent across the month</p>
@@ -8509,6 +8517,17 @@ https://u2l.ai/MessManager
                             <div class="am-calc-row"><span>৳ ${this.fmtNum(totalUtilDep)}</span><span class="am-op">−</span><span>৳ ${this.fmtNum(totalUtility + totalRent)}</span><span class="am-op">=</span><span class="${totalUtilDep - totalUtility - totalRent >= 0 ? 'am-pos' : 'am-neg'}">৳ ${this.fmtNum(totalUtilDep - totalUtility - totalRent)}</span></div>
                             <div class="am-calc-labels"><span>Collection</span><span>Spending</span><span>Balance</span></div>
                         </div>
+                        ${utilCostShare.length ? `<div class="am-card">
+                            <h3>Cost share by member</h3>
+                            <p class="am-sub">Who paid how much of the ৳ ${this.fmtNum(totalUtility + totalRent)} utility cost</p>
+                            <div class="am-donut-wrap">
+                                <canvas id="am-util-donut" width="160" height="160"></canvas>
+                                <div class="am-donut-legend">${utilCostShare.map((m, i) => {
+                                const colors = ['#F57C00','#FFB300','#E65100','#2E7D32'];
+                                return `<div class="am-donut-item"><span class="am-donut-swatch" style="background:${colors[i % colors.length]}"></span><span class="am-donut-name">${this.esc(m.name)}</span><span class="am-donut-val">৳${this.fmtNum(m.meals)}</span></div>`;
+                            }).join('')}</div>
+                            </div>
+                        </div>` : ''}
                         ${(() => {
                             const utilNames = mids.map(mid => members[mid]?.name || 'Unknown');
                             [...orphanNames].sort((a, b) => a.localeCompare(b)).forEach(n => {
@@ -8563,6 +8582,7 @@ https://u2l.ai/MessManager
                 this.drawBarChart('am-bz-chart', mealBzByDay, daysInMonth, '#FFB300', true);
                 this.drawMlChart(mealsByDay, daysInMonth);
                 if (mealShare.length) this.drawDonut(mealShare);
+                if (utilCostShare.length) this.drawDonut(utilCostShare, 'am-util-donut');
                 this.drawUtilBzChart(utilBzByDay, daysInMonth);
                 this.drawUtilRateChart(utilBzByDay, daysInMonth, mids.length);
             }, 100);
@@ -8582,7 +8602,17 @@ https://u2l.ai/MessManager
         document.querySelectorAll('.am-tab-content').forEach(c => c.classList.remove('active'));
         const idx = tab === 'meal' ? 0 : 1;
         document.querySelectorAll('.am-tab')[idx]?.classList.add('active');
-        document.getElementById(`am-tab-${tab}`)?.classList.add('active');
+        const content = document.getElementById(`am-tab-${tab}`);
+        content?.classList.add('active');
+        if (content) {
+            // The hidden tab reports no scroll size, so centre the day charts
+            // again now that they are visible.
+            const center = () => content.querySelectorAll('.am-chart-scroll canvas')
+                .forEach(cv => this._centerChartOnToday(cv));
+            center();
+            if (typeof requestAnimationFrame === 'function') requestAnimationFrame(center);
+            setTimeout(center, 60);
+        }
     },
 
     _setupHiDPI(canvas, forcedW, forcedH) {
@@ -8660,20 +8690,10 @@ https://u2l.ai/MessManager
         const cx = i => padL + slot * (i + 0.5);
 
         // Open with today's day centred in the horizontal scroll strip.
+        c._geom = { padL, slot, days };
         if (!c._seen) {
             c._seen = 1;
-            const centerOnToday = () => {
-                if (!holder) return;
-                const max = holder.scrollWidth - holder.clientWidth;
-                if (max <= 0) { holder.scrollLeft = 0; return; }
-                const now = new Date();
-                const sm = (typeof this.getSelMonth === 'function') ? this.getSelMonth() : null;
-                const sameMonth = !sm || (sm.year === now.getFullYear() && sm.month === now.getMonth());
-                const day = sameMonth ? now.getDate() : 0;
-                if (!day || day > days) { holder.scrollLeft = 0; return; }
-                const target = cx(day - 1) - holder.clientWidth / 2;
-                holder.scrollLeft = Math.max(0, Math.min(max, target));
-            };
+            const centerOnToday = () => this._centerChartOnToday(c);
             centerOnToday();
             if (typeof requestAnimationFrame === 'function') requestAnimationFrame(centerOnToday);
             setTimeout(centerOnToday, 60);
@@ -8723,6 +8743,23 @@ https://u2l.ai/MessManager
         ctx.textAlign = 'left';
     },
 
+    // Centre a day chart on today's date, also after its tab becomes visible.
+    _centerChartOnToday(c) {
+        if (!c) return;
+        const holder = c.parentElement;
+        const g = c._geom;
+        if (!holder || !g) return;
+        const max = holder.scrollWidth - holder.clientWidth;
+        if (max <= 0) { holder.scrollLeft = 0; return; }
+        const now = new Date();
+        const sm = (typeof this.getSelMonth === 'function') ? this.getSelMonth() : null;
+        const sameMonth = !sm || (sm.year === now.getFullYear() && sm.month === now.getMonth());
+        const day = sameMonth ? now.getDate() : 0;
+        if (!day || day > g.days) { holder.scrollLeft = 0; return; }
+        const target = g.padL + g.slot * (day - 0.5) - holder.clientWidth / 2;
+        holder.scrollLeft = Math.max(0, Math.min(max, target));
+    },
+
     drawUtilBzChart(data, days) {
         this.drawBarChart('am-util-bz-chart', data, days, '#F57C00', true);
     },
@@ -8741,8 +8778,8 @@ https://u2l.ai/MessManager
         this.drawBarChart('am-util-rate-chart', data, days, '#F57C00', true);
     },
 
-    drawDonut(share) {
-        const c = document.getElementById('am-donut');
+    drawDonut(share, canvasId) {
+        const c = document.getElementById(canvasId || 'am-donut');
         if (!c) return;
         const { ctx, w, h } = this._setupHiDPI(c, 160, 160);
         const cx = w / 2, cy = h / 2, r = 58, inner = 34;
