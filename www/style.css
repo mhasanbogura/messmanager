@@ -989,7 +989,7 @@ select.input-sm { cursor: pointer; }
     #toast-container { left: calc(50% - var(--col-half)); right: calc(50% - var(--col-half)); }
 }
 
-/* One toast look for the whole app: bright 45° gradient fill at 70% opacity,
+/* One toast look for the whole app: bright 45° gradient fill at 90% opacity,
    14px corners, bold white text and a soft drop shadow, like the "Updated"
    toast. No blur behind the fill, so the gradient stays bright and even on
    light and dark themes. Only the colour changes with the type: green
@@ -1001,11 +1001,11 @@ select.input-sm { cursor: pointer; }
     animation: slideIn 0.3s ease; width: 100%;
     text-align: center;
     background-color: transparent;
-    background-image: linear-gradient(135deg, rgba(46,158,99,.7), rgba(31,122,74,.7) 45%, rgba(15,95,58,.7));
+    background-image: linear-gradient(135deg, rgba(46,158,99,.9), rgba(31,122,74,.9) 45%, rgba(15,95,58,.9));
 }
-.toast.success { background-image: linear-gradient(135deg, rgba(46,158,99,.7), rgba(31,122,74,.7) 45%, rgba(15,95,58,.7)); }
-.toast.error { background-image: linear-gradient(135deg, rgba(239,83,80,.7), rgba(211,47,47,.7) 45%, rgba(168,35,35,.7)); }
-.toast.info { background-image: linear-gradient(135deg, rgba(66,165,245,.7), rgba(25,118,210,.7) 45%, rgba(18,87,159,.7)); }
+.toast.success { background-image: linear-gradient(135deg, rgba(46,158,99,.9), rgba(31,122,74,.9) 45%, rgba(15,95,58,.9)); }
+.toast.error { background-image: linear-gradient(135deg, rgba(239,83,80,.9), rgba(211,47,47,.9) 45%, rgba(168,35,35,.9)); }
+.toast.info { background-image: linear-gradient(135deg, rgba(66,165,245,.9), rgba(25,118,210,.9) 45%, rgba(18,87,159,.9)); }
 
 /* Permission message: spans wrap so the text breaks onto a second line on
    phones while desktop keeps it on one line inside the full-width box. */
@@ -2233,8 +2233,20 @@ select.input-sm { cursor: pointer; }
 .meal-cell-popup button:first-child .material-icons-round { color: #D32F2F; }
 
 /* ==================== DEPOSIT MODAL ==================== */
-.dep-date { display: flex; align-items: center; gap: 6px; font-size: 14px; color: var(--text); padding: 2px 0 4px; border-bottom: 1px solid var(--card-border); font-weight: 500; }
-.dep-date .material-icons-round { font-size: 20px; color: var(--text-secondary); }
+/* Date row on Add Meal / Add Expense / Add Deposit: same line style as the
+   "Month:" row on the list pages. No box: the date sits on the right in red
+   bold with a chevron, and one thin line runs under the whole row. */
+.dep-date {
+    display: flex; align-items: center; gap: 6px; font-size: 14px; color: #555;
+    padding: 6px 0 8px; border: 0; border-bottom: 1px solid #e0ddd5;
+    border-radius: 0; background: transparent; box-shadow: none;
+    font-weight: 500;
+}
+.dep-date > span:not(.material-icons-round) { margin-left: auto; font-size: 16px; color: #d32f2f; font-weight: 700; }
+.dep-date .material-icons-round { font-size: 20px; color: #999; }
+.dep-date > .material-icons-round:last-child { margin-left: 0 !important; }
+[data-theme="dark"] .dep-date > span:not(.material-icons-round),
+[data-theme="oled"] .dep-date > span:not(.material-icons-round) { color: #ff6b6b; }
 .dep-label { font-size: 14px; font-weight: 600; color: #555; margin: 8px 0 4px; }
 .dep-chips { display: flex; gap: 5px; flex-wrap: wrap; }
 .dep-chip {
@@ -4233,12 +4245,12 @@ body.conn-offline #app-screen.on-adddeposit .main-content { padding-bottom: calc
 /* Input boxes, chips, tabs and action buttons on the Add Meal, Add Cost and
    Add Deposit pages use the same frame as the Add Member box. */
 :is(.bz-input-wrap, .bz-qty-wrap, .bz-add-more, .bz-tab, .aam-tab,
-    .dep-date, .dep-chip, .dep-input-wrap) {
+    .dep-chip, .dep-input-wrap) {
     border: 1.5px solid var(--card-edge);
     border-radius: 14px;
     box-shadow: var(--card-shadow-mm);
 }
-:is(.bz-input-wrap, .bz-qty-wrap, .dep-date, .dep-input-wrap) {
+:is(.bz-input-wrap, .bz-qty-wrap, .dep-input-wrap) {
     padding: 8px 12px;
     background: var(--card);
 }
@@ -4422,7 +4434,7 @@ body.conn-offline #app-screen.on-adddeposit .main-content { padding-bottom: calc
    one clearly visible surface and edge while the theme stays black. The
    selected states keep their light pill and still win on specificity. */
 [data-theme="oled"] :is(.abazar-filter-btn, .abazar-view-btn,
-    .bz-tab, .aam-tab, .bz-chip, .dep-chip, .dep-date, .bz-add-more) {
+    .bz-tab, .aam-tab, .bz-chip, .dep-chip, .bz-add-more) {
     background: #202020;
     border-color: #565656;
     color: #e8ebf1;
