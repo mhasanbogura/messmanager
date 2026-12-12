@@ -989,21 +989,23 @@ select.input-sm { cursor: pointer; }
     #toast-container { left: calc(50% - var(--col-half)); right: calc(50% - var(--col-half)); }
 }
 
-/* One toast look for the whole app: soft gradient fill, 14px corners, bold
-   white text and a soft drop shadow, like the "Updated" toast. Only the
-   colour changes with the type: green success, blue info, red error. */
+/* One toast look for the whole app: bright 45° gradient fill at 70% opacity,
+   14px corners, bold white text and a soft drop shadow, like the "Updated"
+   toast. No blur behind the fill, so the gradient stays bright and even on
+   light and dark themes. Only the colour changes with the type: green
+   success, blue info, red error. */
 .toast {
-    padding: 14px 24px; border-radius: 14px; color: white;
+    padding: 14px 24px; border-radius: 14px; color: #fff;
     font-size: 15px; font-weight: 700; letter-spacing: .2px;
-    box-shadow: 0 10px 26px rgba(0,0,0,0.28);
+    box-shadow: 0 10px 26px rgba(0,0,0,0.32);
     animation: slideIn 0.3s ease; width: 100%;
     text-align: center;
-    background-image: linear-gradient(135deg, #2e9e63, #1f7a4a 45%, #0f5f3a);
-    background-color: #1f7a4a;
+    background-color: transparent;
+    background-image: linear-gradient(135deg, rgba(46,158,99,.7), rgba(31,122,74,.7) 45%, rgba(15,95,58,.7));
 }
-.toast.success { background-image: linear-gradient(135deg, #2e9e63, #1f7a4a 45%, #0f5f3a); background-color: #1f7a4a; }
-.toast.error { background-image: linear-gradient(135deg, #ef5350, #d32f2f 45%, #a82323); background-color: #d32f2f; }
-.toast.info { background-image: linear-gradient(135deg, #42a5f5, #1976d2 45%, #12579f); background-color: #1976d2; }
+.toast.success { background-image: linear-gradient(135deg, rgba(46,158,99,.7), rgba(31,122,74,.7) 45%, rgba(15,95,58,.7)); }
+.toast.error { background-image: linear-gradient(135deg, rgba(239,83,80,.7), rgba(211,47,47,.7) 45%, rgba(168,35,35,.7)); }
+.toast.info { background-image: linear-gradient(135deg, rgba(66,165,245,.7), rgba(25,118,210,.7) 45%, rgba(18,87,159,.7)); }
 
 /* Permission message: spans wrap so the text breaks onto a second line on
    phones while desktop keeps it on one line inside the full-width box. */
