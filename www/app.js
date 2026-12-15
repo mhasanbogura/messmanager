@@ -301,7 +301,7 @@ const App = {
         prof_account:'ACCOUNT',prof_leave_mess:'Leave Mess',prof_logout:'Sign out',prof_reset_pwd:'Reset password',prof_delete:'Delete account',
         prof_more:'MORE',prof_share_app:'Share App',prof_get_app:'Get Android App',prof_about:'About App',prof_contact:'Contact Developer',
         prof_elec_card:'Electricity Card',prof_manage_elec:'Add DESCO/NESCO Account',
-        prof_version:'Version 1.7.13 (build 1072)',
+        prof_version:'Version 1.7.14 (build 1075)',
         prof_update:'Update App',prof_update_available:'Update available',prof_download:'Download App',
         // Duty editor
         de_assign_dates:'Assign dates',de_yours:'yours',de_taken:'taken (tap to take over)',de_done:'Done',
@@ -480,7 +480,7 @@ const App = {
             prof_account:'অ্যাকাউন্ট',prof_leave_mess:'মেস ছাড়ুন',prof_logout:'সাইন আউট',prof_reset_pwd:'পাসওয়ার্ড রিসেট',prof_delete:'অ্যাকাউন্ট মুছুন',
             prof_more:'আরও',prof_share_app:'অ্যাপ শেয়ার',prof_get_app:'অ্যান্ড্রয়েড অ্যাপ নিন',prof_about:'অ্যাপ সম্পর্কে',prof_contact:'ডেভেলপারের সাথে যোগাযোগ',
             prof_elec_card:'বিদ্যুৎ কার্ড',prof_manage_elec:'DESCO/NESCO অ্যাকাউন্ট যোগ করুন',
-            prof_version:'ভার্সন 1.7.13 (বিল্ড 1072)',
+            prof_version:'ভার্সন 1.7.14 (বিল্ড 1075)',
             prof_update:'অ্যাপ আপডেট',prof_update_available:'আপডেট পাওয়া গেছে',prof_download:'ডাউনলোড অ্যাপ',
             // Duty editor
             de_assign_dates:'তারিখ নির্ধারণ',de_yours:'আপনার',de_taken:'নেওয়া হয়েছে (ক্লিক করে নিন)',de_done:'সম্পন্ন',
@@ -1292,9 +1292,15 @@ const App = {
         if (!finalIds.length && !offline) {
             // currentMess is the account's own note of the mess it last had, and
             // the member row there proves the join, so it is tried first: the
-            // index can be missing for an account that is in a mess.
-            const recoveredMid = (await this._recoverFromCurrentMess()) || (await this._recoverMembershipByEmail());
-            if (recoveredMid) { this.enterMess(recoveredMid); return; }
+            // index can be missing for an account that is in a mess. A cold
+            // start can read before the socket is ready, so retry once before
+            // telling the user there is no mess.
+            this._showRestoringMess();
+            for (let attempt = 0; attempt < 2; attempt++) {
+                const recoveredMid = (await this._recoverFromCurrentMess()) || (await this._recoverMembershipByEmail());
+                if (recoveredMid) { this.enterMess(recoveredMid); return; }
+                if (attempt === 0) await new Promise(r => setTimeout(r, 900));
+            }
         }
         if (finalIds.length === 1) {
             const onlyMid = finalIds[0];
@@ -1341,6 +1347,16 @@ const App = {
         this.showScreen('mess-select-screen');
         document.getElementById('my-messes-list').innerHTML = '<div class="card-body"><p class="empty-state">No mess yet. Create or join one below.</p></div>';
         this._setupMessSelectPullRefresh();
+    },
+
+    // Shown while the app looks for the account's mess, so a slow read does not
+    // look like "No mess yet".
+    _showRestoringMess() {
+        try {
+            this.showScreen('mess-select-screen');
+            const div = document.getElementById('my-messes-list');
+            if (div) div.innerHTML = `<div class="card-body"><p class="empty-state">${this._currentLang === 'bn' ? 'মেস ফিরিয়ে আনা হচ্ছে…' : 'Restoring your mess…'}</p></div>`;
+        } catch (e) {}
     },
 
     // A person can end up with an empty mess list even though the mess still

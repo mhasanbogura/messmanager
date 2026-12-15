@@ -15,6 +15,7 @@
       }
     },
     "messCodes": {
+      ".read": "auth != null",
       "$code": {
         ".read": "auth != null",
         ".write": "auth != null && ((newData.exists() && (root.child('messes').child(newData.val()).child('members').child(auth.token.email.toLowerCase().replace('.', '%2E')).child('role').val() == 'admin' || root.child('messes').child(newData.val()).child('members').child(auth.uid).child('role').val() == 'admin')) || (data.exists() && !newData.exists() && (root.child('messes').child(data.val()).child('members').child(auth.token.email.toLowerCase().replace('.', '%2E')).child('role').val() == 'admin' || root.child('messes').child(data.val()).child('members').child(auth.uid).child('role').val() == 'admin')))"
