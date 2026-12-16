@@ -301,7 +301,7 @@ const App = {
         prof_account:'ACCOUNT',prof_leave_mess:'Leave Mess',prof_logout:'Sign out',prof_reset_pwd:'Reset password',prof_delete:'Delete account',
         prof_more:'MORE',prof_share_app:'Share App',prof_get_app:'Get Android App',prof_about:'About App',prof_contact:'Contact Developer',
         prof_elec_card:'Electricity Card',prof_manage_elec:'Add DESCO/NESCO Account',
-        prof_version:'Version 1.7.14 (build 1075)',
+        prof_version:'Version 1.7.15 (build 1078)',
         prof_update:'Update App',prof_update_available:'Update available',prof_download:'Download App',
         // Duty editor
         de_assign_dates:'Assign dates',de_yours:'yours',de_taken:'taken (tap to take over)',de_done:'Done',
@@ -480,7 +480,7 @@ const App = {
             prof_account:'অ্যাকাউন্ট',prof_leave_mess:'মেস ছাড়ুন',prof_logout:'সাইন আউট',prof_reset_pwd:'পাসওয়ার্ড রিসেট',prof_delete:'অ্যাকাউন্ট মুছুন',
             prof_more:'আরও',prof_share_app:'অ্যাপ শেয়ার',prof_get_app:'অ্যান্ড্রয়েড অ্যাপ নিন',prof_about:'অ্যাপ সম্পর্কে',prof_contact:'ডেভেলপারের সাথে যোগাযোগ',
             prof_elec_card:'বিদ্যুৎ কার্ড',prof_manage_elec:'DESCO/NESCO অ্যাকাউন্ট যোগ করুন',
-            prof_version:'ভার্সন 1.7.14 (বিল্ড 1075)',
+            prof_version:'ভার্সন 1.7.15 (বিল্ড 1078)',
             prof_update:'অ্যাপ আপডেট',prof_update_available:'আপডেট পাওয়া গেছে',prof_download:'ডাউনলোড অ্যাপ',
             // Duty editor
             de_assign_dates:'তারিখ নির্ধারণ',de_yours:'আপনার',de_taken:'নেওয়া হয়েছে (ক্লিক করে নিন)',de_done:'সম্পন্ন',
@@ -3975,8 +3975,6 @@ https://u2l.ai/MessManager
         this._aamMembers = mids.map(id => ({ name: (members[id] || {}).name || 'Unknown' }));
         const memberNames = this._aamMembers.map(m => m.name);
         if (!this._aamSpecialMoneyBy) this._aamSpecialMoneyBy = 'Manager';
-        if (!this._aamSpecialSelected) this._aamSpecialSelected = memberNames.slice();
-        else this._aamSpecialSelected = this._aamSpecialSelected.filter(n => memberNames.includes(n));
         this._aamData = {};
         this._aamOrphans = [];
         const existing = await this._mealsForDay(this._aamDate);
@@ -3998,30 +3996,37 @@ https://u2l.ai/MessManager
                 dinner: existing[n].dinner || 0,
                 special: existing[n].special || 0
             }));
-        /* Replay the Special Meal cost saved for this date so the Total cost
-           amount, Expense from and Divided to show up and stay editable. */
+        /* Replay the Special Meal items saved for this date so the item rows
+           and Expense from show up and stay editable. */
         const bazItems = await this._cachedBazarItems();
-        const specialKeys = [], specialNames = [];
-        let specialTotal = 0, specialBy = '';
+        const specialKeys = [];
+        let specialTotal = 0, specialBy = '', savedItems = null;
         Object.keys(bazItems).forEach(k => {
             const b = bazItems[k] || {};
             if ((b.name || '').trim().toLowerCase() !== 'special meal') return;
             if ((b.date || '') !== this._aamDate) return;
             specialKeys.push(k);
             specialTotal += parseFloat(b.cost) || 0;
-            const to = (b.splitWith || '').trim();
-            if (to && !specialNames.includes(to)) specialNames.push(to);
+            if (!savedItems && Array.isArray(b.items) && b.items.length) savedItems = b.items;
             if (!specialBy && b.memberId) specialBy = b.memberId;
         });
         this._aamSpecialKeys = specialKeys;
-        this._aamSpecialAmount = specialTotal > 0 ? String(Math.round(specialTotal * 100) / 100) : '';
+        if (savedItems) {
+            this._aamSpecialItems = savedItems.map(it => ({
+                name: it.name || '', qty: it.qty != null ? String(it.qty) : '',
+                unit: it.unit || '', cost: it.cost != null ? String(it.cost) : ''
+            }));
+        } else if (specialTotal > 0) {
+            this._aamSpecialItems = [{ name: 'Special Meal', qty: '', unit: 'kg', cost: String(Math.round(specialTotal * 100) / 100) }];
+        } else {
+            this._aamSpecialItems = [{ name: '', qty: '', unit: 'kg', cost: '' }];
+        }
         if (specialKeys.length) {
-            const sel = specialNames.filter(n => memberNames.includes(n));
-            this._aamSpecialSelected = sel.length ? sel : memberNames.slice();
             this._aamSpecialMoneyBy = specialBy || this._aamSpecialMoneyBy;
         }
         this._renderAamSpecialPanel();
         this._renderAamCards();
+        this._bzItemNameSuggestions();
         if (this._aamEditName) {
             this._aamEditName = null;
             this._aamEditType = null;
@@ -4035,89 +4040,146 @@ https://u2l.ai/MessManager
         this.aamTab = tab === 'special' ? 'special' : 'meal';
         document.querySelectorAll('#page-addmeal .bz-tab').forEach(t => t.classList.toggle('active', t.dataset.tab === this.aamTab));
         this._renderAamCards();
+        this.aamRenderTotal();
     },
 
-    /* Special Meal takes the expense block from Add Expense (total cost,
-       Expense from, Divided to) above its own member counters. */
+    /* Total of the Special Meal item rows, shown at the right of the tabs
+       like the total on Add Expense. */
+    aamRenderTotal() {
+        const el = document.getElementById('aam-header-total');
+        if (!el) return;
+        el.style.display = this.aamTab === 'special' ? '' : 'none';
+        const sum = (this._aamSpecialItems || []).reduce((s, i) => s + (parseFloat(i.cost) || 0), 0);
+        el.textContent = '৳ ' + this.fmtNum(sum);
+    },
+
+    /* Special Meal takes the item rows and Expense from from Add Expense
+       above its own member counters. The cost is divided by each member's
+       special meal count, so there is no member picker here. */
     _renderAamSpecialPanel() {
         const el = document.getElementById('aam-special-panel');
         if (!el) return;
         const names = (this._aamMembers || []).map(m => m.name);
-        const sel = this._aamSpecialSelected || [];
         const payer = this._aamSpecialMoneyBy || 'Manager';
+        const items = (this._aamSpecialItems && this._aamSpecialItems.length) ? this._aamSpecialItems : [{ name: '', qty: '', unit: 'kg', cost: '' }];
+        const itemRows = items.map((it, idx) => `<div class="bz-item-row">${this.aamSpecialRowFieldsHtml(idx)}</div>`).join('');
         el.innerHTML = `
-            <div class="dep-label">Total cost amount</div>
-            <div class="dep-input-wrap" style="margin:6px 0"><span style="font-size:20px;font-weight:700">৳</span><input class="bz-input" type="number" id="aam-special-amount" placeholder="Total cost amount" value="${this.esc(this._aamSpecialAmount || '')}" oninput="App._aamSpecialAmount=this.value"></div>
+            <div id="aam-special-item-rows">${itemRows}</div>
+            <div class="bz-add-row">
+                <button class="bz-add-more" onclick="App.aamAddSpecialItem()"><span class="material-icons-round">add</span> Add another item</button>
+                <button class="bz-add-more" onclick="App.aamOpenFromText()"><span class="material-icons-round">note_add</span> <span data-lang-key="ae_add_from_text">Add from Text</span></button>
+            </div>
+            <p class="bz-hint">Add each item on its own line. The Analysis page can then show which items cost you the most.</p>
             <div class="dep-label">Expense from:</div>
             <div class="bz-util-money-wrap"><select id="aam-special-money-by" class="bz-util-money-select" onchange="App._aamSpecialMoneyBy=this.value">
                 ${['Manager'].concat(names).map(n => `<option value="${n}"${n === payer ? ' selected' : ''}>${n}</option>`).join('')}
-            </select><span class="material-icons-round">expand_more</span></div>
-            <div class="dep-label" style="margin-top:6px">Divided to:</div>
-            <div class="bz-util-members">
-                <div class="bz-util-selectall" onclick="App.aamToggleAll()">
-                    <input type="checkbox" id="aam-selectall-cb" ${names.length && sel.length === names.length ? 'checked' : ''}>
-                    <span>Select all</span>
-                    <span class="bz-util-count" id="aam-util-count">${sel.length}/${names.length} selected</span>
-                    <button type="button" class="aam-select-caret" id="aam-select-caret" onclick="event.stopPropagation();App.aamToggleList()"><span class="material-icons-round">expand_more</span></button>
-                </div>
-                <div id="aam-util-members-list">${names.map(n => `<label class="bz-util-member"><input type="checkbox" data-member="${n}" ${sel.includes(n) ? 'checked' : ''} onchange="App.aamToggleMember(this)"><span>${n}</span></label>`).join('')}</div>
+            </select><span class="material-icons-round">expand_more</span></div>`;
+        this.aamRenderTotal();
+    },
+
+    /* Special Meal item rows: the same Item name / Qty / Expense rows and the
+       same Add another item / Add from Text buttons as Add Expense. */
+    aamSpecialRowFieldsHtml(idx) {
+        const it = (this._aamSpecialItems || [])[idx] || {};
+        const cur = it.unit ?? 'kg';
+        const units = ['', 'kg', 'g', 'L', 'ml', 'pcs'];
+        const opts = units.map(u => `<button type="button" class="bz-unit-opt${u === cur ? ' active' : ''}" data-unit="${u}" onclick="App.aamPickSpecialUnit(${idx},'${u}')">${u || '-'}</button>`).join('');
+        return `<div class="bz-input-wrap"><span class="material-icons-round">shopping_bag</span><input class="bz-input" list="bz-item-name-list" placeholder="Item name" value="${this.esc(it.name || '')}" oninput="App.aamUpdateSpecialItem(${idx},'name',this.value)"></div>
+            <div class="bz-qty-wrap"><input class="bz-input bz-qty-input" type="number" min="0" step="any" placeholder="Qty" value="${this.esc(String(it.qty || ''))}" oninput="App.aamUpdateSpecialItem(${idx},'qty',this.value)"><div class="bz-unit-picker"><button type="button" class="bz-unit-btn" id="aam-unit-btn-${idx}" onclick="App.aamToggleSpecialUnit(${idx})">${this.esc(cur || '-')}<span class="material-icons-round">expand_more</span></button><div class="bz-unit-menu" id="aam-unit-menu-${idx}" style="display:none">${opts}</div></div></div>
+            <div class="bz-input-wrap bz-cost-wrap"><input class="bz-input" type="number" placeholder="Expense" value="${this.esc(String(it.cost || ''))}" oninput="App.aamUpdateSpecialItem(${idx},'cost',this.value)"></div>`;
+    },
+
+    aamRenderSpecialRows() {
+        const div = document.getElementById('aam-special-item-rows');
+        if (div) {
+            if (!(this._aamSpecialItems || []).length) this._aamSpecialItems = [{ name: '', qty: '', unit: 'kg', cost: '' }];
+            div.innerHTML = this._aamSpecialItems.map((it, idx) => `<div class="bz-item-row">${this.aamSpecialRowFieldsHtml(idx)}</div>`).join('');
+        }
+        this.aamRenderTotal();
+    },
+
+    aamUpdateSpecialItem(idx, field, val) {
+        if (!this._aamSpecialItems || !this._aamSpecialItems[idx]) return;
+        this._aamSpecialItems[idx][field] = val;
+        this.aamRenderTotal();
+    },
+
+    aamAddSpecialItem() {
+        if (!Array.isArray(this._aamSpecialItems)) this._aamSpecialItems = [];
+        this._aamSpecialItems.push({ name: '', qty: '', unit: 'kg', cost: '' });
+        const div = document.getElementById('aam-special-item-rows');
+        if (!div) return;
+        const idx = this._aamSpecialItems.length - 1;
+        const row = document.createElement('div');
+        row.className = 'bz-item-row';
+        row.innerHTML = this.aamSpecialRowFieldsHtml(idx);
+        div.appendChild(row);
+        this.aamRenderTotal();
+    },
+
+    aamToggleSpecialUnit(idx) {
+        const menu = document.getElementById(`aam-unit-menu-${idx}`);
+        const btn = document.getElementById(`aam-unit-btn-${idx}`);
+        if (!menu || !btn) return;
+        const isOpen = menu.style.display !== 'none';
+        document.querySelectorAll('.bz-unit-menu').forEach(m => m.style.display = 'none');
+        if (!isOpen) {
+            menu.style.display = 'flex';
+            menu.style.position = 'fixed';
+            menu.style.right = 'auto';
+            menu.style.bottom = 'auto';
+            menu.style.zIndex = '500';
+            const r = btn.getBoundingClientRect();
+            const menuW = menu.offsetWidth || 80;
+            const menuH = menu.offsetHeight || 160;
+            const openUp = (window.innerHeight - r.bottom) < (menuH + 8) && r.top > (menuH + 8);
+            menu.style.top = (openUp ? Math.max(8, r.top - menuH - 4) : (r.bottom + 4)) + 'px';
+            menu.style.left = Math.max(8, Math.min(r.right - menuW, window.innerWidth - menuW - 8)) + 'px';
+        }
+        this._ensureUnitMenuCloser();
+    },
+
+    aamPickSpecialUnit(idx, unit) {
+        if (this._aamSpecialItems && this._aamSpecialItems[idx]) this._aamSpecialItems[idx].unit = unit;
+        const btn = document.getElementById(`aam-unit-btn-${idx}`);
+        if (btn) btn.innerHTML = `${this.esc(unit || '-')}<span class="material-icons-round">expand_more</span>`;
+        const menu = document.getElementById(`aam-unit-menu-${idx}`);
+        if (menu) {
+            menu.style.display = 'none';
+            menu.querySelectorAll('.bz-unit-opt').forEach(o => o.classList.toggle('active', (o.dataset.unit || '') === (unit || '')));
+        }
+    },
+
+    aamOpenFromText() {
+        document.getElementById('modal-title').textContent = 'Add from Text';
+        document.getElementById('modal-body').innerHTML = `
+            <textarea id="bzft-text" class="bzft-textarea" rows="8" placeholder="চাল 5kg 300Dal 100&#10;peyaj 50&#10;আলু ৩০&#10;কাঁচামরিচ 250g 30"></textarea>
+            <p class="bz-hint" data-lang-key="ae_ft_hint">Enter items one per line or separate them with commas: Name · Qty+Unit · Expense. Qty and unit are optional. Example: চাল 5kg 300, ডাল 100</p>`;
+        document.getElementById('modal-footer').innerHTML = `
+            <div class="dep-footer-btns bzft-btns">
+                <button class="btn-modal-cancel" onclick="App.closeModal()">Cancel</button>
+                <button class="btn-modal-cancel" onclick="App.bzftPaste()">Paste</button>
+                <button class="btn-modal-add" onclick="App.aamFromTextSave()">Save</button>
             </div>`;
-        this._aamUpdateSpecialCount();
+        this.applyLanguage();
+        this.openModal();
+        const ta = document.getElementById('bzft-text');
+        if (ta) setTimeout(() => ta.focus(), 150);
     },
 
-    /* All selected collapses the name list (the row stays as a summary);
-       anything less than all selected shows every name again. The caret
-       flips the list by hand without touching the selection. */
-    aamToggleList() {
-        this._aamListOpen = !this._aamListOpen;
-        this._aamApplyListState();
-    },
-
-    _aamApplyListState() {
-        const list = document.getElementById('aam-util-members-list');
-        const caret = document.getElementById('aam-select-caret');
-        const names = (this._aamMembers || []).map(m => m.name);
-        const sel = this._aamSpecialSelected || [];
-        if (this._aamListOpen === undefined) this._aamListOpen = !(names.length > 0 && sel.length === names.length);
-        if (list) list.style.display = this._aamListOpen ? '' : 'none';
-        if (caret) caret.querySelector('.material-icons-round').textContent = this._aamListOpen ? 'expand_less' : 'expand_more';
-    },
-
-    aamToggleMember(cb) {
-        const name = cb.dataset.member;
-        const set = new Set(this._aamSpecialSelected || []);
-        if (cb.checked) set.add(name); else set.delete(name);
-        this._aamSpecialSelected = [...set];
-        this._aamUpdateSpecialCount();
-    },
-
-    aamToggleAll() {
-        const boxes = [...document.querySelectorAll('#aam-special-panel .bz-util-member input')];
-        const allOn = boxes.length > 0 && boxes.every(b => b.checked);
-        boxes.forEach(b => { b.checked = !allOn; });
-        const names = (this._aamMembers || []).map(m => m.name);
-        this._aamSpecialSelected = allOn ? [] : names.slice();
-        this._aamUpdateSpecialCount();
-    },
-
-    aamToggleAllCb(checked) {
-        const boxes = [...document.querySelectorAll('#aam-special-panel .bz-util-member input')];
-        boxes.forEach(b => { b.checked = !!checked; });
-        const names = (this._aamMembers || []).map(m => m.name);
-        this._aamSpecialSelected = checked ? names.slice() : [];
-        this._aamUpdateSpecialCount();
-    },
-
-    _aamUpdateSpecialCount() {
-        const names = (this._aamMembers || []).map(m => m.name);
-        const sel = this._aamSpecialSelected || [];
-        const el = document.getElementById('aam-util-count');
-        if (el) el.textContent = `${sel.length}/${names.length} selected`;
-        const allOn = names.length > 0 && sel.length === names.length;
-        const sa = document.getElementById('aam-selectall-cb');
-        if (sa) sa.checked = allOn;
-        this._aamListOpen = !allOn;
-        this._aamApplyListState();
+    aamFromTextSave() {
+        const ta = document.getElementById('bzft-text');
+        const text = ta ? ta.value : '';
+        if (!text.trim()) { this.toast('Type or paste items first', 'error'); return; }
+        const res = this.bzParseFromText(text);
+        if (!res.items.length) { this.toast('No items found — check the format', 'error'); return; }
+        this._aamSpecialItems = (this._aamSpecialItems || []).filter(i => (i.name || '').trim() || String(i.cost || '').trim());
+        res.items.forEach(it => this._aamSpecialItems.push({ name: it.name, qty: it.qty, unit: it.unit || '', cost: it.cost }));
+        this.aamRenderSpecialRows();
+        this.closeModal();
+        let msg = `Added ${res.items.length} item${res.items.length === 1 ? '' : 's'}`;
+        if (res.skipped.length) msg += `, skipped ${res.skipped.length} line${res.skipped.length === 1 ? '' : 's'}`;
+        this.toast(msg, res.skipped.length ? 'info' : 'success');
     },
 
     _renderAamCards() {
@@ -4134,12 +4196,13 @@ https://u2l.ai/MessManager
         if (lbl) lbl.textContent = special ? 'Set special meal counts' : 'Set member meal counts';
         const panel = document.getElementById('aam-special-panel');
         if (panel) panel.style.display = special ? '' : 'none';
+        this.aamRenderTotal();
         let cardsHtml = '';
         (this._aamMembers || []).forEach((m, idx) => {
             const name = m.name;
             const bg = colors[idx % colors.length];
             const d = this._aamData[name] || { breakfast: 0, lunch: 0, dinner: 0, special: 0 };
-            const total = d.breakfast + d.lunch + d.dinner + d.special;
+            const total = special ? d.special : d.breakfast + d.lunch + d.dinner;
             let mealsHtml = '';
             if (special) {
                 mealsHtml = `<div class="aam-meal-col"><label>Special</label><div class="aam-counter"><button onclick="App.aamAdjust(${idx},'${name}','special',-1)">-</button><span class="aam-val" id="aam-sp-${idx}">${d.special}</span><button onclick="App.aamAdjust(${idx},'${name}','special',1)">+</button></div></div>`;
@@ -4155,7 +4218,7 @@ https://u2l.ai/MessManager
             const cols = special
                 ? (n.special ? col(['Special', n.special]) : '')
                 : (showBf ? col(['Breakfast', n.breakfast]) : '') + (showLc ? col(['Lunch', n.lunch]) : '') + (showDn ? col(['Dinner', n.dinner]) : '');
-            cardsHtml += `<div class="aam-card" style="opacity:.72;border-style:dashed"><div class="aam-card-top"><div class="aam-avatar" style="background:#eceff1"><span style="color:#999;font-size:18px;font-weight:700">${(n.name.charAt(0) || '?').toUpperCase()}</span></div><span class="aam-name">${this.esc(n.name)}</span><span class="aam-total" style="color:#999">Total: ${n.breakfast + n.lunch + n.dinner + n.special}</span></div><div class="aam-meals-row">${cols}</div></div>`;
+            cardsHtml += `<div class="aam-card" style="opacity:.72;border-style:dashed"><div class="aam-card-top"><div class="aam-avatar" style="background:#eceff1"><span style="color:#999;font-size:18px;font-weight:700">${(n.name.charAt(0) || '?').toUpperCase()}</span></div><span class="aam-name">${this.esc(n.name)}</span><span class="aam-total" style="color:#999">Total: ${special ? n.special : n.breakfast + n.lunch + n.dinner}</span></div><div class="aam-meals-row">${cols}</div></div>`;
         });
         cardsEl.innerHTML = cardsHtml || '<p class="empty-state" style="padding:20px;text-align:center;color:#999">No members</p>';
     },
@@ -4201,7 +4264,9 @@ https://u2l.ai/MessManager
         const map = { breakfast: 'bf', lunch: 'ln', dinner: 'dn', special: 'sp' };
         const el = document.getElementById(`aam-${map[field]}-${idx}`);
         if (el) el.textContent = v;
-        const total = this._aamData[name].breakfast + this._aamData[name].lunch + this._aamData[name].dinner + (this._aamData[name].special || 0);
+        const total = this.aamTab === 'special'
+            ? (this._aamData[name].special || 0)
+            : this._aamData[name].breakfast + this._aamData[name].lunch + this._aamData[name].dinner;
         const tel = document.getElementById(`aam-total-${idx}`);
         if (tel) tel.textContent = `Total: ${total}`;
     },
@@ -4220,13 +4285,22 @@ https://u2l.ai/MessManager
     async aamSave() {
         if (!this.messId || !this._aamData) return;
         const dateKey = this._aamDate;
-        let saved = 0;
+        let normalMeals = 0, normalMembers = 0, specialMeals = 0, specialMembers = 0;
         const offline = this._offline();
         const writes = [];
         const userName = this.currentUser?.displayName || 'Unknown';
-        const specialAmount = parseFloat(this._aamSpecialAmount) || 0;
-        const specialSelected = this._aamSpecialSelected || [];
-        if (specialAmount > 0 && !specialSelected.length) { this.toast('Divided to: select at least one member', 'error'); return; }
+        const specialItems = (this._aamSpecialItems || [])
+            .filter(i => (i.name || '').trim() && (parseFloat(i.cost) || 0) > 0)
+            .map(i => ({ name: (i.name || '').trim(), qty: String(i.qty || '').trim(), unit: String(i.unit || '').trim(), cost: Math.round((parseFloat(i.cost) || 0) * 100) / 100 }));
+        const specialAmount = Math.round(specialItems.reduce((s, i) => s + i.cost, 0) * 100) / 100;
+        /* The Special Meal cost goes to each member by their special meal count. */
+        const specialCounts = {};
+        let specialCountTotal = 0;
+        Object.entries(this._aamData).forEach(([name, m]) => {
+            const c = parseInt(m.special, 10) || 0;
+            if (c > 0) { specialCounts[name] = c; specialCountTotal += c; }
+        });
+        if (specialAmount > 0 && !specialCountTotal) { this.toast('Set special meal count to divide the cost', 'error'); return; }
         for (const [name, m] of Object.entries(this._aamData)) {
             if (m.breakfast || m.lunch || m.dinner || m.special) {
                 const mealPayload = { lunch: m.lunch, dinner: m.dinner, breakfast: m.breakfast };
@@ -4242,39 +4316,54 @@ https://u2l.ai/MessManager
                     count: (m.breakfast || 0) + (m.lunch || 0) + (m.dinner || 0) + (m.special || 0),
                     action: 'added', user: userName, createdAt: Date.now()
                 }, 'push'));
-                saved++;
+                const nb = (m.breakfast || 0) + (m.lunch || 0) + (m.dinner || 0);
+                if (nb) { normalMeals += nb; normalMembers++; }
+                if (m.special) { specialMeals += m.special; specialMembers++; }
             }
         }
         if (specialAmount > 0) {
             if (!this.canDo('bazarEntry')) {
                 this.toast('Cost not added: Manage Expenses permission needed', 'error', 'toast-perm');
             } else {
-                const share = Math.round((specialAmount / specialSelected.length) * 100) / 100;
                 /* Editing a saved cost for this date replaces its old shares. */
                 for (const k of (this._aamSpecialKeys || [])) {
                     writes.push(this._saveWrite(`messes/${this.messId}/bazarItems/${k}`, null, 'remove'));
                 }
                 this._aamSpecialKeys = [];
-                for (const name of specialSelected) {
+                /* Shares are kept in cents so they add back up to the total. */
+                const shareNames = Object.keys(specialCounts);
+                const totalCents = Math.round(specialAmount * 100);
+                let leftCents = totalCents;
+                shareNames.forEach((name, i) => {
+                    const cents = i === shareNames.length - 1
+                        ? leftCents
+                        : Math.round(totalCents * specialCounts[name] / specialCountTotal);
+                    leftCents -= cents;
                     writes.push(this._saveWrite(`messes/${this.messId}/bazarItems`, {
-                        name: 'Special Meal', cost: share,
+                        name: 'Special Meal', cost: cents / 100,
                         memberId: this._aamSpecialMoneyBy || 'Manager', splitWith: name,
-                        date: dateKey, category: 'bazar', addedBy: userName, createdAt: Date.now()
+                        date: dateKey, category: 'bazar', addedBy: userName, createdAt: Date.now(),
+                        items: specialItems
                     }, 'push'));
-                }
-                this._aamSpecialAmount = '';
-                saved += specialSelected.length;
+                });
+                this._aamSpecialItems = [{ name: '', qty: '', unit: 'kg', cost: '' }];
+
             }
         }
-        if (!saved) { this.toast('Set at least one meal', 'error'); return; }
+        if (!normalMembers && !specialMembers) { this.toast('Set at least one meal', 'error'); return; }
         // Close first and write afterwards: the form never waits on the network.
         try { this.closeModal(); } catch (e) {}
         this._skipCache.add('meals_month');
         this._cacheClearAll();
         if (offline) this.toast('Saved offline. Syncs when online', 'info');
-        else Promise.allSettled(writes).then(() => this.toast(`${saved} member meal${saved > 1 ? 's' : ''} saved!`, 'success'));
+        else {
+            const plural = (n, w) => `${n} ${w}${n > 1 ? 's' : ''}`;
+            const msgs = [];
+            if (normalMembers) msgs.push(`Saved ${plural(normalMeals, 'meal')} for ${plural(normalMembers, 'member')}.`);
+            if (specialMembers) msgs.push(`Saved ${plural(specialMeals, 'special meal')} for ${plural(specialMembers, 'member')}.`);
+            Promise.allSettled(writes).then(() => msgs.forEach(m => this.toast(m, 'success')));
+        }
         this.navigate('meals');
-        if (specialAmount > 0) { const el = document.getElementById('aam-special-amount'); if (el) el.value = ''; }
     },
 
     mealCellClick(e, memberName, dateKey, mealType, currentVal, specialVal) {
@@ -5026,7 +5115,59 @@ https://u2l.ai/MessManager
         </div>`;
     },
 
+    /* Special Meal cost is saved as one divided entry per member for the
+       dashboard. The Expense List shows the real items instead: chal (Special) 100. */
+    _bzIsSpecialGroup(i) {
+        return (i.name || '').trim().toLowerCase() === 'special meal' && Array.isArray(i.items) && i.items.length > 0;
+    },
+
+    _bzExpandSpecialItems(list) {
+        const seenDays = {};
+        const out = [];
+        (list || []).forEach(i => {
+            if (!this._bzIsSpecialGroup(i)) { out.push(i); return; }
+            const day = (i.date || '').slice(0, 10);
+            if (seenDays[day]) return;
+            seenDays[day] = true;
+            const entries = (list || []).filter(x => this._bzIsSpecialGroup(x) && (x.date || '').slice(0, 10) === day);
+            const gid = this._bzGroupId(entries);
+            i.items.forEach((it, idx) => {
+                const nm = (it.name || '').trim() || 'Special Meal';
+                out.push({
+                    ...i,
+                    key: i.key + '_sp' + idx,
+                    _specialItem: true,
+                    _specialTag: true,
+                    _specialGid: gid,
+                    _specialIdx: idx,
+                    name: nm,
+                    qty: it.qty || '',
+                    unit: it.unit || '',
+                    cost: parseFloat(it.cost) || 0
+                });
+            });
+        });
+        return out;
+    },
+
+    _bzSpecialDetailHtml(i) {
+        const info = `<div class="abazar-item-detail-info">
+                <span class="abazar-detail-dot green"></span>
+                <span>Added by: <strong>${this.esc(i.addedBy || 'Unknown')}</strong></span>
+                ${i.createdAt ? `<span> · ${new Date(i.createdAt).toLocaleString('en',{day:'numeric',month:'short',year:'numeric',hour:'numeric',minute:'2-digit',hour12:true})}</span>` : ''}
+            </div>`;
+        const rows = (i.items || []).map(it => `<div class="abazar-item-detail-row">${this.esc((it.name || '').trim() || 'Special Meal')} — ৳${this.fmtNum(parseFloat(it.cost) || 0)}</div>`).join('');
+        return `<div class="abazar-item-detail" style="display:none">
+            ${info}
+            ${rows}
+            <div class="abazar-item-detail-btns">
+                <button class="abazar-btn-delete" onclick="event.stopPropagation();App.deleteSpecialItem('${i._specialGid}', ${i._specialIdx})"><span class="material-icons-round">delete</span> Delete</button>
+            </div>
+        </div>`;
+    },
+
     _bazarItemDetailHtml(i) {
+        if (i._specialItem) return this._bzSpecialDetailHtml(i);
         return `<div class="abazar-item-detail" style="display:none">
             ${i.splitWith ? `<div class="abazar-detail-price">৳${this.fmtNum(parseFloat(i.cost)||0)} each</div>
             <div class="abazar-detail-split">${this.esc(i.splitWith)}</div>` : ''}
@@ -5068,6 +5209,20 @@ https://u2l.ai/MessManager
         return gid;
     },
 
+    /* Total row for the day's Special Meal items, placed after those items
+       in both the list view and the date view. It is a plain total: each
+       special item has its own single Delete. */
+    _bzSpecialTotalBlockHtml(items) {
+        if (!items || !items.length) return '';
+        const total = items.reduce((s, i) => s + (parseFloat(i.cost) || 0), 0);
+        return `<div class="abazar-total-block">
+            <div class="abazar-total-row">
+                <span class="abazar-total-label">Special total (${items.length} item${items.length > 1 ? 's' : ''})</span>
+                <span class="abazar-total-amt">৳${this.fmtNum(total)}</span>
+            </div>
+        </div>`;
+    },
+
     _bzTotalBlockHtml(label, amount, items, canEdit, editLabel) {
         const gid = this._bzGroupId(items);
         (this._bzGroupInfo = this._bzGroupInfo || {})[gid] = { label: editLabel || label, total: amount };
@@ -5095,7 +5250,13 @@ https://u2l.ai/MessManager
         const flushDay = () => {
             if (!dayItems.length) return;
             if (!showTotal) {
-                dayItems.forEach(i => { html += this._bazarFlatCardHtml(i, members); });
+                /* Normal cards first, then the day's Special Meal cards and
+                   their total row. */
+                const sp = dayItems.filter(i => i._specialItem);
+                const rest = dayItems.filter(i => !i._specialItem);
+                rest.forEach(i => { html += this._bazarFlatCardHtml(i, members); });
+                sp.forEach(i => { html += this._bazarFlatCardHtml(i, members); });
+                html += this._bzSpecialTotalBlockHtml(sp);
                 dayItems = [];
                 return;
             }
@@ -5179,7 +5340,7 @@ https://u2l.ai/MessManager
         const sort = this._bazarSort || 'newest';
         const view = this._bazarView || 'date';
         this._bzTotalGroups = {};
-        if (view === 'list') { div.innerHTML = this._bazarFlatHtml(this._sortEntries(objs, sort, 'cost'), members, isUtility); return; }
+        if (view === 'list') { div.innerHTML = this._bazarFlatHtml(this._bzExpandSpecialItems(this._sortEntries(objs, sort, 'cost')), members, isUtility); return; }
         const grouped2 = {};
         objs.forEach(i => {
             const day = i.date.slice(0, 10);
@@ -5190,12 +5351,13 @@ https://u2l.ai/MessManager
         let html = '';
         dayEntries.forEach(([day, dayItems0], dayIdx) => {
             const dayItems = this._sortEntries(dayItems0, sort, 'cost');
+            const dayShown = this._bzExpandSpecialItems(dayItems);
             const d = new Date(day + 'T00:00:00');
             const dayTotal = dayItems.reduce((s, i) => s + (parseFloat(i.cost) || 0), 0);
             const expanded = dayIdx === 0;
             html += `<div class="abazar-day-card">
                 <div class="abazar-day-head${expanded ? ' expanded' : ''}" onclick="App.toggleDayCard(this)">
-                    <div class="abazar-day-info"><h3>${d.getDate()} ${this.shortMon(d)}, ${d.toLocaleDateString('en',{weekday:'long'})}</h3><p>${dayItems.length} item${dayItems.length>1?'s':''}</p></div>
+                    <div class="abazar-day-info"><h3>${d.getDate()} ${this.shortMon(d)}, ${d.toLocaleDateString('en',{weekday:'long'})}</h3><p>${dayShown.length} item${dayShown.length>1?'s':''}</p></div>
                     <span class="abazar-day-total">৳${this.fmtNum(dayTotal)}</span>
                     <span class="material-icons-round">expand_more</span>
                 </div>
@@ -5247,15 +5409,24 @@ https://u2l.ai/MessManager
                         ${this._bazarItemDetailHtml(i)}`;
                         });
                         return html2;
-                    })() : dayItems.filter(i => (i.category || 'bazar') !== 'utility').map(i => {
-                        const buyerName = (members[i.memberId]||{}).name || i.memberId || '-';
-                        return `<div class="abazar-item-row" onclick="App.toggleBazarItem(this)">
-                        <span class="abazar-item-name">${this.esc(this.bzDisplayName(i))}</span>
-                        <span class="abazar-item-buyer">${this.esc(buyerName)}</span>
-                        <span class="abazar-item-cost">৳${this.fmtNum(parseFloat(i.cost)||0)} <span class="material-icons-round">expand_more</span></span>
-                    </div>
-                    ${this._bazarItemDetailHtml(i)}`;
-                    }).join('')}
+                    })() : (() => {
+                        let html2 = '';
+                        const rowHtml = i => {
+                            const buyerName = (members[i.memberId]||{}).name || i.memberId || '-';
+                            return `<div class="abazar-item-row" onclick="App.toggleBazarItem(this)">
+                            <span class="abazar-item-name">${this.esc(this.bzDisplayName(i))}</span>
+                            <span class="abazar-item-buyer">${this.esc(buyerName)}</span>
+                            <span class="abazar-item-cost">৳${this.fmtNum(parseFloat(i.cost)||0)} <span class="material-icons-round">expand_more</span></span>
+                        </div>
+                        ${this._bazarItemDetailHtml(i)}`;
+                        };
+                        const rest = dayShown.filter(i => !i._specialItem && (i.category || 'bazar') !== 'utility');
+                        const sp = dayShown.filter(i => i._specialItem);
+                        rest.forEach(i => { html2 += rowHtml(i); });
+                        sp.forEach(i => { html2 += rowHtml(i); });
+                        html2 += this._bzSpecialTotalBlockHtml(sp);
+                        return html2;
+                    })()}
                 </div>
             </div>`;
         });
@@ -5281,6 +5452,53 @@ https://u2l.ai/MessManager
                 await this._saveWrite(`messes/${this.messId}/costTrash`, { ...found[1], deletedBy: userName, deletedAt: Date.now() }, 'push');
             }
             await this._saveWrite(`messes/${this.messId}/bazarItems/${key}`, null, 'remove');
+        }
+        this._cacheClearAll();
+        this.loadBazarList();
+        this.toast('Deleted!', 'success');
+    },
+
+    /* Deletes one item of a Special Meal group and splits the new total over
+       the same members again. */
+    async deleteSpecialItem(gid, idx) {
+        const keys = (this._bzTotalGroups || {})[gid] || [];
+        if (!this.messId || !keys.length) return;
+        if (!this.checkPerm('bazarEntry')) return;
+        const found = [];
+        keys.forEach(k => {
+            const f = (this._allBazar || []).find(([kk]) => kk === k);
+            if (f) found.push({ key: k, val: f[1] });
+        });
+        if (!found.length) return;
+        const oldItems = Array.isArray(found[0].val.items) ? found[0].val.items : [];
+        idx = parseInt(idx, 10);
+        if (!(idx >= 0 && idx < oldItems.length)) return;
+        const itemName = (oldItems[idx].name || '').trim() || 'Special Meal';
+        if (!confirm('Delete "' + itemName + '" from Special Meal?')) return;
+        const newItems = oldItems.filter((_, j) => j !== idx);
+        const userName = this.currentUser?.displayName || 'Unknown';
+        if (!newItems.length) {
+            for (const f of found) {
+                if (this._dropPendingWrite(f.key)) continue;
+                await this._saveWrite(`messes/${this.messId}/costTrash`, { ...f.val, deletedBy: userName, deletedAt: Date.now() }, 'push');
+                await this._saveWrite(`messes/${this.messId}/bazarItems/${f.key}`, null, 'remove');
+            }
+        } else {
+            const oldTotalCents = Math.round(found.reduce((s, f) => s + (parseFloat(f.val.cost) || 0), 0) * 100);
+            const newTotalCents = Math.round(newItems.reduce((s, it) => s + (parseFloat(it.cost) || 0), 0) * 100);
+            let leftCents = newTotalCents;
+            for (let i = 0; i < found.length; i++) {
+                const f = found[i];
+                if (this._dropPendingWrite(f.key)) continue;
+                const oldCents = Math.round((parseFloat(f.val.cost) || 0) * 100);
+                const cents = i === found.length - 1
+                    ? leftCents
+                    : (oldTotalCents > 0 ? Math.round(newTotalCents * oldCents / oldTotalCents) : 0);
+                leftCents -= cents;
+                await this._saveWrite(`messes/${this.messId}/bazarItems/${f.key}`, {
+                    ...f.val, cost: cents / 100, items: newItems
+                }, 'update');
+            }
         }
         this._cacheClearAll();
         this.loadBazarList();
@@ -5447,7 +5665,7 @@ https://u2l.ai/MessManager
         const units = ['kg','g','L','ml','pcs'];
         document.getElementById('modal-title').textContent = 'Edit Expense';
         document.getElementById('modal-body').innerHTML = `
-            <div class="form-group"><label>Item name</label><input type="text" id="edit-bz-name" value="${this.esc(name)}"></div>
+            <div class="form-group"><label>Item name</label><input type="text" id="edit-bz-name" list="bz-item-name-list" value="${this.esc(name)}"></div>
             ${isBazar ? `<div class="form-group"><label>Quantity (optional)</label><div style="display:flex;gap:8px"><input type="number" min="0" step="any" id="edit-bz-qty" value="${this.esc(qty)}" placeholder="e.g. 1 / 1.5" style="flex:1"><select id="edit-bz-unit" style="max-width:100px">${units.map(u => `<option value="${u}" ${u === unit ? 'selected' : ''}>${u}</option>`).join('')}<option value="" ${!unit ? 'selected' : ''}>-</option></select></div></div>` : ''}
             <div class="form-group"><label>Money from</label><select id="edit-bz-member">${missingOpt}${names.map(n => `<option value="${n}" ${n === currentName ? 'selected' : ''}>${n}</option>`).join('')}</select></div>
             <div class="form-group"><label>Date</label>
@@ -5761,6 +5979,7 @@ https://u2l.ai/MessManager
         this._bzUtilType = '';
         this._bzUtilAmount = '';
         this._bzUtilSelected = names.slice();
+        this._bzItemNameSuggestions();
         this._bzUtilShares = {};
         document.getElementById('addcost-body').innerHTML = `
             <div class="bz-tabs" style="padding:0 0 8px">
@@ -5782,7 +6001,7 @@ https://u2l.ai/MessManager
                 </div>
                 <div id="bz-item-rows">
                     <div class="bz-item-row">
-                        <div class="bz-input-wrap"><span class="material-icons-round">shopping_bag</span><input class="bz-input" placeholder="Item name" oninput="App.bzUpdateItem(0,'name',this.value)"></div>
+                        <div class="bz-input-wrap"><span class="material-icons-round">shopping_bag</span><input class="bz-input" list="bz-item-name-list" placeholder="Item name" oninput="App.bzUpdateItem(0,'name',this.value)"></div>
                         ${this.bzQtyRowHtml(0)}
                         <div class="bz-input-wrap bz-cost-wrap"><input class="bz-input" type="number" placeholder="Expense" oninput="App.bzUpdateItem(0,'cost',this.value)"></div>
                     </div>
@@ -5798,6 +6017,9 @@ https://u2l.ai/MessManager
                 <div class="dep-chips" id="bz-type-chips">
                     ${['Rent','Electricity','Wi-Fi','Cook','Waste Disposal Bill'].map(t => `<button class="dep-chip" data-type="${t}" onclick="App.bzPickType(this)">${t}</button>`).join('')}
                     <button class="dep-chip" onclick="App.bzAddType()"><span class="material-icons-round" style="font-size:16px">add</span> Others</button>
+                </div>
+                <div id="bz-util-other-wrap" class="dep-input-wrap" style="display:none;margin:6px 0">
+                    <input class="bz-input" id="bz-util-other-input" list="bz-util-name-list" placeholder="Other type name" onkeydown="if(event.key==='Enter'){event.preventDefault();App.bzAddTypeSave()}" onchange="App.bzAddTypeSave()">
                 </div>
                 <div class="dep-input-wrap" style="margin:6px 0"><span style="font-size:20px;font-weight:700">৳</span><input class="bz-input" type="number" placeholder="Total bill amount" oninput="App.bzUtilAmountChanged(this)"></div>
                 <div class="dep-label">Expense from:</div>
@@ -5859,6 +6081,7 @@ https://u2l.ai/MessManager
         this._bzUtilType = '';
         this._bzUtilAmount = '';
         this._bzUtilSelected = names.slice();
+        this._bzItemNameSuggestions();
 
         document.getElementById('modal-title').textContent = 'Add Expense';
         document.getElementById('modal-body').innerHTML = `
@@ -5881,7 +6104,7 @@ https://u2l.ai/MessManager
                 </div>
                 <div id="bz-item-rows">
                     <div class="bz-item-row">
-                        <div class="bz-input-wrap"><span class="material-icons-round">shopping_bag</span><input class="bz-input" placeholder="Item name" oninput="App.bzUpdateItem(0,'name',this.value)"></div>
+                        <div class="bz-input-wrap"><span class="material-icons-round">shopping_bag</span><input class="bz-input" list="bz-item-name-list" placeholder="Item name" oninput="App.bzUpdateItem(0,'name',this.value)"></div>
                         ${this.bzQtyRowHtml(0)}
                         <div class="bz-input-wrap bz-cost-wrap"><input class="bz-input" type="number" placeholder="Expense" oninput="App.bzUpdateItem(0,'cost',this.value)"></div>
                     </div>
@@ -5897,6 +6120,9 @@ https://u2l.ai/MessManager
                 <div class="dep-chips" id="bz-type-chips">
                     ${['Rent','Electricity','Wi-Fi','Cook','Waste Disposal Bill'].map(t => `<button class="dep-chip" data-type="${t}" onclick="App.bzPickType(this)">${t}</button>`).join('')}
                     <button class="dep-chip" onclick="App.bzAddType()"><span class="material-icons-round" style="font-size:16px">add</span> Others</button>
+                </div>
+                <div id="bz-util-other-wrap" class="dep-input-wrap" style="display:none;margin:6px 0">
+                    <input class="bz-input" id="bz-util-other-input" list="bz-util-name-list" placeholder="Other type name" onkeydown="if(event.key==='Enter'){event.preventDefault();App.bzAddTypeSave()}" onchange="App.bzAddTypeSave()">
                 </div>
                 <div class="dep-input-wrap" style="margin:6px 0"><span style="font-size:20px;font-weight:700">৳</span><input class="bz-input" type="number" placeholder="Total bill amount" oninput="App._bzUtilAmount=this.value;App.bzRenderFooter()"></div>
                 <div class="dep-label">Expense from:</div>
@@ -5954,15 +6180,31 @@ https://u2l.ai/MessManager
     },
 
     bzAddType() {
-        const name = prompt('Enter new utility type:');
-        if (!name || !name.trim()) return;
+        const wrap = document.getElementById('bz-util-other-wrap');
+        const inp = document.getElementById('bz-util-other-input');
+        if (!wrap || !inp) return;
+        wrap.style.display = '';
+        inp.focus();
+    },
+
+    bzAddTypeSave() {
+        const inp = document.getElementById('bz-util-other-input');
+        if (!inp) return;
+        const name = (inp.value || '').trim();
+        if (!name) { inp.focus(); return; }
         const chips = document.getElementById('bz-type-chips');
-        const btn = document.createElement('button');
-        btn.className = 'dep-chip';
-        btn.dataset.type = name.trim();
-        btn.onclick = () => this.bzPickType(btn);
-        btn.textContent = name.trim();
-        chips.insertBefore(btn, chips.lastElementChild);
+        let btn = Array.from(chips.querySelectorAll('.dep-chip')).find(c => c.dataset.type === name);
+        if (!btn) {
+            btn = document.createElement('button');
+            btn.className = 'dep-chip';
+            btn.dataset.type = name;
+            btn.onclick = () => this.bzPickType(btn);
+            btn.textContent = name;
+            chips.insertBefore(btn, chips.lastElementChild);
+        }
+        inp.value = '';
+        const wrap = document.getElementById('bz-util-other-wrap');
+        if (wrap) wrap.style.display = 'none';
         this.bzPickType(btn);
     },
 
@@ -5973,7 +6215,8 @@ https://u2l.ai/MessManager
     },
 
     bzDisplayName(v) {
-        const name = (v.name || '-').trim() || '-';
+        let name = (v.name || '-').trim() || '-';
+        if (v._specialTag) name += ' (Special)';
         const qty = (v.qty || '').toString().trim();
         const unit = (v.unit || '').toString().trim();
         if (qty && unit) return `${name} ${qty}${unit}`;
@@ -6024,13 +6267,54 @@ https://u2l.ai/MessManager
 
     bzUpdateItem(idx, field, val) { this._bzItems[idx][field] = val; this.bzRenderFooter(); },
 
+
+    /* Previous item names from this mess, shown under the Item name box
+       while typing, so common items do not need to be typed again. */
+    async _bzItemNameSuggestions() {
+        const meal = [], util = [], seenM = new Set(), seenU = new Set();
+        /* The fixed utility chips always show, so they need no suggestion. */
+        const utilPresets = new Set(['rent', 'electricity', 'wi-fi', 'cook', 'waste disposal bill']);
+        try {
+            const data = await this._cachedBazarItems();
+            const entries = Object.values(data || {}).filter(e => e && typeof e === 'object')
+                .sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
+            const add = (list, seen, n) => {
+                n = String(n || '').trim();
+                const k = n.toLowerCase();
+                if (n && !seen.has(k)) { seen.add(k); list.push(n); }
+            };
+            entries.forEach(e => {
+                if (e.category === 'utility') {
+                    if (!utilPresets.has(String(e.name || '').trim().toLowerCase())) add(util, seenU, e.name);
+                } else {
+                    if (e.name && e.name !== 'Special Meal') add(meal, seenM, e.name);
+                    (Array.isArray(e.items) ? e.items : []).forEach(it => it && add(meal, seenM, it.name));
+                }
+            });
+        } catch (e) {}
+        /* Meal items go to the Item name boxes; utility types go to the
+           Others box in the Rent, Utilities & Others tab. */
+        this._ensureNameList('bz-item-name-list').innerHTML = meal.map(n => `<option value="${this.esc(n)}"></option>`).join('');
+        this._ensureNameList('bz-util-name-list').innerHTML = util.map(n => `<option value="${this.esc(n)}"></option>`).join('');
+    },
+
+    _ensureNameList(id) {
+        let dl = document.getElementById(id);
+        if (!dl) {
+            dl = document.createElement('datalist');
+            dl.id = id;
+            document.body.appendChild(dl);
+        }
+        return dl;
+    },
+
     bzAddItemRow() {
         this._bzItems.push({ name: '', qty: '', unit: 'kg', cost: '' });
         const div = document.getElementById('bz-item-rows');
         const idx = this._bzItems.length - 1;
         const row = document.createElement('div');
         row.className = 'bz-item-row';
-        row.innerHTML = `<div class="bz-input-wrap"><span class="material-icons-round">shopping_bag</span><input class="bz-input" placeholder="Item name" oninput="App.bzUpdateItem(${idx},'name',this.value)"></div>
+        row.innerHTML = `<div class="bz-input-wrap"><span class="material-icons-round">shopping_bag</span><input class="bz-input" list="bz-item-name-list" placeholder="Item name" oninput="App.bzUpdateItem(${idx},'name',this.value)"></div>
             ${this.bzQtyRowHtml(idx)}
             <div class="bz-input-wrap bz-cost-wrap"><input class="bz-input" type="number" placeholder="Expense" oninput="App.bzUpdateItem(${idx},'cost',this.value)"></div>`;
         div.appendChild(row);
@@ -6042,7 +6326,7 @@ https://u2l.ai/MessManager
         if (!(this._bzItems || []).length) this._bzItems = [{ name: '', qty: '', unit: 'kg', cost: '' }];
         div.innerHTML = this._bzItems.map((it, idx) => `
             <div class="bz-item-row">
-                <div class="bz-input-wrap"><span class="material-icons-round">shopping_bag</span><input class="bz-input" placeholder="Item name" value="${this.esc(it.name || '')}" oninput="App.bzUpdateItem(${idx},'name',this.value)"></div>
+                <div class="bz-input-wrap"><span class="material-icons-round">shopping_bag</span><input class="bz-input" list="bz-item-name-list" placeholder="Item name" value="${this.esc(it.name || '')}" oninput="App.bzUpdateItem(${idx},'name',this.value)"></div>
                 ${this.bzQtyRowHtml(idx)}
                 <div class="bz-input-wrap bz-cost-wrap"><input class="bz-input" type="number" placeholder="Expense" value="${this.esc(String(it.cost || ''))}" oninput="App.bzUpdateItem(${idx},'cost',this.value)"></div>
             </div>`).join('');
