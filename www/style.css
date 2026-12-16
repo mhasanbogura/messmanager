@@ -1875,10 +1875,10 @@ select.input-sm { cursor: pointer; }
 .adash-table thead th {
     background: linear-gradient(135deg, #555, #333);
     color: #fff; font-weight: 700; padding: 8px 4px; text-align: center;
-    font-size: 11px; line-height: 1.3;
+    font-size: 11px; line-height: 1.3; white-space: nowrap;
 }
 .adash-table thead th small { display: block; font-size: 9px; font-weight: 400; opacity: .85; font-family: 'Inter', sans-serif; }
-.adash-table thead th:first-child { border-radius: 14px 0 0 0; text-align: left; padding-left: 10px; font-size: 13px; }
+.adash-table thead th:first-child { border-radius: 14px 0 0 0; text-align: left; padding-left: 10px; }
 .adash-table thead th:last-child { border-radius: 0 14px 0 0; }
 .adash-table td {
     padding: 6px 3px; text-align: center; color: #000;
@@ -1924,7 +1924,7 @@ select.input-sm { cursor: pointer; }
     .adash-table { font-size: 12px; }
     .adash-table thead th { font-size: 10px; padding: 6px 3px; }
     .adash-table thead th small { font-size: 8px; }
-    .adash-table thead th:first-child { font-size: 12px; padding-left: 6px; }
+    .adash-table thead th:first-child { padding-left: 6px; }
     .adash-table td { padding: 5px 2px; font-size: 11px; }
     .adash-table td.c-name { font-size: 12px; padding-left: 6px; }
     .adash-table td small { font-size: 8px; }
@@ -2008,16 +2008,18 @@ select.input-sm { cursor: pointer; }
 .bz-input {
     flex: 1; min-width: 0; border: none; outline: none; font-size: 16px;
     font-family: 'Inter', sans-serif; color: #333; background: transparent;
+    /* Square corners so the text-selection highlight is not a pill. */
+    border-radius: 0 !important;
 }
 .bz-input::placeholder { color: var(--text); opacity: .45; }
 .bz-cost-wrap { flex: 0.7; }
-.bz-item-row > .bz-input-wrap { flex: 3 1 0%; min-width: 0; }
-.bz-item-row > .bz-qty-wrap { flex: 1 1 0%; min-width: 0; }
-.bz-item-row > .bz-cost-wrap { flex: 2 1 0%; min-width: 0; }
+.bz-item-row > .bz-input-wrap { flex: 3.3 1 0%; min-width: 0; }
+.bz-item-row > .bz-qty-wrap { flex: 1.7 1 0%; min-width: 0; }
+.bz-item-row > .bz-cost-wrap { flex: 1.3 1 0%; min-width: 0; }
 .bz-qty-wrap {
     flex: 0.85; gap: 4px; min-width: 0;
 }
-.bz-qty-input { flex: 1 1 0%; min-width: 0; width: auto; }
+.bz-qty-input { flex: 1 1 0%; min-width: 0; width: auto; padding: 0; }
 .bz-unit-picker { position: relative; flex-shrink: 0; }
 .bz-unit-btn {
     display: flex; align-items: center; gap: 0;
@@ -2112,6 +2114,10 @@ select.input-sm { cursor: pointer; }
 }
 .bz-util-share-input::-webkit-outer-spin-button,
 .bz-util-share-input::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }
+/* Item row Qty and Cost inputs: no spinner arrows while typing. */
+.bz-item-row .bz-input[type="number"] { -moz-appearance: textfield; appearance: textfield; }
+.bz-item-row .bz-input[type="number"]::-webkit-inner-spin-button,
+.bz-item-row .bz-input[type="number"]::-webkit-outer-spin-button { -webkit-appearance: none; margin: 0; }
 .bz-util-share-input:focus { border-color: var(--primary); box-shadow: 0 0 0 3px rgba(11,61,145,0.12); }
 .bz-util-member.off .bz-util-share-input { visibility: hidden; }
 .bz-footer {
@@ -2413,17 +2419,26 @@ select.input-sm { cursor: pointer; }
 .abazar-member-dropdown {
     display: none; position: absolute; top: 100%; left: 0; z-index: 100;
     background: var(--card); border: 1px solid var(--border); border-radius: 12px;
-    box-shadow: 0 4px 16px rgba(0,0,0,0.12); min-width: 200px; max-height: 260px;
-    overflow-y: auto; padding: 4px 0;
+    box-shadow: 0 4px 16px rgba(0,0,0,0.12); width: max-content; max-width: calc(100vw - 24px);
+    max-height: 260px; overflow-y: auto; padding: 4px 0;
 }
 .abazar-member-dropdown.open { display: block; }
 .abazar-member-dropdown-item {
-    display: block; width: 100%; text-align: left; padding: 8px 14px;
-    border: none; background: none; font-size: 13px; color: var(--text);
-    cursor: pointer; font-family: inherit; white-space: nowrap;
+    display: block; width: 100%; text-align: center; padding: 8px 10px;
+    border: none; background: none; font-size: 13px; font-weight: 400; color: var(--text);
+    cursor: pointer; font-family: inherit; white-space: normal; line-height: 1.3;
 }
 .abazar-member-dropdown-item:hover { background: var(--bg); }
-.abazar-member-dropdown-item.active { color: var(--primary); font-weight: 600; background: rgba(11,61,145,0.06); }
+.abazar-member-dropdown-item.active { color: var(--primary); font-weight: 500; background: rgba(11,61,145,0.06); }
+/* Item-name suggestions under the Item name box use the filter popup style. */
+.bz-name-suggest.abazar-member-dropdown {
+    position: fixed; top: 0; left: 0; z-index: 950;
+    width: max-content; max-width: calc(100vw - 24px);
+}
+.bz-name-suggest .abazar-member-dropdown-item {
+    display: flex; align-items: center; justify-content: center;
+    text-align: center; font-weight: 400;
+}
 .abazar-view-btn {
     width: 30px; height: 30px; border-radius: 8px; border: 1px solid #ccc;
     background: #fff; display: flex; align-items: center; justify-content: center;
@@ -3686,6 +3701,7 @@ img, canvas { max-width: 100%; }
 [data-theme="oled"] .ameal-table tbody td { background: #0d0d0d; color: #e8ebf1; border-color: #1a1a1a; }
 [data-theme="oled"] .ameal-table thead th { background: linear-gradient(135deg, #555, #333); color: #eee; border-color: #2a2a2a; }
 [data-theme="oled"] .ameal-table thead th[data-today] { background: linear-gradient(135deg, #e0e0e0, #ccc) !important; color: #0a0a0a !important; }
+[data-theme="oled"] .ameal-table td.ame-day-today { background: linear-gradient(135deg, #e0e0e0, #ccc) !important; color: #0a0a0a !important; }
 [data-theme="oled"] .ameal-grid-scroll { border-color: #1a1a1a; }
 /* Form elements */
 [data-theme="oled"] .btn-modal-add { background: linear-gradient(135deg, #3b7bdd, #0b3d91); color: #fff; }
@@ -3742,9 +3758,9 @@ img, canvas { max-width: 100%; }
     .adash-finance { grid-template-columns: minmax(0,1fr) minmax(0,1fr) minmax(0,1fr); }
     .adash-fin-box small { white-space: normal; }
     .adash-analyse { min-width: 0; }
-    .bz-item-row > .bz-input-wrap { flex: 2.5 1 0%; }
-    .bz-item-row > .bz-qty-wrap { flex: 1.5 1 0%; }
-    .bz-item-row > .bz-cost-wrap { flex: 2 1 0%; }
+    .bz-item-row > .bz-input-wrap { flex: 3.3 1 0%; }
+    .bz-item-row > .bz-qty-wrap { flex: 1.7 1 0%; }
+    .bz-item-row > .bz-cost-wrap { flex: 1.3 1 0%; }
     .bottom-nav { left: 0; right: 0; bottom: 0; border-radius: 0; border: none; }
     .abazar-fab, .anotice-fab { left: 12px; right: 12px; border-radius: 14px; justify-content: center; padding: 14px; }
     #app-screen .aam-footer { left: 12px; right: 12px; background: transparent; padding: 0; }
@@ -3767,7 +3783,7 @@ img, canvas { max-width: 100%; }
     /* Tabs + total share one line: the selected tab keeps its full label,
        the other one shrinks only as far as it has to. */
     .abazar-filters { flex-wrap: nowrap; }
-    .abazar-filters .abazar-filter-btn { flex: 1 1 auto; overflow: hidden; }
+    .abazar-filters .abazar-filter-btn { flex: 1 1 auto; overflow: hidden; padding: 6px 9px; }
     .abazar-filters .abazar-filter-btn.active { flex: 0 0 auto; }
     .abazar-filters .abazar-filter-total { flex: 0 0 auto; }
 }
@@ -3826,21 +3842,22 @@ body.conn-offline #app-screen.on-adddeposit .main-content { padding-bottom: calc
 .dialog-actions .btn,
 .dialog-actions .btn.secondary {
     flex: none; min-width: auto; padding: 8px 16px;
-    background: none; background-image: none; border: 0; border-radius: 8px;
+    /* Normal state uses each button's own hover tint. */
+    background: rgba(127,127,127,.10); background-image: none; border: 0; border-radius: 8px;
     color: var(--text-secondary, #5b6472);
     font-size: 14px; font-weight: 500; letter-spacing: .2px;
 }
-.dialog-actions .btn.secondary:hover { background: rgba(127,127,127,.10); background-image: none; color: var(--text-secondary, #5b6472); }
+.dialog-actions .btn.secondary:hover { background: rgba(127,127,127,.16); background-image: none; color: var(--text-secondary, #5b6472); }
 .dialog-actions .btn:active,
-.dialog-actions .btn.secondary:active { background: rgba(127,127,127,.16); }
+.dialog-actions .btn.secondary:active { background: rgba(127,127,127,.22); }
 .dialog-actions .btn.danger,
 .dialog-actions .btn.danger-action {
-    color: var(--danger); font-weight: 600; background: none; background-image: none;
+    color: var(--danger); font-weight: 600; background: rgba(211,47,47,.10); background-image: none;
 }
 .dialog-actions .btn.danger:hover,
-.dialog-actions .btn.danger-action:hover { background: rgba(211,47,47,.10); background-image: none; color: var(--danger); }
+.dialog-actions .btn.danger-action:hover { background: rgba(211,47,47,.18); background-image: none; color: var(--danger); }
 .dialog-actions .btn.danger:active,
-.dialog-actions .btn.danger-action:active { background: rgba(211,47,47,.16); }
+.dialog-actions .btn.danger-action:active { background: rgba(211,47,47,.24); }
 /* Forced update keeps its single blue Update button. */
 .dialog-actions .btn.primary,
 .dialog-actions .btn.primary-action {
@@ -3857,18 +3874,20 @@ body.conn-offline #app-screen.on-adddeposit .main-content { padding-bottom: calc
 .modal-confirm-actions .btn-danger,
 .modal-confirm-actions .btn-primary-action {
     flex: none; min-width: auto; padding: 8px 16px;
+    /* Normal state uses each button's own hover tint. */
     background: none; background-image: none; border: 0; border-radius: 8px;
     box-shadow: none; font-size: 14px; font-weight: 500; color: var(--text-secondary, #5b6472);
 }
-.modal-confirm-actions .btn-danger { color: var(--danger); font-weight: 600; box-shadow: none; }
-.modal-confirm-actions .btn-primary-action { color: #2563eb; font-weight: 600; }
-.modal-confirm-actions .btn-cancel:hover { background: rgba(127,127,127,.10); background-image: none; color: var(--text-secondary, #5b6472); }
-.modal-confirm-actions .btn-danger:hover { background: rgba(211,47,47,.10); background-image: none; color: var(--danger); box-shadow: none; }
-.modal-confirm-actions .btn-primary-action:hover { background: rgba(37,99,235,.10); background-image: none; color: #2563eb; box-shadow: none; }
+.modal-confirm-actions .btn-cancel { background: rgba(127,127,127,.10); }
+.modal-confirm-actions .btn-danger { background: rgba(211,47,47,.10); color: var(--danger); font-weight: 600; box-shadow: none; }
+.modal-confirm-actions .btn-primary-action { background: rgba(37,99,235,.10); color: #2563eb; font-weight: 600; }
+.modal-confirm-actions .btn-cancel:hover { background: rgba(127,127,127,.16); background-image: none; color: var(--text-secondary, #5b6472); }
 .modal-confirm-actions .btn-cancel:hover { box-shadow: none; }
-.modal-confirm-actions .btn-cancel:active { background: rgba(127,127,127,.16); box-shadow: none; }
-.modal-confirm-actions .btn-danger:active { background: rgba(211,47,47,.16); box-shadow: none; }
-.modal-confirm-actions .btn-primary-action:active { background: rgba(37,99,235,.16); box-shadow: none; }
+.modal-confirm-actions .btn-cancel:active { background: rgba(127,127,127,.22); box-shadow: none; }
+.modal-confirm-actions .btn-danger:hover { background: rgba(211,47,47,.18); background-image: none; color: var(--danger); box-shadow: none; }
+.modal-confirm-actions .btn-danger:active { background: rgba(211,47,47,.24); box-shadow: none; }
+.modal-confirm-actions .btn-primary-action:hover { background: rgba(37,99,235,.18); background-image: none; color: #2563eb; box-shadow: none; }
+.modal-confirm-actions .btn-primary-action:active { background: rgba(37,99,235,.24); box-shadow: none; }
 #confirm-yes:hover { background: rgba(211,47,47,.10) !important; }
 #confirm-no:hover { background: rgba(127,127,127,.10) !important; }
 
@@ -3883,11 +3902,12 @@ body.conn-offline #app-screen.on-adddeposit .main-content { padding-bottom: calc
     box-shadow: none; font-size: 14px; letter-spacing: .2px;
     font-weight: 500; color: var(--text-secondary, #5b6472);
 }
-.btn-modal-add { color: #2563eb; font-weight: 600; }
-.btn-modal-add:hover { background: rgba(37,99,235,.10); background-image: none; color: #2563eb; box-shadow: none; }
-.btn-modal-cancel:hover { background: rgba(127,127,127,.10); background-image: none; color: var(--text-secondary, #5b6472); }
-.btn-modal-add:active { background: rgba(37,99,235,.16); }
-.btn-modal-cancel:active { background: rgba(127,127,127,.16); }
+.btn-modal-add { background: rgba(37,99,235,.10); color: #2563eb; font-weight: 600; }
+.btn-modal-cancel { background: rgba(127,127,127,.10); }
+.btn-modal-add:hover { background: rgba(37,99,235,.18); background-image: none; color: #2563eb; box-shadow: none; }
+.btn-modal-cancel:hover { background: rgba(127,127,127,.16); background-image: none; color: var(--text-secondary, #5b6472); }
+.btn-modal-add:active { background: rgba(37,99,235,.24); }
+.btn-modal-cancel:active { background: rgba(127,127,127,.22); }
 
 /* Toast: compact centered pill at the bottom (Meter Manager style) */
 #toast-container { align-items: center; }
@@ -4041,12 +4061,13 @@ body.conn-offline #app-screen.on-adddeposit .main-content { padding-bottom: calc
 /* Form-modal footers keep the same text-button look in the OLED theme */
 [data-theme="oled"] .dep-footer-btns .btn-modal-add,
 [data-theme="oled"] .dep-footer-btns .btn-modal-cancel {
-    background: none; background-image: none; box-shadow: none;
+    background-image: none; box-shadow: none;
     color: var(--text-secondary, #5b6472);
 }
-[data-theme="oled"] .dep-footer-btns .btn-modal-add { color: #2563eb; }
-[data-theme="oled"] .dep-footer-btns .btn-modal-add:hover { background: rgba(37,99,235,.12); background-image: none; color: #2563eb; }
-[data-theme="oled"] .dep-footer-btns .btn-modal-cancel:hover { background: rgba(127,127,127,.10); background-image: none; }
+[data-theme="oled"] .dep-footer-btns .btn-modal-add { background: rgba(37,99,235,.10); color: #2563eb; }
+[data-theme="oled"] .dep-footer-btns .btn-modal-cancel { background: rgba(127,127,127,.10); }
+[data-theme="oled"] .dep-footer-btns .btn-modal-add:hover { background: rgba(37,99,235,.18); background-image: none; color: #2563eb; }
+[data-theme="oled"] .dep-footer-btns .btn-modal-cancel:hover { background: rgba(127,127,127,.16); background-image: none; }
 
 /* Keep form-modal actions visible while the modal content scrolls */
 .modal > .modal-footer {
@@ -4319,10 +4340,10 @@ body.conn-offline #app-screen.on-adddeposit .main-content { padding-bottom: calc
 /* Show Grid Lines covers the header row too, so the columns read as one grid.
    The header is dark in the light and dark themes and light in OLED, so each
    theme needs its own divider colour. */
-.msum-grid thead th { border-bottom: 1px solid rgba(255,255,255,.3); }
-.msum-grid thead th + th { border-left: 1px solid rgba(255,255,255,.3); }
-[data-theme="oled"] .msum-grid thead th { border-bottom-color: rgba(0,0,0,.25); }
-[data-theme="oled"] .msum-grid thead th + th { border-left-color: rgba(0,0,0,.25); }
+.msum-grid thead th { border-bottom: 1px solid rgba(255,255,255,.55); }
+.msum-grid thead th + th { border-left: 1px solid rgba(255,255,255,.55); }
+[data-theme="oled"] .msum-grid thead th { border-bottom-color: rgba(0,0,0,.35); }
+[data-theme="oled"] .msum-grid thead th + th { border-left-color: rgba(0,0,0,.35); }
 .msum-table.msum-bold tbody td strong { font-weight: 800; }
 /* The small "1+1" captions are figures too, and the member names belong to
    the same switch, so one toggle carries the whole row. */
@@ -4992,6 +5013,12 @@ table, thead, tbody, tfoot, tr, th, td { border-radius: 0 !important; }
 .ameal-table thead th:not([data-today]) {
     background: #e9edf3 !important; color: var(--text) !important;
 }
+/* OLED: the header row uses the same dark gradient as the fixed left column. */
+[data-theme="oled"] .ameal-table thead th:not([data-today]) {
+    background: linear-gradient(135deg, #555, #333) !important; color: #eee !important;
+}
+[data-theme="oled"] .ameal-table thead th.am-col-view,
+[data-theme="oled"] .ameal-table thead th.am-col-view .ameal-row-label { color: #eee !important; }
 .ameal-table tbody td.am-col-name,
 .ameal-table tbody td.am-col-type { background: #e9edf3 !important; }
 .ameal-grid-scroll {
@@ -5013,3 +5040,13 @@ table, thead, tbody, tfoot, tr, th, td { border-radius: 0 !important; }
 
 /* Analysis > Utility summary cards: small note line under the value. */
 .am-stat-card .am-stat-note { font-size: 9.5px; line-height: 1.35; margin-top: 2px; color: var(--text-secondary); }
+
+/* On narrow phones the six utility columns must fit without a scroll bar. */
+@media (max-width: 480px) {
+    .adash-table#dash-util-table thead th { font-size: 9px; padding-left: 1px; padding-right: 1px; }
+    .adash-table#dash-util-table thead th:first-child { font-size: 9px; padding-left: 4px; padding-right: 4px; }
+}
+@media (max-width: 359px) {
+    .adash-table#dash-util-table thead th { font-size: 8px; padding-left: 1px; padding-right: 1px; }
+    .adash-table#dash-util-table thead th:first-child { font-size: 8px; padding-left: 2px; padding-right: 2px; }
+}

@@ -1,6 +1,8 @@
 package com.mahmuduls.messmanager;
 
 import android.content.res.Configuration;
+import android.content.ClipData;
+import android.content.ClipboardManager;
 import android.graphics.Color;
 import android.os.Build;
 import android.os.Bundle;
@@ -196,6 +198,21 @@ public class MainActivity extends BridgeActivity implements LifecycleEventObserv
         }
 
         /** Starts the APK download for a forced update (Meter Manager parity). */
+        /** Reads the clipboard text for the Add from Text Paste button (WebView blocks navigator.clipboard.readText). */
+        @JavascriptInterface
+        public String getClipboardText() {
+            try {
+                ClipboardManager cm = (ClipboardManager) getSystemService(Context.CLIPBOARD_SERVICE);
+                if (cm == null || !cm.hasPrimaryClip()) return "";
+                ClipData clip = cm.getPrimaryClip();
+                if (clip == null || clip.getItemCount() == 0) return "";
+                CharSequence text = clip.getItemAt(0).coerceToText(MainActivity.this);
+                return text == null ? "" : text.toString();
+            } catch (Exception e) {
+                return "";
+            }
+        }
+
         @JavascriptInterface
         public void downloadAndInstall(String url) {
             if (apkInstaller == null) apkInstaller = new APKInstaller(MainActivity.this);

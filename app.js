@@ -191,8 +191,8 @@ const App = {
         dash_utility:'Utility',dash_expense_per_utility:'Expense per utility',dash_analyse:'Analyze',
         dash_electricity:'Electricity',dash_view_details:'View Details',
         dash_meal_summary:'Meal Summary',dash_util_others:'Rent, Utilities & Others',
-        dash_table_name:'Name',dash_table_total:'Total',dash_table_expense:'Cost (৳)',dash_table_deposit:'Deposit (৳)',dash_table_balance:'Balance (৳)',
-        dash_table_rent:'Rent (৳)',dash_table_cook:'Cook (৳)',dash_table_util_others:'Utilities (৳)',
+        dash_table_name:'Name',dash_table_total:'Total',dash_table_expense:'Cost(৳)',dash_table_deposit:'Deposit(৳)',dash_table_balance:'Balance(৳)',
+        dash_table_rent:'Rent(৳)',dash_table_cook:'Cook(৳)',dash_table_util_others:'Utilities(৳)',
         dash_no_data:'No data',
         // Expense Today
         dt_title:'Expense Today',dt_banner:'Expense today',dt_nobody:'Nobody assigned',
@@ -301,7 +301,7 @@ const App = {
         prof_account:'ACCOUNT',prof_leave_mess:'Leave Mess',prof_logout:'Sign out',prof_reset_pwd:'Reset password',prof_delete:'Delete account',
         prof_more:'MORE',prof_share_app:'Share App',prof_get_app:'Get Android App',prof_about:'About App',prof_contact:'Contact Developer',
         prof_elec_card:'Electricity Card',prof_manage_elec:'Add DESCO/NESCO Account',
-        prof_version:'Version 1.7.15 (build 1078)',
+        prof_version:'Version 1.7.16 (build 1081)',
         prof_update:'Update App',prof_update_available:'Update available',prof_download:'Download App',
         // Duty editor
         de_assign_dates:'Assign dates',de_yours:'yours',de_taken:'taken (tap to take over)',de_done:'Done',
@@ -372,8 +372,8 @@ const App = {
             dash_utility:'ইউটিলিটি',dash_expense_per_utility:'প্রতি ইউটিলিটিতে খরচ',dash_analyse:'বিশ্লেষণ',
             dash_electricity:'বিদ্যুৎ',dash_view_details:'বিস্তারিত দেখুন',
             dash_meal_summary:'খাবার সারসংক্ষেপ',dash_util_others:'ভাড়া, ইউটিলিটি ও অন্যান্য',
-            dash_table_name:'নাম',dash_table_total:'মোট',dash_table_expense:'খরচ (৳)',dash_table_deposit:'জমা (৳)',dash_table_balance:'ব্যালেন্স (৳)',
-            dash_table_rent:'ভাড়া (৳)',dash_table_cook:'রাঁধুনি (৳)',dash_table_util_others:'ইউটিলিটি (৳)',dash_no_data:'কোনো তথ্য নেই',
+            dash_table_name:'নাম',dash_table_total:'মোট',dash_table_expense:'খরচ(৳)',dash_table_deposit:'জমা(৳)',dash_table_balance:'ব্যালেন্স(৳)',
+            dash_table_rent:'ভাড়া(৳)',dash_table_cook:'রাঁধুনি(৳)',dash_table_util_others:'ইউটিলিটি(৳)',dash_no_data:'কোনো তথ্য নেই',
             // Expense Today
             dt_title:'আজকের খরচ',dt_banner:'আজকের খরচ',dt_nobody:'কেউ নিয়োগ করা হয়নি',
             dt_unassigned:'নিয়োগবিহীন তারিখ',dt_all_assigned:'সব তারিখ নিয়োগ করা হয়েছে',dt_day:'দিন',
@@ -480,7 +480,7 @@ const App = {
             prof_account:'অ্যাকাউন্ট',prof_leave_mess:'মেস ছাড়ুন',prof_logout:'সাইন আউট',prof_reset_pwd:'পাসওয়ার্ড রিসেট',prof_delete:'অ্যাকাউন্ট মুছুন',
             prof_more:'আরও',prof_share_app:'অ্যাপ শেয়ার',prof_get_app:'অ্যান্ড্রয়েড অ্যাপ নিন',prof_about:'অ্যাপ সম্পর্কে',prof_contact:'ডেভেলপারের সাথে যোগাযোগ',
             prof_elec_card:'বিদ্যুৎ কার্ড',prof_manage_elec:'DESCO/NESCO অ্যাকাউন্ট যোগ করুন',
-            prof_version:'ভার্সন 1.7.15 (বিল্ড 1078)',
+            prof_version:'ভার্সন 1.7.16 (বিল্ড 1081)',
             prof_update:'অ্যাপ আপডেট',prof_update_available:'আপডেট পাওয়া গেছে',prof_download:'ডাউনলোড অ্যাপ',
             // Duty editor
             de_assign_dates:'তারিখ নির্ধারণ',de_yours:'আপনার',de_taken:'নেওয়া হয়েছে (ক্লিক করে নিন)',de_done:'সম্পন্ন',
@@ -739,6 +739,26 @@ const App = {
                 el.setSelectionRange(pos, pos);
             }
         });
+        /* Item-name suggestion popup: open while typing, close on leave. */
+        document.addEventListener('input', e => {
+            const el = e.target;
+            if (el && el.dataset && el.dataset.nameList) this.nameSuggestShow(el);
+        });
+        document.addEventListener('focusin', e => {
+            const el = e.target;
+            if (el && el.dataset && el.dataset.nameList && !this._skipSuggestFocus) this.nameSuggestShow(el);
+        });
+        document.addEventListener('keydown', e => {
+            const el = e.target;
+            if (el && el.dataset && el.dataset.nameList && e.key === 'Escape') this.nameSuggestHide();
+        });
+        document.addEventListener('pointerdown', e => {
+            const box = document.getElementById('bz-name-suggest');
+            const el = e.target;
+            if (box && !box.contains(el) && !(el && el.dataset && el.dataset.nameList)) this.nameSuggestHide();
+        }, true);
+        document.addEventListener('scroll', () => this.nameSuggestPosition(), true);
+        window.addEventListener('resize', () => this.nameSuggestPosition());
     },
 
     _setupSwipe() {
@@ -3346,9 +3366,9 @@ https://u2l.ai/MessManager
                 if ((b.category || 'bazar') !== 'utility') return;
                 if (!b.date || !b.date.startsWith(month)) return;
                 const amt = parseFloat(b.cost) || 0;
-                const nm = (b.name || '').toLowerCase();
-                if (nm === 'rent') totalRent += amt;
-                else if (nm === 'cook') totalCook += amt;
+                const nm = (b.name || '').normalize('NFC').toLowerCase();
+                if (nm === 'rent' || nm === 'বাসা ভাড়া') totalRent += amt;
+                else if (nm === 'cook' || nm === 'খালার বিল') totalCook += amt;
                 else totalUtilCost += amt;
             });
             document.getElementById('dash-util-deposit').textContent = '৳ ' + this.fmtNum(totalUtilDep);
@@ -3407,10 +3427,10 @@ https://u2l.ai/MessManager
                     const n = resolveName((b.splitWith || b.memberId || '').trim());
                     if (!n) return;
                     if (n !== 'Manager' && !currentNames.has(n)) orphanNames.add(n);
-                    const nm = (b.name || '').toLowerCase();
-                    if (nm === 'rent') {
+                    const nm = (b.name || '').normalize('NFC').toLowerCase();
+                    if (nm === 'rent' || nm === 'বাসা ভাড়া') {
                         rentByName[n] = (rentByName[n] || 0) + amt;
-                    } else if (nm === 'cook') {
+                    } else if (nm === 'cook' || nm === 'খালার বিল') {
                         cookByName[n] = (cookByName[n] || 0) + amt;
                     } else {
                         utilByName[n] = (utilByName[n] || 0) + amt;
@@ -4066,8 +4086,8 @@ https://u2l.ai/MessManager
         el.innerHTML = `
             <div id="aam-special-item-rows">${itemRows}</div>
             <div class="bz-add-row">
-                <button class="bz-add-more" onclick="App.aamAddSpecialItem()"><span class="material-icons-round">add</span> Add another item</button>
                 <button class="bz-add-more" onclick="App.aamOpenFromText()"><span class="material-icons-round">note_add</span> <span data-lang-key="ae_add_from_text">Add from Text</span></button>
+                <button class="bz-add-more" onclick="App.aamAddSpecialItem()"><span class="material-icons-round">add</span> Add another item</button>
             </div>
             <p class="bz-hint">Add each item on its own line. The Analysis page can then show which items cost you the most.</p>
             <div class="dep-label">Expense from:</div>
@@ -4084,9 +4104,9 @@ https://u2l.ai/MessManager
         const cur = it.unit ?? 'kg';
         const units = ['', 'kg', 'g', 'L', 'ml', 'pcs'];
         const opts = units.map(u => `<button type="button" class="bz-unit-opt${u === cur ? ' active' : ''}" data-unit="${u}" onclick="App.aamPickSpecialUnit(${idx},'${u}')">${u || '-'}</button>`).join('');
-        return `<div class="bz-input-wrap"><span class="material-icons-round">shopping_bag</span><input class="bz-input" list="bz-item-name-list" placeholder="Item name" value="${this.esc(it.name || '')}" oninput="App.aamUpdateSpecialItem(${idx},'name',this.value)"></div>
+        return `<div class="bz-input-wrap"><span class="material-icons-round">shopping_bag</span><input class="bz-input" data-name-list="bz-item-name-list" placeholder="Item name" value="${this.esc(it.name || '')}" oninput="App.aamUpdateSpecialItem(${idx},'name',this.value)"></div>
             <div class="bz-qty-wrap"><input class="bz-input bz-qty-input" type="number" min="0" step="any" placeholder="Qty" value="${this.esc(String(it.qty || ''))}" oninput="App.aamUpdateSpecialItem(${idx},'qty',this.value)"><div class="bz-unit-picker"><button type="button" class="bz-unit-btn" id="aam-unit-btn-${idx}" onclick="App.aamToggleSpecialUnit(${idx})">${this.esc(cur || '-')}<span class="material-icons-round">expand_more</span></button><div class="bz-unit-menu" id="aam-unit-menu-${idx}" style="display:none">${opts}</div></div></div>
-            <div class="bz-input-wrap bz-cost-wrap"><input class="bz-input" type="number" placeholder="Expense" value="${this.esc(String(it.cost || ''))}" oninput="App.aamUpdateSpecialItem(${idx},'cost',this.value)"></div>`;
+            <div class="bz-input-wrap bz-cost-wrap"><input class="bz-input" type="number" placeholder="Cost" value="${this.esc(String(it.cost || ''))}" oninput="App.aamUpdateSpecialItem(${idx},'cost',this.value)"></div>`;
     },
 
     aamRenderSpecialRows() {
@@ -5665,7 +5685,7 @@ https://u2l.ai/MessManager
         const units = ['kg','g','L','ml','pcs'];
         document.getElementById('modal-title').textContent = 'Edit Expense';
         document.getElementById('modal-body').innerHTML = `
-            <div class="form-group"><label>Item name</label><input type="text" id="edit-bz-name" list="bz-item-name-list" value="${this.esc(name)}"></div>
+            <div class="form-group"><label>Item name</label><input type="text" id="edit-bz-name" data-name-list="bz-item-name-list" value="${this.esc(name)}"></div>
             ${isBazar ? `<div class="form-group"><label>Quantity (optional)</label><div style="display:flex;gap:8px"><input type="number" min="0" step="any" id="edit-bz-qty" value="${this.esc(qty)}" placeholder="e.g. 1 / 1.5" style="flex:1"><select id="edit-bz-unit" style="max-width:100px">${units.map(u => `<option value="${u}" ${u === unit ? 'selected' : ''}>${u}</option>`).join('')}<option value="" ${!unit ? 'selected' : ''}>-</option></select></div></div>` : ''}
             <div class="form-group"><label>Money from</label><select id="edit-bz-member">${missingOpt}${names.map(n => `<option value="${n}" ${n === currentName ? 'selected' : ''}>${n}</option>`).join('')}</select></div>
             <div class="form-group"><label>Date</label>
@@ -6001,25 +6021,25 @@ https://u2l.ai/MessManager
                 </div>
                 <div id="bz-item-rows">
                     <div class="bz-item-row">
-                        <div class="bz-input-wrap"><span class="material-icons-round">shopping_bag</span><input class="bz-input" list="bz-item-name-list" placeholder="Item name" oninput="App.bzUpdateItem(0,'name',this.value)"></div>
+                        <div class="bz-input-wrap"><span class="material-icons-round">shopping_bag</span><input class="bz-input" data-name-list="bz-item-name-list" placeholder="Item name" oninput="App.bzUpdateItem(0,'name',this.value)"></div>
                         ${this.bzQtyRowHtml(0)}
-                        <div class="bz-input-wrap bz-cost-wrap"><input class="bz-input" type="number" placeholder="Expense" oninput="App.bzUpdateItem(0,'cost',this.value)"></div>
+                        <div class="bz-input-wrap bz-cost-wrap"><input class="bz-input" type="number" placeholder="Cost" oninput="App.bzUpdateItem(0,'cost',this.value)"></div>
                     </div>
                 </div>
                 <div class="bz-add-row">
-                    <button class="bz-add-more" onclick="App.bzAddItemRow()"><span class="material-icons-round">add</span> Add another item</button>
                     <button class="bz-add-more" onclick="App.bzOpenFromText()"><span class="material-icons-round">note_add</span> <span data-lang-key="ae_add_from_text">Add from Text</span></button>
+                    <button class="bz-add-more" onclick="App.bzAddItemRow()"><span class="material-icons-round">add</span> Add another item</button>
                 </div>
                 <p class="bz-hint">Add each item on its own line. The Analysis page can then show which items cost you the most.</p>
             </div>
             <div id="bz-utility-section" style="display:none">
                 <div class="dep-label">Type:</div>
                 <div class="dep-chips" id="bz-type-chips">
-                    ${['Rent','Electricity','Wi-Fi','Cook','Waste Disposal Bill'].map(t => `<button class="dep-chip" data-type="${t}" onclick="App.bzPickType(this)">${t}</button>`).join('')}
+                    ${['বাসা ভাড়া','বিদ্যুৎ বিল','ইন্টারনেট বিল','খালার বিল','ময়লার বিল','হ্যান্ডওয়াশ'].map(t => `<button class="dep-chip" data-type="${t}" onclick="App.bzPickType(this)">${t}</button>`).join('')}
                     <button class="dep-chip" onclick="App.bzAddType()"><span class="material-icons-round" style="font-size:16px">add</span> Others</button>
                 </div>
                 <div id="bz-util-other-wrap" class="dep-input-wrap" style="display:none;margin:6px 0">
-                    <input class="bz-input" id="bz-util-other-input" list="bz-util-name-list" placeholder="Other type name" onkeydown="if(event.key==='Enter'){event.preventDefault();App.bzAddTypeSave()}" onchange="App.bzAddTypeSave()">
+                    <input class="bz-input" id="bz-util-other-input" data-name-list="bz-util-name-list" placeholder="Other type name" onkeydown="if(event.key==='Enter'){event.preventDefault();App.bzAddTypeSave()}" onchange="App.bzAddTypeSave()">
                 </div>
                 <div class="dep-input-wrap" style="margin:6px 0"><span style="font-size:20px;font-weight:700">৳</span><input class="bz-input" type="number" placeholder="Total bill amount" oninput="App.bzUtilAmountChanged(this)"></div>
                 <div class="dep-label">Expense from:</div>
@@ -6104,25 +6124,25 @@ https://u2l.ai/MessManager
                 </div>
                 <div id="bz-item-rows">
                     <div class="bz-item-row">
-                        <div class="bz-input-wrap"><span class="material-icons-round">shopping_bag</span><input class="bz-input" list="bz-item-name-list" placeholder="Item name" oninput="App.bzUpdateItem(0,'name',this.value)"></div>
+                        <div class="bz-input-wrap"><span class="material-icons-round">shopping_bag</span><input class="bz-input" data-name-list="bz-item-name-list" placeholder="Item name" oninput="App.bzUpdateItem(0,'name',this.value)"></div>
                         ${this.bzQtyRowHtml(0)}
-                        <div class="bz-input-wrap bz-cost-wrap"><input class="bz-input" type="number" placeholder="Expense" oninput="App.bzUpdateItem(0,'cost',this.value)"></div>
+                        <div class="bz-input-wrap bz-cost-wrap"><input class="bz-input" type="number" placeholder="Cost" oninput="App.bzUpdateItem(0,'cost',this.value)"></div>
                     </div>
                 </div>
                 <div class="bz-add-row">
-                    <button class="bz-add-more" onclick="App.bzAddItemRow()"><span class="material-icons-round">add</span> Add another item</button>
                     <button class="bz-add-more" onclick="App.bzOpenFromText()"><span class="material-icons-round">note_add</span> <span data-lang-key="ae_add_from_text">Add from Text</span></button>
+                    <button class="bz-add-more" onclick="App.bzAddItemRow()"><span class="material-icons-round">add</span> Add another item</button>
                 </div>
                 <p class="bz-hint">Add each item on its own line. The Analysis page can then show which items cost you the most.</p>
             </div>
             <div id="bz-utility-section" style="display:none">
                 <div class="dep-label">Type:</div>
                 <div class="dep-chips" id="bz-type-chips">
-                    ${['Rent','Electricity','Wi-Fi','Cook','Waste Disposal Bill'].map(t => `<button class="dep-chip" data-type="${t}" onclick="App.bzPickType(this)">${t}</button>`).join('')}
+                    ${['বাসা ভাড়া','বিদ্যুৎ বিল','ইন্টারনেট বিল','খালার বিল','ময়লার বিল','হ্যান্ডওয়াশ'].map(t => `<button class="dep-chip" data-type="${t}" onclick="App.bzPickType(this)">${t}</button>`).join('')}
                     <button class="dep-chip" onclick="App.bzAddType()"><span class="material-icons-round" style="font-size:16px">add</span> Others</button>
                 </div>
                 <div id="bz-util-other-wrap" class="dep-input-wrap" style="display:none;margin:6px 0">
-                    <input class="bz-input" id="bz-util-other-input" list="bz-util-name-list" placeholder="Other type name" onkeydown="if(event.key==='Enter'){event.preventDefault();App.bzAddTypeSave()}" onchange="App.bzAddTypeSave()">
+                    <input class="bz-input" id="bz-util-other-input" data-name-list="bz-util-name-list" placeholder="Other type name" onkeydown="if(event.key==='Enter'){event.preventDefault();App.bzAddTypeSave()}" onchange="App.bzAddTypeSave()">
                 </div>
                 <div class="dep-input-wrap" style="margin:6px 0"><span style="font-size:20px;font-weight:700">৳</span><input class="bz-input" type="number" placeholder="Total bill amount" oninput="App._bzUtilAmount=this.value;App.bzRenderFooter()"></div>
                 <div class="dep-label">Expense from:</div>
@@ -6273,7 +6293,7 @@ https://u2l.ai/MessManager
     async _bzItemNameSuggestions() {
         const meal = [], util = [], seenM = new Set(), seenU = new Set();
         /* The fixed utility chips always show, so they need no suggestion. */
-        const utilPresets = new Set(['rent', 'electricity', 'wi-fi', 'cook', 'waste disposal bill']);
+        const utilPresets = new Set(['rent', 'electricity', 'wi-fi', 'cook', 'waste disposal bill', 'বাসা ভাড়া', 'বিদ্যুৎ বিল', 'ইন্টারনেট বিল', 'খালার বিল', 'ময়লার বিল', 'হ্যান্ডওয়াশ']);
         try {
             const data = await this._cachedBazarItems();
             const entries = Object.values(data || {}).filter(e => e && typeof e === 'object')
@@ -6285,13 +6305,17 @@ https://u2l.ai/MessManager
             };
             entries.forEach(e => {
                 if (e.category === 'utility') {
-                    if (!utilPresets.has(String(e.name || '').trim().toLowerCase())) add(util, seenU, e.name);
+                    if (!utilPresets.has(String(e.name || '').normalize('NFC').trim().toLowerCase())) add(util, seenU, e.name);
                 } else {
                     if (e.name && e.name !== 'Special Meal') add(meal, seenM, e.name);
                     (Array.isArray(e.items) ? e.items : []).forEach(it => it && add(meal, seenM, it.name));
                 }
             });
         } catch (e) {}
+        /* A to Z, so the list is easy to scan. */
+        const az = (a, b) => a.localeCompare(b, undefined, { sensitivity: 'base' });
+        meal.sort(az);
+        util.sort(az);
         /* Meal items go to the Item name boxes; utility types go to the
            Others box in the Rent, Utilities & Others tab. */
         this._ensureNameList('bz-item-name-list').innerHTML = meal.map(n => `<option value="${this.esc(n)}"></option>`).join('');
@@ -6308,15 +6332,85 @@ https://u2l.ai/MessManager
         return dl;
     },
 
+    /* Item-name suggestions show in the same card popup as the filter menus. */
+    _nameSuggestEl() {
+        let el = document.getElementById('bz-name-suggest');
+        if (!el) {
+            el = document.createElement('div');
+            el.id = 'bz-name-suggest';
+            el.className = 'abazar-member-dropdown bz-name-suggest';
+            document.body.appendChild(el);
+        }
+        return el;
+    },
+
+    _nameSuggestList(id) {
+        const dl = document.getElementById(id);
+        if (!dl) return [];
+        return [...dl.querySelectorAll('option')].map(o => o.value).filter(Boolean);
+    },
+
+    nameSuggestShow(input) {
+        if (!input || !input.dataset || !input.dataset.nameList) return;
+        const q = String(input.value || '').trim().toLowerCase();
+        /* Show all previous names when the box is selected, then filter as
+           the user types. Keep the list A to Z. */
+        let list = this._nameSuggestList(input.dataset.nameList);
+        if (q) list = list.filter(n => n.toLowerCase().includes(q));
+        list = list.slice().sort((a, b) => a.localeCompare(b, undefined, { sensitivity: 'base' })).slice(0, 8);
+        if (!list.length) { this.nameSuggestHide(); return; }
+        const el = this._nameSuggestEl();
+        el.innerHTML = list.map(n => `<button type="button" class="abazar-member-dropdown-item" onmousedown="event.preventDefault()" onclick="App.nameSuggestPick(this)">${this.esc(n)}</button>`).join('');
+        this._nameSuggestInput = input;
+        el.classList.add('open');
+        this.nameSuggestPosition();
+    },
+
+    /* Place the list under the box (or above it), and keep it there when the
+       page scrolls or the phone keyboard opens. */
+    nameSuggestPosition() {
+        const input = this._nameSuggestInput;
+        const el = document.getElementById('bz-name-suggest');
+        if (!input || !el || !el.classList.contains('open')) return;
+        if (!document.body.contains(input)) { this.nameSuggestHide(); return; }
+        const anchor = input.closest('.bz-input-wrap') || input;
+        const box = anchor.getBoundingClientRect();
+        el.style.width = 'max-content';
+        const w = Math.min(el.offsetWidth || 200, window.innerWidth - 24);
+        const h = el.offsetHeight;
+        let top = box.bottom + 6;
+        if (top + h > window.innerHeight - 12 && box.top - h - 6 > 8) top = box.top - h - 6;
+        el.style.width = w + 'px';
+        el.style.left = Math.max(12, Math.min(box.left, window.innerWidth - w - 12)) + 'px';
+        el.style.top = Math.max(8, top) + 'px';
+    },
+
+    nameSuggestHide() {
+        const el = document.getElementById('bz-name-suggest');
+        if (el) el.classList.remove('open');
+        this._nameSuggestInput = null;
+    },
+
+    nameSuggestPick(btn) {
+        const input = this._nameSuggestInput;
+        if (!input || !btn) return;
+        input.value = btn.textContent;
+        input.dispatchEvent(new Event('input', { bubbles: true }));
+        this.nameSuggestHide();
+        this._skipSuggestFocus = true;
+        input.focus();
+        this._skipSuggestFocus = false;
+    },
+
     bzAddItemRow() {
         this._bzItems.push({ name: '', qty: '', unit: 'kg', cost: '' });
         const div = document.getElementById('bz-item-rows');
         const idx = this._bzItems.length - 1;
         const row = document.createElement('div');
         row.className = 'bz-item-row';
-        row.innerHTML = `<div class="bz-input-wrap"><span class="material-icons-round">shopping_bag</span><input class="bz-input" list="bz-item-name-list" placeholder="Item name" oninput="App.bzUpdateItem(${idx},'name',this.value)"></div>
+        row.innerHTML = `<div class="bz-input-wrap"><span class="material-icons-round">shopping_bag</span><input class="bz-input" data-name-list="bz-item-name-list" placeholder="Item name" oninput="App.bzUpdateItem(${idx},'name',this.value)"></div>
             ${this.bzQtyRowHtml(idx)}
-            <div class="bz-input-wrap bz-cost-wrap"><input class="bz-input" type="number" placeholder="Expense" oninput="App.bzUpdateItem(${idx},'cost',this.value)"></div>`;
+            <div class="bz-input-wrap bz-cost-wrap"><input class="bz-input" type="number" placeholder="Cost" oninput="App.bzUpdateItem(${idx},'cost',this.value)"></div>`;
         div.appendChild(row);
     },
 
@@ -6326,9 +6420,9 @@ https://u2l.ai/MessManager
         if (!(this._bzItems || []).length) this._bzItems = [{ name: '', qty: '', unit: 'kg', cost: '' }];
         div.innerHTML = this._bzItems.map((it, idx) => `
             <div class="bz-item-row">
-                <div class="bz-input-wrap"><span class="material-icons-round">shopping_bag</span><input class="bz-input" list="bz-item-name-list" placeholder="Item name" value="${this.esc(it.name || '')}" oninput="App.bzUpdateItem(${idx},'name',this.value)"></div>
+                <div class="bz-input-wrap"><span class="material-icons-round">shopping_bag</span><input class="bz-input" data-name-list="bz-item-name-list" placeholder="Item name" value="${this.esc(it.name || '')}" oninput="App.bzUpdateItem(${idx},'name',this.value)"></div>
                 ${this.bzQtyRowHtml(idx)}
-                <div class="bz-input-wrap bz-cost-wrap"><input class="bz-input" type="number" placeholder="Expense" value="${this.esc(String(it.cost || ''))}" oninput="App.bzUpdateItem(${idx},'cost',this.value)"></div>
+                <div class="bz-input-wrap bz-cost-wrap"><input class="bz-input" type="number" placeholder="Cost" value="${this.esc(String(it.cost || ''))}" oninput="App.bzUpdateItem(${idx},'cost',this.value)"></div>
             </div>`).join('');
     },
 
@@ -6352,13 +6446,23 @@ https://u2l.ai/MessManager
     async bzftPaste() {
         const ta = document.getElementById('bzft-text');
         if (!ta) return;
+        let text = '';
+        let blocked = false;
         try {
-            const text = await navigator.clipboard.readText();
-            if (text) { ta.value = ta.value ? ta.value.replace(/\s+$/, '') + '\n' + text : text; ta.focus(); }
-            else this.toast('Clipboard is empty', 'info');
+            if (window.AndroidBridge && typeof window.AndroidBridge.getClipboardText === 'function') {
+                text = window.AndroidBridge.getClipboardText() || '';
+            } else if (navigator.clipboard && navigator.clipboard.readText) {
+                try { text = await navigator.clipboard.readText(); } catch (e) { blocked = true; }
+            } else {
+                blocked = true;
+            }
         } catch (e) {
+            blocked = true;
+        }
+        if (text) { ta.value = ta.value ? ta.value.replace(/\s+$/, '') + '\n' + text : text; ta.focus(); }
+        else {
             ta.focus();
-            this.toast('Clipboard blocked — long-press to paste', 'info');
+            this.toast(blocked ? 'Clipboard blocked — long-press to paste' : 'Clipboard is empty', 'info');
         }
     },
 
@@ -8785,7 +8889,7 @@ https://u2l.ai/MessManager
             Object.values(allBz).forEach(b => {
                 if (b.date && b.date.startsWith(month) && (b.category || 'bazar') === 'utility') {
                     const amt = parseFloat(b.cost) || 0;
-                    if ((b.name || '').toLowerCase() === 'rent') totalRent += amt;
+                    if (['rent', 'বাসা ভাড়া'].includes((b.name || '').normalize('NFC').toLowerCase())) totalRent += amt;
                     else totalUtility += amt;
                 }
             });
