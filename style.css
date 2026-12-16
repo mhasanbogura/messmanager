@@ -4253,6 +4253,11 @@ body.conn-offline #app-screen.on-adddeposit .main-content { padding-bottom: calc
     border-radius: 14px;
     box-shadow: var(--card-shadow-mm);
 }
+/* Dashboard summary tables: reverse the outer frame per theme (dark frame
+   around the light tables, light frame around the dark/OLED tables). */
+.adash-stats .adash-table-wrap { border-color: #3f3f3f; }
+[data-theme="dark"] .adash-stats .adash-table-wrap,
+[data-theme="oled"] .adash-stats .adash-table-wrap { border-color: #c7d0de; }
 /* Round icon buttons (edit / share) take the same edge as the cards. */
 :is(.adash-edit, .aflat-icon-btn) {
     border: 1.5px solid var(--card-edge);
@@ -5027,6 +5032,11 @@ table, thead, tbody, tfoot, tr, th, td { border-radius: 0 !important; }
     border-radius: 10px !important;
     box-shadow: var(--card-shadow-mm);
 }
+/* Meal Entry table: same reversed outer frame as the dashboard tables
+   (dark frame in light theme, light frame in dark / OLED). */
+.ameal-grid-scroll { border-color: #3f3f3f !important; }
+[data-theme="dark"] .ameal-grid-scroll,
+[data-theme="oled"] .ameal-grid-scroll { border-color: #c7d0de !important; }
 
 /* List view: the same 8px gap between cards as every other page, and one
    total row after the last card of each date. */
