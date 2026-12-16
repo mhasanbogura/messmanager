@@ -5016,7 +5016,7 @@ table, thead, tbody, tfoot, tr, th, td { border-radius: 0 !important; }
 .ameal-table thead th,
 .ameal-table tbody td { border-color: var(--border) !important; }
 .ameal-table thead th:not([data-today]) {
-    background: #e9edf3 !important; color: var(--text) !important;
+    background: linear-gradient(135deg, #eef2f7, #dfe5ee) !important; color: var(--text) !important;
 }
 /* OLED: the header row uses the same dark gradient as the fixed left column. */
 [data-theme="oled"] .ameal-table thead th:not([data-today]) {
@@ -5025,7 +5025,10 @@ table, thead, tbody, tfoot, tr, th, td { border-radius: 0 !important; }
 [data-theme="oled"] .ameal-table thead th.am-col-view,
 [data-theme="oled"] .ameal-table thead th.am-col-view .ameal-row-label { color: #eee !important; }
 .ameal-table tbody td.am-col-name,
-.ameal-table tbody td.am-col-type { background: #e9edf3 !important; }
+.ameal-table tbody td.am-col-type { background: linear-gradient(135deg, #eef2f7, #dfe5ee) !important; }
+/* Every cell keeps the diagonal gradient style of the dashboard tables. */
+.ameal-table tbody td { background: linear-gradient(135deg, #ffffff, #e9eef5) !important; }
+[data-theme="oled"] .ameal-table tbody td { background: linear-gradient(135deg, #2a2a2a, #333) !important; }
 .ameal-grid-scroll {
     background: #fff;
     border: 1.5px solid var(--card-edge) !important;
@@ -5037,10 +5040,81 @@ table, thead, tbody, tfoot, tr, th, td { border-radius: 0 !important; }
 .ameal-grid-scroll { border-color: #3f3f3f !important; }
 [data-theme="dark"] .ameal-grid-scroll,
 [data-theme="oled"] .ameal-grid-scroll { border-color: #c7d0de !important; }
-/* Meal Entry -> View > Show Grid Lines (on by default): hide the inner
-   lines without changing cell sizes or the fixed columns. */
-.ameal-table.ameal-no-grid thead th,
-.ameal-table.ameal-no-grid tbody td { border-color: transparent !important; }
+/* Meal Entry table cells stay separately spaced so every border moves with
+   the sticky Name / Type columns when the day grid is scrolled sideways.
+   Thin grid lines use real 1px borders like the dashboard tables so they keep
+   the same visual weight. Bold dividers use 2px borders and run the full row
+   after each member. */
+.ameal-table { border-collapse: separate !important; border-spacing: 0 !important; }
+.ameal-table thead th,
+.ameal-table tbody td {
+    border: none !important;
+    border-right: 0.5px solid #c7ccd6 !important;
+    border-bottom: 0.5px solid #c7ccd6 !important;
+    box-shadow: none !important;
+}
+[data-theme="dark"] .ameal-table thead th,
+[data-theme="oled"] .ameal-table thead th,
+[data-theme="dark"] .ameal-table tbody td,
+[data-theme="oled"] .ameal-table tbody td {
+    border-right-color: rgba(255,255,255,.14) !important;
+    border-bottom-color: rgba(255,255,255,.14) !important;
+}
+/* Bold grid after the View / header row, across the whole table. */
+.ameal-table thead th {
+    border-bottom: 2px solid #90a4ae !important;
+}
+[data-theme="dark"] .ameal-table thead th {
+    border-bottom-color: #90a4ae !important;
+}
+[data-theme="oled"] .ameal-table thead th {
+    border-bottom-color: #555 !important;
+}
+[data-theme="oled"] .ameal-table thead th[data-today] {
+    border-bottom-color: #555 !important;
+}
+.ameal-table thead th.am-col-view {
+    border-right: 2px solid #90a4ae !important;
+}
+.ameal-table tbody td.am-col-name,
+.ameal-table tbody td.am-col-type {
+    border-right: 2px solid #90a4ae !important;
+    border-bottom: 2px solid #90a4ae !important;
+}
+[data-theme="dark"] .ameal-table thead th.am-col-view { border-right-color: #90a4ae !important; }
+[data-theme="oled"] .ameal-table thead th.am-col-view { border-right-color: #555 !important; }
+[data-theme="dark"] .ameal-table tbody td.am-col-name,
+[data-theme="dark"] .ameal-table tbody td.am-col-type {
+    border-right-color: #90a4ae !important;
+    border-bottom-color: #90a4ae !important;
+}
+[data-theme="oled"] .ameal-table tbody td.am-col-name,
+[data-theme="oled"] .ameal-table tbody td.am-col-type {
+    border-right-color: #555 !important;
+    border-bottom-color: #555 !important;
+}
+.ameal-table tbody tr.am-group-end td:not(.am-col-name):not(.am-col-type) {
+    border-bottom: 2px solid #90a4ae !important;
+}
+[data-theme="dark"] .ameal-table tbody tr.am-group-end td:not(.am-col-name):not(.am-col-type) {
+    border-bottom-color: #90a4ae !important;
+}
+[data-theme="oled"] .ameal-table tbody tr.am-group-end td:not(.am-col-name):not(.am-col-type) {
+    border-bottom-color: #555 !important;
+}
+/* OLED highlights Today with a light column, so its lines use the dark grid
+   colour the dashboard tables use on their light header in OLED. */
+[data-theme="oled"] .ameal-table thead th[data-today] {
+    border-right-color: rgba(0,0,0,.35) !important;
+    border-bottom-color: #555 !important;
+}
+[data-theme="oled"] .ameal-table tbody td.ame-day-today {
+    border-right-color: rgba(0,0,0,.35) !important;
+    border-bottom-color: rgba(0,0,0,.35) !important;
+}
+[data-theme="oled"] .ameal-table tbody tr.am-group-end td.ame-day-today:not(.am-col-name):not(.am-col-type) {
+    border-bottom-color: #555 !important;
+}
 
 /* List view: the same 8px gap between cards as every other page, and one
    total row after the last card of each date. */
