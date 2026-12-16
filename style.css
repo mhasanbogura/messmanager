@@ -5037,6 +5037,10 @@ table, thead, tbody, tfoot, tr, th, td { border-radius: 0 !important; }
 .ameal-grid-scroll { border-color: #3f3f3f !important; }
 [data-theme="dark"] .ameal-grid-scroll,
 [data-theme="oled"] .ameal-grid-scroll { border-color: #c7d0de !important; }
+/* Meal Entry -> View > Show Grid Lines (on by default): hide the inner
+   lines without changing cell sizes or the fixed columns. */
+.ameal-table.ameal-no-grid thead th,
+.ameal-table.ameal-no-grid tbody td { border-color: transparent !important; }
 
 /* List view: the same 8px gap between cards as every other page, and one
    total row after the last card of each date. */

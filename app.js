@@ -301,7 +301,7 @@ const App = {
         prof_account:'ACCOUNT',prof_leave_mess:'Leave Mess',prof_logout:'Sign out',prof_reset_pwd:'Reset password',prof_delete:'Delete account',
         prof_more:'MORE',prof_share_app:'Share App',prof_get_app:'Get Android App',prof_about:'About App',prof_contact:'Contact Developer',
         prof_elec_card:'Electricity Card',prof_manage_elec:'Add DESCO/NESCO Account',
-        prof_version:'Version 1.7.17 (build 1084)',
+        prof_version:'Version 1.7.18 (build 1087)',
         prof_update:'Update App',prof_update_available:'Update available',prof_download:'Download App',
         // Duty editor
         de_assign_dates:'Assign dates',de_yours:'yours',de_taken:'taken (tap to take over)',de_done:'Done',
@@ -480,7 +480,7 @@ const App = {
             prof_account:'অ্যাকাউন্ট',prof_leave_mess:'মেস ছাড়ুন',prof_logout:'সাইন আউট',prof_reset_pwd:'পাসওয়ার্ড রিসেট',prof_delete:'অ্যাকাউন্ট মুছুন',
             prof_more:'আরও',prof_share_app:'অ্যাপ শেয়ার',prof_get_app:'অ্যান্ড্রয়েড অ্যাপ নিন',prof_about:'অ্যাপ সম্পর্কে',prof_contact:'ডেভেলপারের সাথে যোগাযোগ',
             prof_elec_card:'বিদ্যুৎ কার্ড',prof_manage_elec:'DESCO/NESCO অ্যাকাউন্ট যোগ করুন',
-            prof_version:'ভার্সন 1.7.17 (বিল্ড 1084)',
+            prof_version:'ভার্সন 1.7.18 (বিল্ড 1087)',
             prof_update:'অ্যাপ আপডেট',prof_update_available:'আপডেট পাওয়া গেছে',prof_download:'ডাউনলোড অ্যাপ',
             // Duty editor
             de_assign_dates:'তারিখ নির্ধারণ',de_yours:'আপনার',de_taken:'নেওয়া হয়েছে (ক্লিক করে নিন)',de_done:'সম্পন্ন',
@@ -3941,6 +3941,7 @@ https://u2l.ai/MessManager
             });
             html += '</tbody>';
             document.getElementById('ameal-table').innerHTML = html;
+            this._applyMealGridPref();
             loader.style.display = 'none';
             scroll.style.display = 'block';
             const todayTh = scroll.querySelector('th[data-today]');
@@ -4505,6 +4506,7 @@ https://u2l.ai/MessManager
             this._msumPrefs = null;
             this._msumPrefsKey = null;
             this._applyMealSummaryPrefs();
+            this._applyMealGridPref();
             this._msumSavePrefs();
             if (JSON.stringify(v.mealRows || {}) !== prevRows && (this.currentPage === 'meals' || this.currentPage === 'addmeal')) {
                 this.loadMeals();
@@ -4684,6 +4686,18 @@ https://u2l.ai/MessManager
         if (this._tablePrefs && this._tablePrefsMess === this.messId) return this._tablePrefs.mealRows || {};
         try { return JSON.parse(localStorage.getItem('meal_view_hide') || '{}'); } catch (e) { return {}; }
     },
+    /* Meal Entry grid lines follow the dashboard tables: saved per mess in
+       tablePrefs, on unless the user switches them off, and managers (or a
+       user with Manage Permissions) make the choice for everyone. */
+    _mealGridKey() { return 'meal_grid_lines_' + (this.messId || 'local'); },
+    _mealGridOn() {
+        if (this._tablePrefs && this._tablePrefsMess === this.messId) return this._tablePrefs.mealGrid !== false;
+        try { return localStorage.getItem(this._mealGridKey()) !== 'false'; } catch (e) { return true; }
+    },
+    _applyMealGridPref() {
+        const t = document.getElementById('ameal-table');
+        if (t) t.classList.toggle('ameal-no-grid', !this._mealGridOn());
+    },
 
     showMealViewPopup() {
         if (this.userRole !== 'admin' && !this.canDo('togglePerms')) {
@@ -4694,9 +4708,10 @@ https://u2l.ai/MessManager
         const lc = !saved.lunch;
         const dn = !saved.dinner;
         const sp = !saved.special;
+        const gridOn = this._mealGridOn();
         const body = document.getElementById('modal-body');
         body.innerHTML = `
-            <p style="margin:0 0 16px;font-size:14px;color:#777">Select which meal rows to show in the table:</p>
+            <p style="margin:0 0 16px;font-size:14px;color:#777">Choose what the Meal Entry table shows:</p>
             <div style="display:flex;flex-direction:column;gap:12px">
                 <label class="mv-opt">
                     <span style="font-size:20px">☕</span>
@@ -4730,6 +4745,14 @@ https://u2l.ai/MessManager
                     </span>
                     <span class="toggle"><input type="checkbox" id="view-sp" ${sp?'checked':''}><span class="toggle-slider"></span></span>
                 </label>
+                <label class="mv-opt">
+                    <span class="material-icons-round" style="font-size:20px;color:var(--primary-ink)">grid_on</span>
+                    <span style="flex:1;min-width:0">
+                        <span style="display:block;font-size:15px;font-weight:600">Show Grid Lines</span>
+                        <span style="display:block;font-size:12.5px;color:#777">Vertical and horizontal lines between the cells</span>
+                    </span>
+                    <span class="toggle"><input type="checkbox" id="view-grid" ${gridOn?'checked':''}><span class="toggle-slider"></span></span>
+                </label>
             </div>`;
         document.getElementById('modal-title').textContent = 'View Settings';
         document.getElementById('modal-footer').innerHTML = '';
@@ -4749,6 +4772,14 @@ https://u2l.ai/MessManager
         document.getElementById('view-lc').onchange = apply;
         document.getElementById('view-dn').onchange = apply;
         document.getElementById('view-sp').onchange = apply;
+        document.getElementById('view-grid').onchange = (e) => {
+            if (!this._mealViewAllowed()) { e.target.checked = !e.target.checked; return; }
+            const on = e.target.checked;
+            if (this._tablePrefs && this._tablePrefsMess === this.messId) this._tablePrefs.mealGrid = on;
+            try { localStorage.setItem(this._mealGridKey(), on ? 'true' : 'false'); } catch (err) {}
+            this._applyMealGridPref();
+            this._saveTablePrefs({ mealGrid: on });
+        };
     },
 
     async loadMealHistory() {
