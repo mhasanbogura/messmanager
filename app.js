@@ -301,7 +301,7 @@ const App = {
         prof_account:'ACCOUNT',prof_leave_mess:'Leave Mess',prof_logout:'Sign out',prof_reset_pwd:'Reset password',prof_delete:'Delete account',
         prof_more:'MORE',prof_share_app:'Share App',prof_get_app:'Get Android App',prof_about:'About App',prof_contact:'Contact Developer',
         prof_elec_card:'Electricity Card',prof_manage_elec:'Add DESCO/NESCO Account',
-        prof_version:'Version 1.7.19 (build 1090)',
+        prof_version:'Version 1.7.20 (build 1093)',
         prof_update:'Update App',prof_update_available:'Update available',prof_download:'Download App',
         // Duty editor
         de_assign_dates:'Assign dates',de_yours:'yours',de_taken:'taken (tap to take over)',de_done:'Done',
@@ -480,7 +480,7 @@ const App = {
             prof_account:'অ্যাকাউন্ট',prof_leave_mess:'মেস ছাড়ুন',prof_logout:'সাইন আউট',prof_reset_pwd:'পাসওয়ার্ড রিসেট',prof_delete:'অ্যাকাউন্ট মুছুন',
             prof_more:'আরও',prof_share_app:'অ্যাপ শেয়ার',prof_get_app:'অ্যান্ড্রয়েড অ্যাপ নিন',prof_about:'অ্যাপ সম্পর্কে',prof_contact:'ডেভেলপারের সাথে যোগাযোগ',
             prof_elec_card:'বিদ্যুৎ কার্ড',prof_manage_elec:'DESCO/NESCO অ্যাকাউন্ট যোগ করুন',
-            prof_version:'ভার্সন 1.7.19 (বিল্ড 1090)',
+            prof_version:'ভার্সন 1.7.20 (বিল্ড 1093)',
             prof_update:'অ্যাপ আপডেট',prof_update_available:'আপডেট পাওয়া গেছে',prof_download:'ডাউনলোড অ্যাপ',
             // Duty editor
             de_assign_dates:'তারিখ নির্ধারণ',de_yours:'আপনার',de_taken:'নেওয়া হয়েছে (ক্লিক করে নিন)',de_done:'সম্পন্ন',
@@ -3855,8 +3855,10 @@ https://u2l.ai/MessManager
         document.getElementById('ameal-month').textContent = monthLabel;
         const loader = document.getElementById('ameal-loader');
         const scroll = document.getElementById('ameal-grid-scroll');
+        const box = document.getElementById('ameal-grid-box');
         loader.style.display = 'flex';
         scroll.style.display = 'none';
+        if (box) box.style.display = 'none';
         try {
             const members = await this._dbGet(`messes/${this.messId}/members`, 'members');
             const mids = Object.keys(members).filter(id => id.startsWith('member_')).sort((a, b) => (members[a]?.name || '').localeCompare((members[b]?.name || '')));
@@ -3940,21 +3942,126 @@ https://u2l.ai/MessManager
                 });
             });
             html += '</tbody>';
-            document.getElementById('ameal-table').innerHTML = html;
+            const table = document.getElementById('ameal-table');
+            table.innerHTML = html;
             loader.style.display = 'none';
+            if (box) box.style.display = 'block';
             scroll.style.display = 'block';
+            this._fitMealTypeCol(table);
+            if (document.fonts && document.fonts.ready) {
+                document.fonts.ready.then(() => { if (table.isConnected) this._fitMealTypeCol(table); });
+            }
+            if (!this._mealGridResizeBound) {
+                this._mealGridResizeBound = true;
+                window.addEventListener('resize', () => {
+                    const t = document.getElementById('ameal-table');
+                    if (t && t.isConnected && t.offsetParent) this._syncMealGridFrame(t);
+                });
+            }
+            if (!this._mealGridScrollBound) {
+                this._mealGridScrollBound = true;
+                scroll.addEventListener('scroll', () => this._syncMealScrollThumb(), { passive: true });
+                const thumb = document.getElementById('ameal-grid-sb-thumb');
+                if (thumb) {
+                    const drag = e => {
+                        const sc = document.getElementById('ameal-grid-scroll');
+                        if (!sc || !sc.scrollWidth || sc.scrollWidth <= sc.clientWidth) return;
+                        const maxScroll = sc.scrollWidth - sc.clientWidth;
+                        const travel = sc.clientWidth - thumb.offsetWidth;
+                        if (travel <= 0) return;
+                        if (e.type === 'pointerdown') {
+                            thumb._dragStartX = e.clientX;
+                            thumb._dragStartScroll = sc.scrollLeft;
+                            thumb.setPointerCapture?.(e.pointerId);
+                            e.preventDefault();
+                            return;
+                        }
+                        const dx = e.clientX - thumb._dragStartX;
+                        sc.scrollLeft = Math.max(0, Math.min(maxScroll, thumb._dragStartScroll + (dx / travel) * maxScroll));
+                        this._syncMealScrollThumb();
+                    };
+                    thumb.addEventListener('pointerdown', drag);
+                    thumb.addEventListener('pointermove', e => {
+                        if (thumb._dragStartX == null) return;
+                        drag(e);
+                    });
+                    const endDrag = () => { thumb._dragStartX = null; };
+                    thumb.addEventListener('pointerup', endDrag);
+                    thumb.addEventListener('pointercancel', endDrag);
+                }
+            }
             const todayTh = scroll.querySelector('th[data-today]');
             if (todayTh) { requestAnimationFrame(() => {
                 requestAnimationFrame(() => {
-                    const headerW = scroll.querySelector('th.am-col-view')?.offsetWidth || 160;
-                    const typeW = 100;
-                    const stickyTotal = headerW + typeW;
+                    // The View header spans both sticky columns, so its width is
+                    // the full left offset that the day cells scroll under.
+                    const stickyTotal = scroll.querySelector('th.am-col-view')?.offsetWidth || 180;
                     const viewWidth = scroll.clientWidth - stickyTotal;
                     const cellCenter = todayTh.offsetLeft + todayTh.offsetWidth / 2 - stickyTotal;
                     scroll.scrollLeft = Math.max(0, cellCenter - viewWidth / 2);
+                    this._syncMealGridFrame(table);
                 });
             }); }
         } catch (e) { console.error('loadMeals error:', e); loader.innerHTML = '<p class="empty-state">Error loading</p>'; }
+    },
+
+    // Fit the meal-type column to the widest label that is actually visible,
+    // so hiding Breakfast also frees its leftover width.
+    // 53px = icon 15 + count 20 + grid gaps 8 + cell padding 8 + bold right divider 2.
+    _fitMealTypeCol(table) {
+        if (!table) return;
+        const cells = table.querySelectorAll('tbody td.am-col-type');
+        if (!cells.length) return;
+        let widest = 0;
+        const range = document.createRange();
+        cells.forEach(td => {
+            const name = td.querySelector('.ameal-row-name');
+            if (!name) return;
+            range.selectNodeContents(name);
+            const w = range.getBoundingClientRect().width;
+            if (w > widest) widest = w;
+        });
+        if (range.detach) range.detach();
+        if (!widest) return;
+        table.style.setProperty('--am-type-w', Math.ceil(widest + 53) + 'px');
+        this._syncMealGridFrame(table);
+    },
+
+    // On phones the scrollbar is an overlay, so mark the box to reserve a slim
+    // strip under the table (see .is-overlay in style.css) and keep the custom
+    // scrollbar thumb in step with the table's width / scroll position.
+    _syncMealGridFrame(table) {
+        const box = document.getElementById('ameal-grid-box');
+        const scroll = document.getElementById('ameal-grid-scroll');
+        if (!box || !scroll) return;
+        if (this._overlaySb === undefined) {
+            const probe = document.createElement('div');
+            probe.style.cssText = 'position:absolute;top:-9999px;left:0;width:100px;height:100px;overflow:scroll;';
+            document.body.appendChild(probe);
+            this._overlaySb = probe.offsetHeight - probe.clientHeight <= 0;
+            probe.remove();
+        }
+        box.classList.toggle('is-overlay', this._overlaySb);
+        box.classList.toggle('has-hscroll', scroll.scrollWidth > scroll.clientWidth + 1);
+        this._syncMealScrollThumb();
+    },
+
+    // Keep the always-visible phone scrollbar thumb in step with the table's
+    // horizontal scroll position and with the visible share of the table.
+    _syncMealScrollThumb() {
+        const box = document.getElementById('ameal-grid-box');
+        const scroll = document.getElementById('ameal-grid-scroll');
+        const thumb = document.getElementById('ameal-grid-sb-thumb');
+        if (!box || !scroll || !thumb) return;
+        if (!box.classList.contains('is-overlay') || !box.classList.contains('has-hscroll')) return;
+        const track = scroll.clientWidth;
+        const maxScroll = scroll.scrollWidth - scroll.clientWidth;
+        if (track <= 0 || maxScroll <= 1) return;
+        const width = Math.max(24, Math.min(track, Math.round(track * track / scroll.scrollWidth)));
+        const travel = track - width;
+        const left = travel > 0 ? Math.round((scroll.scrollLeft / maxScroll) * travel) : 0;
+        thumb.style.width = width + 'px';
+        thumb.style.left = left + 'px';
     },
 
     openAddMealToday() {

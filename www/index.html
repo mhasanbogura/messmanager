@@ -6,7 +6,7 @@
     <meta name="theme-color" content="#0a0a0a">
     <title>Mess Manager</title>
     <link rel="icon" type="image/png" href="app-icon.png?v=1.4.40">
-    <link rel="stylesheet" href="style.css?v=202612162204">
+    <link rel="stylesheet" href="style.css?v=202612180142">
     <link href="fonts/material-icons.css" rel="stylesheet">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -416,8 +416,11 @@
                 <div class="ameal-month-row" onclick="App.toggleMonthMenu(this)" style="cursor:pointer"><span data-lang-key="me_current_month">Month:</span><span class="month-pick"><strong id="ameal-month">-</strong><span class="material-icons-round">expand_more</span></span></div>
                 <div class="ameal-grid-wrap">
                     <div class="ameal-loader" id="ameal-loader"><div class="ameal-spinner"></div></div>
-                    <div class="ameal-grid-scroll" id="ameal-grid-scroll" style="display:none">
-                        <table class="ameal-table" id="ameal-table"></table>
+                    <div class="ameal-grid-box" id="ameal-grid-box" style="display:none">
+                        <div class="ameal-grid-scroll" id="ameal-grid-scroll" style="display:none">
+                            <table class="ameal-table" id="ameal-table"></table>
+                        </div>
+                        <span class="ameal-grid-sb-thumb" id="ameal-grid-sb-thumb"></span>
                     </div>
                 </div>
                 <button class="abazar-fab" onclick="App.openAddMealToday()"><span class="material-icons-round">add</span> <span data-lang-key="me_add">Add</span></button>
@@ -778,6 +781,6 @@
     <script src="firebase-auth-compat.js" defer></script>
     <script src="firebase-database-compat.js" defer></script>
     <script src="firebase-config.js" defer></script>
-    <script src="app.js?v=202612162204" defer></script>
+    <script src="app.js?v=202612180142" defer></script>
 </body>
 </html>

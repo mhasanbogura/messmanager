@@ -4255,7 +4255,7 @@ body.conn-offline #app-screen.on-adddeposit .main-content { padding-bottom: calc
 }
 /* Dashboard summary tables: reverse the outer frame per theme (dark frame
    around the light tables, light frame around the dark/OLED tables). */
-.adash-stats .adash-table-wrap { border-color: #3f3f3f; }
+.adash-stats .adash-table-wrap { border-color: #3f3f3f; border-width: 1px; }
 [data-theme="dark"] .adash-stats .adash-table-wrap,
 [data-theme="oled"] .adash-stats .adash-table-wrap { border-color: #c7d0de; }
 /* Round icon buttons (edit / share) take the same edge as the cards. */
@@ -5029,17 +5029,53 @@ table, thead, tbody, tfoot, tr, th, td { border-radius: 0 !important; }
 /* Every cell keeps the diagonal gradient style of the dashboard tables. */
 .ameal-table tbody td { background: linear-gradient(135deg, #ffffff, #e9eef5) !important; }
 [data-theme="oled"] .ameal-table tbody td { background: linear-gradient(135deg, #2a2a2a, #333) !important; }
-.ameal-grid-scroll {
+/* The visible table frame is a wrapper around the scroller, so the native
+   horizontal scrollbar and the phone strip under the rows stay inside the
+   card border, corners and shadow. */
+.ameal-grid-box {
+    position: relative;
     background: #fff;
-    border: 1.5px solid var(--card-edge) !important;
-    border-radius: 10px !important;
+    border: 1px solid #3f3f3f;
+    border-radius: 10px;
     box-shadow: var(--card-shadow-mm);
+    overflow: hidden;
 }
-/* Meal Entry table: same reversed outer frame as the dashboard tables
-   (dark frame in light theme, light frame in dark / OLED). */
-.ameal-grid-scroll { border-color: #3f3f3f !important; }
-[data-theme="dark"] .ameal-grid-scroll,
-[data-theme="oled"] .ameal-grid-scroll { border-color: #c7d0de !important; }
+[data-theme="dark"] .ameal-grid-box,
+[data-theme="oled"] .ameal-grid-box {
+    border-color: #c7d0de;
+    background: #0d0d0d;
+}
+.ameal-grid-scroll {
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+    background: transparent !important;
+    border: none !important;
+    border-radius: 0 !important;
+    box-shadow: none !important;
+}
+/* Phones draw the native scrollbar as an overlay across the bottom of the
+   table and hide it again after a moment. Reserve a slim strip inside the
+   scroller there and show a small persistent bar instead, so the scroll
+   position is always visible and the bar sits below the last row. Desktop
+   keeps its native scrollbar, which is always visible. */
+.ameal-grid-box.is-overlay.has-hscroll .ameal-grid-scroll { padding-bottom: 4px; }
+.ameal-grid-box.is-overlay .ameal-grid-scroll { scrollbar-width: none; -ms-overflow-style: none; }
+.ameal-grid-box.is-overlay .ameal-grid-scroll::-webkit-scrollbar { display: none; width: 0; height: 0; }
+.ameal-grid-sb-thumb {
+    display: none;
+    position: absolute;
+    bottom: 0;
+    left: 0;
+    height: 4px;
+    background: rgba(0, 0, 0, .30);
+    border-radius: 2px !important;
+    pointer-events: auto;
+    touch-action: none;
+    z-index: 6;
+}
+[data-theme="dark"] .ameal-grid-sb-thumb,
+[data-theme="oled"] .ameal-grid-sb-thumb { background: rgba(255, 255, 255, .32); }
+.ameal-grid-box.is-overlay.has-hscroll .ameal-grid-sb-thumb { display: block; }
 /* Meal Entry table cells stay separately spaced so every border moves with
    the sticky Name / Type columns when the day grid is scrolled sideways.
    Thin grid lines use real 1px borders like the dashboard tables so they keep
@@ -5081,6 +5117,14 @@ table, thead, tbody, tfoot, tr, th, td { border-radius: 0 !important; }
     border-right: 2px solid #90a4ae !important;
     border-bottom: 2px solid #90a4ae !important;
 }
+/* The meal-type column fits the widest label that is actually visible, so
+   hiding Breakfast also gives back its extra width instead of leaving blank
+   space after the shorter meal names. */
+.ameal-table tbody td.am-col-type {
+    width: var(--am-type-w, 100px) !important;
+    min-width: var(--am-type-w, 100px) !important;
+    max-width: var(--am-type-w, 100px) !important;
+}
 [data-theme="dark"] .ameal-table thead th.am-col-view { border-right-color: #90a4ae !important; }
 [data-theme="oled"] .ameal-table thead th.am-col-view { border-right-color: #555 !important; }
 [data-theme="dark"] .ameal-table tbody td.am-col-name,
@@ -5115,7 +5159,6 @@ table, thead, tbody, tfoot, tr, th, td { border-radius: 0 !important; }
 [data-theme="oled"] .ameal-table tbody tr.am-group-end td.ame-day-today:not(.am-col-name):not(.am-col-type) {
     border-bottom-color: #555 !important;
 }
-
 /* List view: the same 8px gap between cards as every other page, and one
    total row after the last card of each date. */
 .abazar-flat-list { gap: 8px !important; }
