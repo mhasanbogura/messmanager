@@ -301,7 +301,7 @@ const App = {
         prof_account:'ACCOUNT',prof_leave_mess:'Leave Mess',prof_logout:'Sign out',prof_reset_pwd:'Reset password',prof_delete:'Delete account',
         prof_more:'MORE',prof_share_app:'Share App',prof_get_app:'Get Android App',prof_about:'About App',prof_contact:'Contact Developer',
         prof_elec_card:'Electricity Card',prof_manage_elec:'Add DESCO/NESCO Account',
-        prof_version:'Version 1.7.20 (build 1093)',
+        prof_version:'Version 1.7.21 (build 1096)',
         prof_update:'Update App',prof_update_available:'Update available',prof_download:'Download App',
         // Duty editor
         de_assign_dates:'Assign dates',de_yours:'yours',de_taken:'taken (tap to take over)',de_done:'Done',
@@ -480,7 +480,7 @@ const App = {
             prof_account:'অ্যাকাউন্ট',prof_leave_mess:'মেস ছাড়ুন',prof_logout:'সাইন আউট',prof_reset_pwd:'পাসওয়ার্ড রিসেট',prof_delete:'অ্যাকাউন্ট মুছুন',
             prof_more:'আরও',prof_share_app:'অ্যাপ শেয়ার',prof_get_app:'অ্যান্ড্রয়েড অ্যাপ নিন',prof_about:'অ্যাপ সম্পর্কে',prof_contact:'ডেভেলপারের সাথে যোগাযোগ',
             prof_elec_card:'বিদ্যুৎ কার্ড',prof_manage_elec:'DESCO/NESCO অ্যাকাউন্ট যোগ করুন',
-            prof_version:'ভার্সন 1.7.20 (বিল্ড 1093)',
+            prof_version:'ভার্সন 1.7.21 (বিল্ড 1096)',
             prof_update:'অ্যাপ আপডেট',prof_update_available:'আপডেট পাওয়া গেছে',prof_download:'ডাউনলোড অ্যাপ',
             // Duty editor
             de_assign_dates:'তারিখ নির্ধারণ',de_yours:'আপনার',de_taken:'নেওয়া হয়েছে (ক্লিক করে নিন)',de_done:'সম্পন্ন',
@@ -749,7 +749,9 @@ const App = {
             if (el && el.dataset && el.dataset.nameList && !this._skipSuggestFocus) {
                 this.nameSuggestShow(el);
                 /* Re-place the list after the keyboard finishes opening. */
-                [120, 300, 550].forEach(ms => setTimeout(() => this.nameSuggestPosition(), ms));
+                [120, 300, 550].forEach(ms => setTimeout(() => {
+                    if (this._nameSuggestInput === el) { this._nameSuggestMakeRoom(el); this.nameSuggestPosition(); }
+                }, ms));
             }
         });
         document.addEventListener('keydown', e => {
@@ -5048,6 +5050,8 @@ https://u2l.ai/MessManager
             this._buildBazarTypeDropdown();
             this._syncBazarToolbar();
             this.renderBazarList();
+            /* A new item must show in the name list right away. */
+            this._bzItemNameSuggestions();
         } catch (e) { console.error('loadBazarList error:', e); div.innerHTML = '<p class="empty-state">Error loading</p>'; }
     },
 
@@ -5824,7 +5828,7 @@ https://u2l.ai/MessManager
 
     async saveBazarEdit(key, category) {
         if (!this.checkPerm('bazarEntry')) return;
-        const name = document.getElementById('edit-bz-name').value.trim();
+        const name = this._bzFixName(document.getElementById('edit-bz-name').value);
         const cost = parseFloat(document.getElementById('edit-bz-cost').value) || 0;
         const memberName = document.getElementById('edit-bz-member').value;
         const date = document.getElementById('edit-bz-date').value;
@@ -6404,6 +6408,32 @@ https://u2l.ai/MessManager
     bzUpdateItem(idx, field, val) { this._bzItems[idx][field] = val; this.bzRenderFooter(); },
 
 
+    /* Corrections for old item names. The corrected name is used in the
+       list and when an item is saved, so the old name is listed only once. */
+    _bzNameAlias: {
+        'আদা': 'রসুন',
+        'আদা-রসুন': 'রসুন',
+        'ভিম': 'ভিম বার',
+        'ভাড়া': 'রিকশা ভাড়া',
+        'কপি': 'ফুলকপি',
+        'ধনিয়া': 'ধনিয়ার পাতা',
+        'ধনিয়া পাতা': 'ধনিয়ার পাতা',
+        'মরিচ': 'কাঁচা মরিচ',
+        'মসলা': 'গরম মসলা',
+        'সিম': 'শিম',
+        'হলুদ': 'হলুদের গুঁড়া'
+    },
+    _bzFixName(n) {
+        const s = String(n || '').normalize('NFC').trim();
+        if (!s) return s;
+        const k = s.toLowerCase();
+        const map = this._bzNameAlias || {};
+        for (const from of Object.keys(map)) {
+            if (from.normalize('NFC').toLowerCase() === k) return map[from].normalize('NFC');
+        }
+        return s;
+    },
+
     /* Previous item names from this mess, shown under the Item name box
        while typing, so common items do not need to be typed again. */
     async _bzItemNameSuggestions() {
@@ -6415,7 +6445,7 @@ https://u2l.ai/MessManager
             const entries = Object.values(data || {}).filter(e => e && typeof e === 'object')
                 .sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
             const add = (list, seen, n) => {
-                n = String(n || '').trim();
+                n = this._bzFixName(n);
                 const k = n.toLowerCase();
                 if (n && !seen.has(k)) { seen.add(k); list.push(n); }
             };
@@ -6466,19 +6496,150 @@ https://u2l.ai/MessManager
         return [...dl.querySelectorAll('option')].map(o => o.value).filter(Boolean);
     },
 
+    /* English spellings of each item name, so typing in English also shows
+       the matching names. */
+    _bzNameRoman: {
+        'আলু': ['alu', 'aloo'],
+        'কচুর লতি': ['kochur loti', 'kochur lati', 'kochu loti'],
+        'করলা': ['korola', 'karala', 'karela', 'korolla'],
+        'কলা': ['kola', 'kala', 'banana'],
+        'কাঁচা মরিচ': ['kacha morich', 'kancha morich', 'kacha marich', 'kancha marich', 'green chili', 'green chilli'],
+        'কুমড়া': ['kumra', 'kumro'],
+        'গরম মসলা': ['garam masala', 'gorom moshla', 'gorom masala', 'garam moshla', 'garam mosla', 'gorom mosla'],
+        'গ্যাস লাইটার': ['gas lighter'],
+        'চাল': ['chal', 'chaal', 'rice'],
+        'চিচিঙ্গা': ['chichinga', 'chichnga'],
+        'জিরার গুঁড়া': ['jirar gura', 'jeerar gura', 'jirar gunda', 'jeerer gura', 'jira gura', 'cumin powder'],
+        'টমেটো': ['tomato', 'tometo'],
+        'ডাল': ['dal', 'daal', 'dail'],
+        'ডিম': ['dim', 'deem', 'egg'],
+        'ঢেঁড়স': ['dheros', 'dherosh', 'dharosh', 'dheras', 'bhindi', 'bendi', 'okra'],
+        'তেল': ['tel', 'tail', 'oil'],
+        'ধনিয়ার গুঁড়া': ['dhoniar gura', 'dhoneer gura', 'dhaniyar gura', 'dhaneer gura', 'dhoniya gura', 'coriander powder'],
+        'ধনিয়ার পাতা': ['dhoniar pata', 'dhoneer pata', 'dhaniyar pata', 'dhaneer pata', 'dhoniya pata', 'coriander'],
+        'পটোল': ['potol', 'patol'],
+        'পেঁপে': ['pepe', 'papaya'],
+        'পেঁয়াজ': ['peyaj', 'piyaj', 'piaj', 'pyaj', 'peaj', 'peyaz', 'onion'],
+        'ফুলকপি': ['fulkopi', 'phulkopi', 'ful kopi', 'cauliflower'],
+        'বরবটি': ['borboti', 'barboti', 'borbati', 'barbati'],
+        'বাঁধাকপি': ['bandhakopi', 'badhakopi', 'bandakopi', 'bandha kopi', 'cabbage'],
+        'বিরিয়ানির মসলা': ['biriyanir moshla', 'biryani masala', 'biriyani masala', 'biriyanir masala', 'biryani moshla', 'biriyani moshla'],
+        'বেগুন': ['begun', 'brinjal', 'eggplant', 'baingan'],
+        'ভিম বার': ['vim bar', 'bhim bar', 'vimbar'],
+        'মরিচের গুঁড়া': ['moricher gura', 'maricher gura', 'morich gura', 'chili powder', 'chilli powder', 'mirch powder'],
+        'মাছ': ['mach', 'maach', 'fish', 'mash'],
+        'মাজুনি': ['majuni', 'mazuni'],
+        'মিষ্টিকুমড়া': ['mistikumra', 'mishtikumra', 'sweet pumpkin', 'mitha kumra'],
+        'মুগ ডাল': ['mug dal', 'moong dal', 'mung dal', 'mug daal'],
+        'মুরগি': ['murgi', 'murogi', 'murga', 'chicken'],
+        'মুরগির মসলা': ['murgir moshla', 'murgir masala', 'murgir mosla', 'chicken masala'],
+        'রসুন': ['rosun', 'roshun', 'rashun', 'roshon', 'garlic'],
+        'রিকশা ভাড়া': ['riksha vara', 'rickshaw vara', 'ricksha bhara', 'riksha bhara', 'rickshaw bhara', 'van vara', 'rickshaw'],
+        'লবণ': ['lobon', 'labon', 'lona', 'loban', 'salt'],
+        'লাউ': ['lau', 'laao'],
+        'শসা': ['shosa', 'sosha', 'sosa', 'cucumber', 'khira'],
+        'শাক': ['shak', 'shaak', 'sak', 'shakh'],
+        'শিম': ['shim', 'seem', 'sim'],
+        'শুঁটকি': ['shutki', 'sutki', 'shuki'],
+        'হলুদের গুঁড়া': ['holuder gura', 'haldir gura', 'holud gura', 'turmeric powder', 'haldi powder']
+    },
+    _nameSuggestRomanMatch(name, q) {
+        /* Similar letters (ph/f, bh/v, chh/ch) count as the same, so a
+           spelling the user knows still finds the name. */
+        const mk = s => String(s || '').toLowerCase().replace(/[^a-z0-9]/g, '')
+            .replace(/ph/g, 'f').replace(/bh/g, 'v').replace(/chh/g, 'ch');
+        const qn = mk(q);
+        if (!qn) return null;
+        const key = String(name || '').normalize('NFC').trim();
+        /* A new name added to the database is spelled out from Bengali, so it
+           can be found by typing in English as well. */
+        const list = (this._bzNameRoman || {})[key] || [];
+        for (const r of list) {
+            if (mk(r).includes(qn)) return r;
+        }
+        const auto = this._bnToRoman(key);
+        if (auto && mk(auto).includes(qn)) return auto;
+        return null;
+    },
+
+    /* Bengali letters to English letters, so any name can be searched in
+       English even when it has no English spelling in the list above. */
+    _bnToRoman(s) {
+        const C = { 'ক':'k','খ':'kh','গ':'g','ঘ':'gh','ঙ':'ng','চ':'ch','ছ':'chh','জ':'j','ঝ':'jh','ঞ':'n','ট':'t','ঠ':'th','ড':'d','ঢ':'dh','ণ':'n','ত':'t','থ':'th','দ':'d','ধ':'dh','ন':'n','প':'p','ফ':'ph','ব':'b','ভ':'bh','ম':'m','য':'j','র':'r','ল':'l','শ':'sh','ষ':'sh','স':'s','হ':'h','ড়':'r','ঢ়':'rh','য়':'y','ৎ':'t','ং':'ng','ঃ':'h' };
+        const V = { 'অ':'o','আ':'a','ই':'i','ঈ':'i','উ':'u','ঊ':'u','ঋ':'ri','এ':'e','ঐ':'oi','ও':'o','ঔ':'ou' };
+        const S = { 'া':'a','ি':'i','ী':'i','ু':'u','ূ':'u','ৃ':'ri','ে':'e','ৈ':'oi','ো':'o','ৌ':'ou' };
+        const a = String(s || '').normalize('NFC').split('');
+        /* The dot under a letter changes its sound: ড় = r, ঢ় = rh, য় = y. */
+        const N = { 'ড': 'r', 'ঢ': 'rh', 'য': 'y' };
+        let out = '';
+        for (let i = 0; i < a.length; i++) {
+            const ch = a[i];
+            if (ch === 'ঁ' || ch === ' ' || ch === '\u200c' || ch === '\u200d' || ch === '়') continue;
+            if (C[ch]) {
+                let base = C[ch];
+                if (a[i + 1] === '়') { i++; base = N[ch] || base; }
+                out += base;
+                const n = a[i + 1];
+                if (n === '্') { i++; continue; }
+                if (n && S[n]) { i++; out += S[n]; continue; }
+                if (n && C[n]) out += 'o';
+                continue;
+            }
+            if (S[ch]) { out += S[ch]; continue; }
+            if (V[ch]) { out += V[ch]; continue; }
+            out += ch;
+        }
+        return out;
+    },
+
+    /* Visible area of the page. The WebView already shrinks it when the phone
+       keyboard opens, so the list stops at the keyboard top. */
+    _nameSuggestView() {
+        const vv = window.visualViewport;
+        const viewTop = vv ? vv.offsetTop : 0;
+        const viewBottom = vv ? (vv.offsetTop + vv.height) : window.innerHeight;
+        return { viewTop, viewBottom };
+    },
+
+    /* Move the page so the Item name box sits near the top, then the list
+       below it has room down to the keyboard. */
+    _nameSuggestMakeRoom(input) {
+        if (!input || !document.body.contains(input)) return;
+        const { viewTop, viewBottom } = this._nameSuggestView();
+        const anchor = input.closest('.bz-input-wrap') || input;
+        const box = anchor.getBoundingClientRect();
+        const listH = 200;
+        /* Skip when the list already fits under the box. */
+        if (viewBottom - box.bottom - 14 >= listH) return;
+        const wantTop = viewTop + 56;
+        if (box.top > wantTop + 8) window.scrollBy(0, box.top - wantTop);
+        else if (box.top < viewTop + 8) window.scrollBy(0, box.top - viewTop - 8);
+    },
+
     nameSuggestShow(input) {
         if (!input || !input.dataset || !input.dataset.nameList) return;
         const q = String(input.value || '').trim().toLowerCase();
         /* Show all previous names when the box is selected, then filter as
            the user types. Keep the list A to Z. */
         let list = this._nameSuggestList(input.dataset.nameList);
-        if (q) list = list.filter(n => n.toLowerCase().includes(q));
+        /* English letters match the English spellings of the names. */
+        const latin = !!q && /^[a-z0-9\s.\-]+$/i.test(q);
+        if (q) {
+            if (latin) list = list.filter(n => this._nameSuggestRomanMatch(n, q));
+            else list = list.filter(n => n.toLowerCase().includes(q));
+        }
         list = list.slice().sort((a, b) => a.localeCompare(b, undefined, { sensitivity: 'base' }));
         if (!list.length) { this.nameSuggestHide(); return; }
         const el = this._nameSuggestEl();
-        el.innerHTML = list.map(n => `<button type="button" class="abazar-member-dropdown-item" onmousedown="event.preventDefault()" onclick="App.nameSuggestPick(this)">${this.esc(n)}</button>`).join('');
+        el.innerHTML = list.map(n => {
+            const rom = latin ? this._nameSuggestRomanMatch(n, q) : null;
+            const hint = rom ? ` <span class="bz-name-rom">${this.esc(rom)}</span>` : '';
+            return `<button type="button" class="abazar-member-dropdown-item" data-name="${this.esc(n)}" onmousedown="event.preventDefault()" onclick="App.nameSuggestPick(this)">${this.esc(n)}${hint}</button>`;
+        }).join('');
         this._nameSuggestInput = input;
         el.classList.add('open');
+        this.nameSuggestPosition();
+        this._nameSuggestMakeRoom(input);
         this.nameSuggestPosition();
         /* Track the keyboard while the list is open: it can open late, and the
            app is edge to edge, so the page height does not always change. */
@@ -6495,25 +6656,16 @@ https://u2l.ai/MessManager
         if (!document.body.contains(input)) { this.nameSuggestHide(); return; }
         const anchor = input.closest('.bz-input-wrap') || input;
         const box = anchor.getBoundingClientRect();
-        /* Use the visual viewport, so the list stays above the phone keyboard. */
-        const vv = window.visualViewport;
-        const viewTop = vv ? vv.offsetTop : 0;
-        let viewBottom = vv ? (vv.offsetTop + vv.height) : window.innerHeight;
-        let kb = 0;
-        try {
-            if (window.AndroidBridge && typeof AndroidBridge.getKeyboardHeight === 'function') {
-                kb = Number(AndroidBridge.getKeyboardHeight()) || 0;
-            }
-        } catch (e) {}
-        /* The Android app draws edge to edge: take the keyboard height from it. */
-        if (kb > 0) viewBottom = Math.min(viewBottom, window.innerHeight - kb);
+        /* Use the visible area, so the list stays above the phone keyboard. */
+        const { viewTop, viewBottom } = this._nameSuggestView();
         const gap = 6, margin = 8;
         const roomBelow = Math.max(0, Math.floor(viewBottom - margin - (box.bottom + gap)));
         const roomAbove = Math.max(0, Math.floor((box.top - gap) - viewTop - margin));
         el.style.width = 'max-content';
-        el.style.maxHeight = 'none';
         const w = Math.min(el.offsetWidth || 200, window.innerWidth - 24);
-        const h = el.offsetHeight;
+        /* scrollHeight is the full list height. Do not clear max-height to
+           measure: that grows the box and resets the user's scroll position. */
+        const h = el.scrollHeight;
         let top, maxH;
         if (h <= roomBelow || roomBelow >= roomAbove) {
             top = box.bottom + gap;
@@ -6522,11 +6674,17 @@ https://u2l.ai/MessManager
             maxH = roomAbove;
             top = box.top - gap - Math.min(h, maxH);
         }
-        el.style.width = w + 'px';
-        el.style.maxHeight = Math.max(0, maxH) + 'px';
-        el.style.overflowY = 'auto';
-        el.style.left = Math.max(12, Math.min(box.left, window.innerWidth - w - 12)) + 'px';
-        el.style.top = Math.max(viewTop + margin, top) + 'px';
+        const mh = Math.max(0, maxH) + 'px';
+        const l = Math.max(12, Math.min(box.left, window.innerWidth - w - 12)) + 'px';
+        const t = Math.max(viewTop + margin, top) + 'px';
+        const wk = w + 'px';
+        /* Write only changed values, so the 150 ms keyboard check never
+           interrupts scrolling. */
+        if (el.style.width !== wk) el.style.width = wk;
+        if (el.style.maxHeight !== mh) el.style.maxHeight = mh;
+        if (el.style.overflowY !== 'auto') el.style.overflowY = 'auto';
+        if (el.style.left !== l) el.style.left = l;
+        if (el.style.top !== t) el.style.top = t;
     },
 
     nameSuggestHide() {
@@ -6539,7 +6697,7 @@ https://u2l.ai/MessManager
     nameSuggestPick(btn) {
         const input = this._nameSuggestInput;
         if (!input || !btn) return;
-        input.value = btn.textContent;
+        input.value = btn.getAttribute('data-name') || btn.textContent;
         input.dispatchEvent(new Event('input', { bubbles: true }));
         this.nameSuggestHide();
         this._skipSuggestFocus = true;
@@ -6863,7 +7021,7 @@ https://u2l.ai/MessManager
             if (!this._bzDoneBy) { this.toast('Pick who did the shopping', 'error'); return false; }
             for (const item of items) {
                 writes.push(this._saveWrite(`messes/${this.messId}/bazarItems`, {
-                    name: (item.name || '').trim(), qty: (item.qty || '').toString().trim(), unit: (item.unit || '').toString().trim(),
+                    name: this._bzFixName(item.name || ''), qty: (item.qty || '').toString().trim(), unit: (item.unit || '').toString().trim(),
                     cost: parseFloat(item.cost) || 0,
                     memberId: this._bzMoneyBy, doneBy: this._bzDoneBy || '', date: dateKey, category: 'bazar', addedBy: userName, createdAt: Date.now()
                 }));

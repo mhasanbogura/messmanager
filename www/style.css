@@ -2434,10 +2434,17 @@ select.input-sm { cursor: pointer; }
 .bz-name-suggest.abazar-member-dropdown {
     position: fixed; top: 0; left: 0; z-index: 950;
     width: max-content; max-width: calc(100vw - 24px);
+    overflow-y: auto; overscroll-behavior: contain; touch-action: pan-y;
+    -webkit-overflow-scrolling: touch;
 }
 .bz-name-suggest .abazar-member-dropdown-item {
     display: flex; align-items: center; justify-content: center;
     text-align: center; font-weight: 400;
+    padding: 5px 12px; line-height: 1.15;
+}
+/* English spelling shown beside the name when typed in English. */
+.bz-name-suggest .bz-name-rom {
+    margin-left: 6px; font-size: 0.8em; opacity: 0.55;
 }
 .abazar-view-btn {
     width: 30px; height: 30px; border-radius: 8px; border: 1px solid #ccc;
