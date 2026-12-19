@@ -257,6 +257,20 @@ public class MainActivity extends BridgeActivity implements LifecycleEventObserv
             return "0,0";
         }
 
+        /** Height of the phone keyboard in CSS px (0 when it is closed). */
+        @JavascriptInterface
+        public int getKeyboardHeight() {
+            try {
+                View decor = getWindow().getDecorView();
+                if (decor == null) return 0;
+                WindowInsetsCompat insets = ViewCompat.getRootWindowInsets(decor);
+                if (insets == null) return 0;
+                float density = getResources().getDisplayMetrics().density;
+                return Math.round(insets.getInsets(WindowInsetsCompat.Type.ime()).bottom / density);
+            } catch (Exception e) {}
+            return 0;
+        }
+
         @JavascriptInterface
         public void saveTheme(String theme) {
             getSharedPreferences("MessManager", MODE_PRIVATE).edit().putString("theme", theme).apply();

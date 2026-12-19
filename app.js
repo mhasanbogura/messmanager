@@ -746,7 +746,11 @@ const App = {
         });
         document.addEventListener('focusin', e => {
             const el = e.target;
-            if (el && el.dataset && el.dataset.nameList && !this._skipSuggestFocus) this.nameSuggestShow(el);
+            if (el && el.dataset && el.dataset.nameList && !this._skipSuggestFocus) {
+                this.nameSuggestShow(el);
+                /* Re-place the list after the keyboard finishes opening. */
+                [120, 300, 550].forEach(ms => setTimeout(() => this.nameSuggestPosition(), ms));
+            }
         });
         document.addEventListener('keydown', e => {
             const el = e.target;
@@ -759,6 +763,11 @@ const App = {
         }, true);
         document.addEventListener('scroll', () => this.nameSuggestPosition(), true);
         window.addEventListener('resize', () => this.nameSuggestPosition());
+        /* The phone keyboard changes the visible area when it opens or closes. */
+        if (window.visualViewport) {
+            window.visualViewport.addEventListener('resize', () => this.nameSuggestPosition());
+            window.visualViewport.addEventListener('scroll', () => this.nameSuggestPosition());
+        }
     },
 
     _setupSwipe() {
@@ -6464,13 +6473,17 @@ https://u2l.ai/MessManager
            the user types. Keep the list A to Z. */
         let list = this._nameSuggestList(input.dataset.nameList);
         if (q) list = list.filter(n => n.toLowerCase().includes(q));
-        list = list.slice().sort((a, b) => a.localeCompare(b, undefined, { sensitivity: 'base' })).slice(0, 8);
+        list = list.slice().sort((a, b) => a.localeCompare(b, undefined, { sensitivity: 'base' }));
         if (!list.length) { this.nameSuggestHide(); return; }
         const el = this._nameSuggestEl();
         el.innerHTML = list.map(n => `<button type="button" class="abazar-member-dropdown-item" onmousedown="event.preventDefault()" onclick="App.nameSuggestPick(this)">${this.esc(n)}</button>`).join('');
         this._nameSuggestInput = input;
         el.classList.add('open');
         this.nameSuggestPosition();
+        /* Track the keyboard while the list is open: it can open late, and the
+           app is edge to edge, so the page height does not always change. */
+        if (this._nameSuggestTimer) clearInterval(this._nameSuggestTimer);
+        this._nameSuggestTimer = setInterval(() => this.nameSuggestPosition(), 150);
     },
 
     /* Place the list under the box (or above it), and keep it there when the
@@ -6482,19 +6495,44 @@ https://u2l.ai/MessManager
         if (!document.body.contains(input)) { this.nameSuggestHide(); return; }
         const anchor = input.closest('.bz-input-wrap') || input;
         const box = anchor.getBoundingClientRect();
+        /* Use the visual viewport, so the list stays above the phone keyboard. */
+        const vv = window.visualViewport;
+        const viewTop = vv ? vv.offsetTop : 0;
+        let viewBottom = vv ? (vv.offsetTop + vv.height) : window.innerHeight;
+        let kb = 0;
+        try {
+            if (window.AndroidBridge && typeof AndroidBridge.getKeyboardHeight === 'function') {
+                kb = Number(AndroidBridge.getKeyboardHeight()) || 0;
+            }
+        } catch (e) {}
+        /* The Android app draws edge to edge: take the keyboard height from it. */
+        if (kb > 0) viewBottom = Math.min(viewBottom, window.innerHeight - kb);
+        const gap = 6, margin = 8;
+        const roomBelow = Math.max(0, Math.floor(viewBottom - margin - (box.bottom + gap)));
+        const roomAbove = Math.max(0, Math.floor((box.top - gap) - viewTop - margin));
         el.style.width = 'max-content';
+        el.style.maxHeight = 'none';
         const w = Math.min(el.offsetWidth || 200, window.innerWidth - 24);
         const h = el.offsetHeight;
-        let top = box.bottom + 6;
-        if (top + h > window.innerHeight - 12 && box.top - h - 6 > 8) top = box.top - h - 6;
+        let top, maxH;
+        if (h <= roomBelow || roomBelow >= roomAbove) {
+            top = box.bottom + gap;
+            maxH = roomBelow;
+        } else {
+            maxH = roomAbove;
+            top = box.top - gap - Math.min(h, maxH);
+        }
         el.style.width = w + 'px';
+        el.style.maxHeight = Math.max(0, maxH) + 'px';
+        el.style.overflowY = 'auto';
         el.style.left = Math.max(12, Math.min(box.left, window.innerWidth - w - 12)) + 'px';
-        el.style.top = Math.max(8, top) + 'px';
+        el.style.top = Math.max(viewTop + margin, top) + 'px';
     },
 
     nameSuggestHide() {
         const el = document.getElementById('bz-name-suggest');
         if (el) el.classList.remove('open');
+        if (this._nameSuggestTimer) { clearInterval(this._nameSuggestTimer); this._nameSuggestTimer = null; }
         this._nameSuggestInput = null;
     },
 
