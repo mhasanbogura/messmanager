@@ -301,7 +301,7 @@ const App = {
         prof_account:'ACCOUNT',prof_leave_mess:'Leave Mess',prof_logout:'Sign out',prof_reset_pwd:'Reset password',prof_delete:'Delete account',
         prof_more:'MORE',prof_share_app:'Share App',prof_get_app:'Get Android App',prof_about:'About App',prof_contact:'Contact Developer',
         prof_elec_card:'Electricity Card',prof_manage_elec:'Add DESCO/NESCO Account',
-        prof_version:'Version 1.7.23 (build 1102)',
+        prof_version:'Version 1.7.24 (build 1105)',
         prof_update:'Update App',prof_update_available:'Update available',prof_download:'Download App',
         // Duty editor
         de_assign_dates:'Assign dates',de_yours:'yours',de_taken:'taken (tap to take over)',de_done:'Done',
@@ -480,7 +480,7 @@ const App = {
             prof_account:'অ্যাকাউন্ট',prof_leave_mess:'মেস ছাড়ুন',prof_logout:'সাইন আউট',prof_reset_pwd:'পাসওয়ার্ড রিসেট',prof_delete:'অ্যাকাউন্ট মুছুন',
             prof_more:'আরও',prof_share_app:'অ্যাপ শেয়ার',prof_get_app:'অ্যান্ড্রয়েড অ্যাপ নিন',prof_about:'অ্যাপ সম্পর্কে',prof_contact:'ডেভেলপারের সাথে যোগাযোগ',
             prof_elec_card:'বিদ্যুৎ কার্ড',prof_manage_elec:'DESCO/NESCO অ্যাকাউন্ট যোগ করুন',
-            prof_version:'ভার্সন 1.7.23 (বিল্ড 1102)',
+            prof_version:'ভার্সন 1.7.24 (বিল্ড 1105)',
             prof_update:'অ্যাপ আপডেট',prof_update_available:'আপডেট পাওয়া গেছে',prof_download:'ডাউনলোড অ্যাপ',
             // Duty editor
             de_assign_dates:'তারিখ নির্ধারণ',de_yours:'আপনার',de_taken:'নেওয়া হয়েছে (ক্লিক করে নিন)',de_done:'সম্পন্ন',
@@ -800,6 +800,7 @@ const App = {
     },
 
     showScreen(id) {
+        try { this.nameSuggestHide(); } catch (e) {}
         document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
         document.getElementById(id).classList.add('active');
         const nav = document.getElementById('bottom-nav');
@@ -2038,6 +2039,7 @@ const App = {
             if (this._pageHistory.length < 30) this._pageHistory.push(this.currentPage);
         }
         this.currentPage = page;
+        try { this.nameSuggestHide(); } catch (e) {}
         if (page !== 'electricity') this._elecDetailsOpen = false;
         try { localStorage.setItem('mess_currentPage', page); } catch (e) {}
         document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
@@ -6658,6 +6660,9 @@ https://u2l.ai/MessManager
         if (!document.body.contains(input)) { this.nameSuggestHide(); return; }
         const anchor = input.closest('.bz-input-wrap') || input;
         const box = anchor.getBoundingClientRect();
+        /* Close right away when the box is on a hidden page, so the list does
+           not stay over the previous page after back. */
+        if (!input.offsetParent || (box.width === 0 && box.height === 0)) { this.nameSuggestHide(); return; }
         /* Use the visible area, so the list stays above the phone keyboard. */
         const { viewTop, viewBottom } = this._nameSuggestView();
         const gap = 6, margin = 8;
@@ -9965,7 +9970,7 @@ https://u2l.ai/MessManager
         document.getElementById('confirm-no').onclick = () => { document.getElementById('modal-overlay').classList.remove('active'); cb(false); };
     },
     openModal() { const m = document.getElementById('modal'); m.classList.remove('confirm-mode', 'mm-pick-modal', 'rename-mode'); document.getElementById('modal-overlay').classList.add('active'); },
-    closeModal() { this._elecDetailsOpen = false; document.getElementById('modal-overlay').classList.remove('active'); },
+    closeModal() { this._elecDetailsOpen = false; try { this.nameSuggestHide(); } catch (e) {} document.getElementById('modal-overlay').classList.remove('active'); },
     openDialog(title, bodyHtml, actions = [], canClose = true) {
         document.getElementById('dlg').classList.remove('dlg-update');
         document.getElementById('dlgTitle').textContent = title;
