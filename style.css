@@ -1881,8 +1881,10 @@ select.input-sm { cursor: pointer; }
     font-size: 11px; line-height: 1.3; white-space: nowrap;
 }
 .adash-table thead th small { display: block; font-size: 9px; font-weight: 400; opacity: .85; font-family: 'Inter', sans-serif; }
-.adash-table thead th:first-child { border-radius: 14px 0 0 0; text-align: left; padding-left: 10px; }
-.adash-table thead th:last-child { border-radius: 0 14px 0 0; }
+/* Cells stay square at the corners: the rounded wrapper clips them, so the fill
+   reaches the frame with no gap on any screen width. */
+.adash-table thead th:first-child { border-radius: 0; text-align: left; padding-left: 10px; }
+.adash-table thead th:last-child { border-radius: 0; }
 .adash-table td {
     padding: 6px 3px; text-align: center; color: #000;
     border-bottom: 1px solid #dfe4ec; vertical-align: middle;
@@ -1893,12 +1895,11 @@ select.input-sm { cursor: pointer; }
 .adash-table td strong { font-size: 14px; font-weight: 500; color: #000; }
 .adash-table td.pos strong { color: #2e7d32 !important; }
 .adash-table td.neg strong { color: #d32f2f !important; }
-.adash-table tbody tr:last-child td:first-child { border-radius: 0 0 0 14px; }
-.adash-table tbody tr:last-child td:last-child { border-radius: 0 0 14px 0; }
+.adash-table tbody tr:last-child td:first-child { border-radius: 0; }
+.adash-table tbody tr:last-child td:last-child { border-radius: 0; }
 .adash-table .empty-state { color: #999; padding: 16px; }
 .adash-table tbody tr.adash-total td {
     background: linear-gradient(135deg, #cfd8dc, #b0bec5);
-    border-top: 2px solid #90a4ae;
 }
 .adash-table tbody tr.adash-total td strong { font-weight: 700; }
 
@@ -2209,11 +2210,16 @@ select.input-sm { cursor: pointer; }
 .amh-table tbody tr:last-child td { border-bottom: none !important; }
 .amealhist-mini .ameal-table thead th.amh-corner {
     width: 112px; min-width: 112px; position: relative; overflow: hidden;
-    background: linear-gradient(to top right, transparent calc(50% - 0.8px), #9aa6b8 calc(50% - 0.8px), #9aa6b8 calc(50% + 0.8px), transparent calc(50% + 0.8px)), linear-gradient(135deg, #eef2f7, #dfe5ee) !important;
+    /* Divider runs corner to corner from top-left to bottom-right, 1px thick
+       like the other grid lines. */
+    background: linear-gradient(to top right, transparent calc(50% - 0.5px), #8a97ab calc(50% - 0.5px), #8a97ab calc(50% + 0.5px), transparent calc(50% + 0.5px)), linear-gradient(135deg, #eef2f7, #dfe5ee) !important;
 }
 .amh-corner span { position: absolute; font-size: 15px; font-weight: 700; color: var(--text); line-height: 1; white-space: nowrap; }
-.amh-corner-type { top: 20px; right: 12px; }
-.amh-corner-name { bottom: 18px; left: 12px; }
+/* Both labels turn with the divider line (same angle), one above and one
+   below it, and keep the same gap to the line. The app sets the angle and the
+   two centres from the real cell size. */
+.amh-corner-type { left: var(--amh-tx, 50%); top: var(--amh-ty, 50%); transform: translate(-50%, -50%) rotate(var(--amh-deg, 0deg)); }
+.amh-corner-name { left: var(--amh-nx, 50%); top: var(--amh-ny, 50%); transform: translate(-50%, -50%) rotate(var(--amh-deg, 0deg)); }
 .ameal-table thead th.amh-type-th { width: 46px; min-width: 46px; }
 .amh-type-th .amh-ico { display: block; font-size: 14px; line-height: 1; margin: 7px auto 5px; }
 .amh-type-th .amh-lbl {
@@ -2243,9 +2249,27 @@ select.input-sm { cursor: pointer; }
 .amh-chg .to { color: #1565C0; font-weight: 700; }
 .amh-chg.del .from, .amh-chg.del .arw { color: #D32F2F; }
 .amh-unknown { padding: 8px 6px !important; text-align: left !important; font-size: 11px; color: #555; }
+/* Mini meal table grid lines: the 1px lines between members and between meal
+   types use the same colour as the corner divider line. */
+.amealhist-mini .ameal-table.amh-table thead th:not(:last-child),
+.amealhist-mini .ameal-table.amh-table tbody td:not(:last-child) {
+    border-right: 1px solid #8a97ab !important;
+}
+.amealhist-mini .ameal-table.amh-table thead th,
+.amealhist-mini .ameal-table.amh-table tbody tr:not(:last-child) td {
+    border-bottom: 1px solid #8a97ab !important;
+}
+[data-theme="oled"] .amealhist-mini .ameal-table.amh-table thead th:not(:last-child),
+[data-theme="oled"] .amealhist-mini .ameal-table.amh-table tbody td:not(:last-child) {
+    border-right-color: #7b869b !important;
+}
+[data-theme="oled"] .amealhist-mini .ameal-table.amh-table thead th,
+[data-theme="oled"] .amealhist-mini .ameal-table.amh-table tbody tr:not(:last-child) td {
+    border-bottom-color: #7b869b !important;
+}
 [data-theme="dark"] .amealhist-mini, [data-theme="oled"] .amealhist-mini { border-color: #c7d0de; background: #0d0d0d; }
 [data-theme="oled"] .amealhist-mini .ameal-table thead th.amh-corner {
-    background: linear-gradient(to top right, transparent calc(50% - 0.8px), #6b768a calc(50% - 0.8px), #6b768a calc(50% + 0.8px), transparent calc(50% + 0.8px)), linear-gradient(135deg, #555, #333) !important;
+    background: linear-gradient(to top right, transparent calc(50% - 0.5px), #7b869b calc(50% - 0.5px), #7b869b calc(50% + 0.5px), transparent calc(50% + 0.5px)), linear-gradient(135deg, #555, #333) !important;
 }
 [data-theme="oled"] .amh-corner span { color: #eee; }
 [data-theme="oled"] .ameal-table tbody td.amh-member-td { background: linear-gradient(135deg, #555, #333) !important; }
@@ -2284,25 +2308,29 @@ select.input-sm { cursor: pointer; }
 .ameal-table thead th.am-col-view {
     position: sticky; left: 0; z-index: 4;
     text-align: center;
-    min-width: 220px; width: 220px;
+    /* Same width as the Name + Type columns under it, so the View cell edge
+       stays in line with them when the day grid is scrolled. */
+    width: var(--am-view-w, 220px);
+    min-width: var(--am-view-w, 220px);
+    max-width: var(--am-view-w, 220px);
 }
 .ameal-table tbody td {
     text-align: center; border: 1px solid #ddd;
     font-size: 13px; color: #333; background: #fff;
-    width: 32px; min-width: 32px; max-width: 32px; height: 32px;
+    width: var(--am-day-w, 32px); min-width: var(--am-day-w, 32px); max-width: var(--am-day-w, 32px); height: 32px;
     padding: 2px 1px;
 }
 .ameal-table tbody td.am-col-name {
     position: sticky; left: 0; z-index: 2;
-    width: 120px; min-width: 120px; max-width: 120px; height: auto;
+    width: var(--am-name-w, 120px); min-width: var(--am-name-w, 120px); max-width: var(--am-name-w, 120px); height: auto;
     font-weight: 700; font-size: 13px; color: #000; padding: 6px 6px;
     vertical-align: middle; text-align: center;
     overflow: hidden; white-space: nowrap; text-overflow: ellipsis;
     background: linear-gradient(135deg, #e0e0e0, #ccc) !important;
 }
 .ameal-table tbody td.am-col-type {
-    position: sticky; left: 120px; z-index: 2;
-    width: 100px; min-width: 100px; max-width: 100px; height: auto;
+    position: sticky; left: var(--am-name-w, 120px); z-index: 2;
+    width: var(--am-type-w, 100px); min-width: var(--am-type-w, 100px); max-width: var(--am-type-w, 100px); height: auto;
     text-align: left; padding: 3px 4px; vertical-align: middle;
     background: linear-gradient(135deg, #e0e0e0, #ccc) !important;
 }
@@ -4230,7 +4258,7 @@ body.conn-offline #app-screen.on-adddeposit .main-content { padding-bottom: calc
 .adash-elec-head, .adash-fin-head { justify-self: stretch; display: flex; align-items: center; gap: 4px; }
 .adash-elec-refresh {
     margin-left: auto; display: flex; align-items: center; justify-content: center;
-    width: 26px; height: 26px; padding: 0; border: 1px solid var(--card-border); border-radius: 7px;
+    width: 26px; height: 26px; padding: 0; border: 1px solid var(--card-border); border-radius: 10px;
     background: var(--bg); color: var(--text-secondary, #5b6472); cursor: pointer;
 }
 .adash-elec-refresh .material-icons-round { font-size: 17px; }
@@ -4452,6 +4480,16 @@ body.conn-offline #app-screen.on-adddeposit .main-content { padding-bottom: calc
     border: 1.5px solid var(--card-edge); border-radius: 14px;
     box-shadow: var(--card-shadow-mm);
 }
+/* The two Customize table popups use smaller, tighter option rows so the
+   popup stays short. */
+.msum-opt-intro { margin: 0 0 6px !important; font-size: 13px !important; }
+#modal:has(.msum-opt-list) .modal-header { padding-bottom: 0; }
+#modal:has(.msum-opt-list) .modal-body { padding-top: 0; padding-bottom: 10px; }
+#modal:has(.msum-opt-list) .modal-body p { line-height: 1.35; }
+.msum-opt-list { display: flex; flex-direction: column; gap: 8px; }
+.mv-opt.msum-opt { padding: 7px 10px; gap: 10px; border-radius: 12px; }
+.mv-opt.msum-opt > span:first-child > span:first-child { font-size: 14px !important; }
+.mv-opt.msum-opt > span:first-child > span:last-child { font-size: 11.5px !important; }
 /* ==================== MEAL SUMMARY : MEMBER STATS TABLE ==================== */
 .msum-table thead th small {
     display: block; font-size: 9px; font-weight: 500; opacity: .8;
@@ -4460,6 +4498,9 @@ body.conn-offline #app-screen.on-adddeposit .main-content { padding-bottom: calc
 /* Show Grid Lines: both vertical and horizontal lines, or none at all. */
 .msum-grid tbody td { border-bottom: 1px solid #c7ccd6; }
 .msum-grid tbody td + td { border-left: 1px solid #c7ccd6; }
+/* No grid line between the last member row and the Total row. */
+.msum-grid tbody tr:has(+ tr.adash-total) td { border-bottom: none; }
+.msum-grid tbody tr.adash-total td { border-top: none; }
 .msum-table:not(.msum-grid) tbody td,
 .msum-table:not(.msum-grid) tbody tr.adash-total td { border-top: none; border-bottom: none; }
 [data-theme="dark"] .msum-grid tbody td, [data-theme="oled"] .msum-grid tbody td { border-bottom-color: rgba(255,255,255,.14); }
@@ -4506,8 +4547,8 @@ body.conn-offline #app-screen.on-adddeposit .main-content { padding-bottom: calc
 [data-theme="dark"] .msum-table tbody td.msum-bal.neg strong, [data-theme="oled"] .msum-table tbody td.msum-bal.neg strong { color: #ff9a94; }
 [data-theme="dark"] .msum-table tbody td.msum-bal.pos strong, [data-theme="oled"] .msum-table tbody td.msum-bal.pos strong { color: #7fd99a; }
 .msum-table tbody tr:last-child td { border-bottom: none; }
-.msum-table tbody tr:last-child td:first-child { border-radius: 0 0 0 14px; }
-.msum-table tbody tr:last-child td:last-child { border-radius: 0 0 14px 0; }
+.msum-table tbody tr:last-child td:first-child { border-radius: 0; }
+.msum-table tbody tr:last-child td:last-child { border-radius: 0; }
 .adash-stats-head .adash-custom { background: none; border: none; padding: 0; }
 
 /* Rent, Utilities & Others: the same Show Grid Lines / Bold every figure options. */
@@ -4817,10 +4858,12 @@ body.conn-offline .btn-fab, body.conn-offline .aam-footer {
 #page-dashboard.dash-loading .adash-fin-box strong {
     display: inline-block;
     min-width: 46px;
-    border-radius: 4px;
 }
-#page-dashboard.dash-loading .adash-mess-box strong { min-height: 20px; }
-#page-dashboard.dash-loading #dash-notice-preview { min-height: 16px; border-radius: 4px; }
+/* Placeholder corners use the same radius as the box they sit in. */
+#page-dashboard.dash-loading .adash-mess-box strong { min-height: 20px; border-radius: 18px; }
+#page-dashboard.dash-loading #dash-notice-preview { min-height: 16px; border-radius: 16px; }
+#page-dashboard.dash-loading .adash-meal strong { border-radius: 12px; }
+#page-dashboard.dash-loading .adash-fin-box strong { border-radius: 10px; }
 
 /* ==================== MESS HERO CARD (Dashboard + Mess Management) ====================
    Both screens share one card: the mess name with "Mess ID" underneath, Edit and
@@ -5218,9 +5261,9 @@ table, thead, tbody, tfoot, tr, th, td { border-radius: 0 !important; }
     border-right-color: rgba(255,255,255,.14) !important;
     border-bottom-color: rgba(255,255,255,.14) !important;
 }
-/* Bold grid after the View / header row, across the whole table. */
+/* Grid lines are 1px like the other tables. */
 .ameal-table thead th {
-    border-bottom: 2px solid #90a4ae !important;
+    border-bottom: 1px solid #90a4ae !important;
 }
 [data-theme="dark"] .ameal-table thead th {
     border-bottom-color: #90a4ae !important;
@@ -5232,12 +5275,12 @@ table, thead, tbody, tfoot, tr, th, td { border-radius: 0 !important; }
     border-bottom-color: #555 !important;
 }
 .ameal-table thead th.am-col-view {
-    border-right: 2px solid #90a4ae !important;
+    border-right: 1px solid #90a4ae !important;
 }
 .ameal-table tbody td.am-col-name,
 .ameal-table tbody td.am-col-type {
-    border-right: 2px solid #90a4ae !important;
-    border-bottom: 2px solid #90a4ae !important;
+    border-right: 1px solid #90a4ae !important;
+    border-bottom: 1px solid #90a4ae !important;
 }
 /* The meal-type column fits the widest label that is actually visible, so
    hiding Breakfast also gives back its extra width instead of leaving blank
@@ -5260,7 +5303,7 @@ table, thead, tbody, tfoot, tr, th, td { border-radius: 0 !important; }
     border-bottom-color: #555 !important;
 }
 .ameal-table tbody tr.am-group-end td:not(.am-col-name):not(.am-col-type) {
-    border-bottom: 2px solid #90a4ae !important;
+    border-bottom: 1px solid #90a4ae !important;
 }
 [data-theme="dark"] .ameal-table tbody tr.am-group-end td:not(.am-col-name):not(.am-col-type) {
     border-bottom-color: #90a4ae !important;

@@ -301,7 +301,7 @@ const App = {
         prof_account:'ACCOUNT',prof_leave_mess:'Leave Mess',prof_logout:'Sign out',prof_reset_pwd:'Reset password',prof_delete:'Delete account',
         prof_more:'MORE',prof_share_app:'Share App',prof_get_app:'Get Android App',prof_about:'About App',prof_contact:'Contact Developer',
         prof_elec_card:'Electricity Card',prof_manage_elec:'Add DESCO/NESCO Account',
-        prof_version:'Version 1.7.25 (build 1108)',
+        prof_version:'Version 1.7.26 (build 1111)',
         prof_update:'Update App',prof_update_available:'Update available',prof_download:'Download App',
         // Duty editor
         de_assign_dates:'Assign dates',de_yours:'yours',de_taken:'taken (tap to take over)',de_done:'Done',
@@ -480,7 +480,7 @@ const App = {
             prof_account:'অ্যাকাউন্ট',prof_leave_mess:'মেস ছাড়ুন',prof_logout:'সাইন আউট',prof_reset_pwd:'পাসওয়ার্ড রিসেট',prof_delete:'অ্যাকাউন্ট মুছুন',
             prof_more:'আরও',prof_share_app:'অ্যাপ শেয়ার',prof_get_app:'অ্যান্ড্রয়েড অ্যাপ নিন',prof_about:'অ্যাপ সম্পর্কে',prof_contact:'ডেভেলপারের সাথে যোগাযোগ',
             prof_elec_card:'বিদ্যুৎ কার্ড',prof_manage_elec:'DESCO/NESCO অ্যাকাউন্ট যোগ করুন',
-            prof_version:'ভার্সন 1.7.25 (বিল্ড 1108)',
+            prof_version:'ভার্সন 1.7.26 (বিল্ড 1111)',
             prof_update:'অ্যাপ আপডেট',prof_update_available:'আপডেট পাওয়া গেছে',prof_download:'ডাউনলোড অ্যাপ',
             // Duty editor
             de_assign_dates:'তারিখ নির্ধারণ',de_yours:'আপনার',de_taken:'নেওয়া হয়েছে (ক্লিক করে নিন)',de_done:'সম্পন্ন',
@@ -2676,7 +2676,7 @@ const App = {
                         </div>`;
                     }
                 }
-                html += `<div class="aflat-people-item" onclick="this.classList.toggle('expanded')">
+                html += `<div class="aflat-people-item" onclick="App._toggleHistCard(this)">
                     <div class="aflat-people-avatar" style="background:${color}">${initial}</div>
                     <div class="aflat-people-info">
                         <h4>${this.esc(m.name || 'Unknown')} ${isMonthMgr ? '<span class="role-badge">(Manager' + (isYou ? ', You' : '') + ')</span>' : ''}</h4>
@@ -4055,7 +4055,7 @@ https://u2l.ai/MessManager
                 this._mealGridResizeBound = true;
                 window.addEventListener('resize', () => {
                     const t = document.getElementById('ameal-table');
-                    if (t && t.isConnected && t.offsetParent) this._syncMealGridFrame(t);
+                    if (t && t.isConnected && t.offsetParent) this._fitMealTypeCol(t);
                 });
             }
             if (!this._mealGridScrollBound) {
@@ -4105,25 +4105,45 @@ https://u2l.ai/MessManager
         } catch (e) { console.error('loadMeals error:', e); loader.innerHTML = '<p class="empty-state">Error loading</p>'; }
     },
 
-    // Fit the meal-type column to the widest label that is actually visible,
-    // so hiding Breakfast also frees its leftover width.
+    // Fit the Name column to the widest member name, the meal-type column to
+    // the widest label that is actually visible, and the View header to both.
+    // The Type column sticks right after the Name column, so its left offset
+    // must be the real Name width: then the View cell, the Name column and the
+    // Type column stay the same width when the day grid is scrolled.
     // 53px = icon 15 + count 20 + grid gaps 8 + cell padding 8 + bold right divider 2.
+    // 16px = Name cell padding 12 + bold right divider 2 + 2px slack.
     _fitMealTypeCol(table) {
         if (!table) return;
         const cells = table.querySelectorAll('tbody td.am-col-type');
         if (!cells.length) return;
-        let widest = 0;
         const range = document.createRange();
+        const measure = el => { range.selectNodeContents(el); return range.getBoundingClientRect().width; };
+        let widest = 0;
         cells.forEach(td => {
             const name = td.querySelector('.ameal-row-name');
-            if (!name) return;
-            range.selectNodeContents(name);
-            const w = range.getBoundingClientRect().width;
-            if (w > widest) widest = w;
+            if (name) widest = Math.max(widest, measure(name));
+        });
+        if (!widest) { if (range.detach) range.detach(); return; }
+        let widestName = 0;
+        table.querySelectorAll('tbody td.am-col-name .ameal-mname, tbody td.am-col-name .ameal-mtotal').forEach(el => {
+            widestName = Math.max(widestName, measure(el));
         });
         if (range.detach) range.detach();
-        if (!widest) return;
-        table.style.setProperty('--am-type-w', Math.ceil(widest + 53) + 'px');
+        const typeW = Math.ceil(widest + 53);
+        const nameW = Math.max(52, Math.ceil(widestName + 16));
+        const viewW = nameW + typeW;
+        // Day cells stay 32px while the grid scrolls. On a wide screen with room
+        // to spare they share the free width, so the table still fills the card.
+        const days = table.querySelectorAll('thead th:not(.am-col-view)').length;
+        const scroller = document.getElementById('ameal-grid-scroll');
+        const avail = scroller ? scroller.clientWidth : 0;
+        let dayW = 32;
+        if (days && avail > viewW + days * 32) dayW = Math.floor((avail - viewW) / days);
+        table.style.setProperty('--am-name-w', nameW + 'px');
+        table.style.setProperty('--am-type-w', typeW + 'px');
+        table.style.setProperty('--am-view-w', viewW + 'px');
+        table.style.setProperty('--am-day-w', dayW + 'px');
+        if (days) table.style.width = (viewW + days * dayW) + 'px';
         this._syncMealGridFrame(table);
     },
 
@@ -4847,10 +4867,10 @@ https://u2l.ai/MessManager
         ];
         const body = document.getElementById('modal-body');
         body.innerHTML = `
-            <p style="margin:0 0 16px;font-size:14px;color:#777">Choose what the Rent, Utilities & Others table shows:</p>
-            <div style="display:flex;flex-direction:column;gap:12px">
+            <p class="msum-opt-intro">Choose what the Rent, Utilities & Others table shows:</p>
+            <div class="msum-opt-list">
                 ${rows.map(r => `
-                <label class="mv-opt">
+                <label class="mv-opt msum-opt">
                     <span style="flex:1;min-width:0">
                         <span style="display:block;font-size:15px;font-weight:600">${r.title}</span>
                         <span style="display:block;font-size:12.5px;color:#777">${r.desc}</span>
@@ -4885,10 +4905,10 @@ https://u2l.ai/MessManager
         ];
         const body = document.getElementById('modal-body');
         body.innerHTML = `
-            <p style="margin:0 0 16px;font-size:14px;color:#777">Choose what the Meal Summary table shows:</p>
-            <div style="display:flex;flex-direction:column;gap:12px">
+            <p class="msum-opt-intro">Choose what the Meal Summary table shows:</p>
+            <div class="msum-opt-list">
                 ${rows.map(r => `
-                <label class="mv-opt">
+                <label class="mv-opt msum-opt">
                     <span style="flex:1;min-width:0">
                         <span style="display:block;font-size:15px;font-weight:600">${r.title}</span>
                         <span style="display:block;font-size:12.5px;color:#777">${r.desc}</span>
@@ -5196,7 +5216,7 @@ https://u2l.ai/MessManager
                         <th class="amh-corner"><span class="amh-corner-type">Type</span><span class="amh-corner-name">Name</span></th>
                         ${typeHeads}
                     </tr></thead><tbody>${memberRows}</tbody></table></div>` : '';
-                html += `<div class="amealhist-card" onclick="this.classList.toggle('expanded')">
+                html += `<div class="amealhist-card" onclick="App._toggleHistCard(this)">
                     <div class="amealhist-row">
                         <div class="amealhist-left">
                             <span class="amealhist-daydate">Meal date: ${mealDate || '—'}</span>
@@ -5215,6 +5235,67 @@ https://u2l.ai/MessManager
             });
             div.innerHTML = html;
         } catch (e) { console.error('loadMealHistory error:', e); div.innerHTML = '<p class="empty-state">Error loading</p>'; }
+    },
+
+    // Meal History cards: open / close, then fit the corner labels of the mini
+    // table once the card is visible.
+    _toggleHistCard(el) {
+        if (!el) return;
+        el.classList.toggle('expanded');
+        if (el.classList.contains('expanded')) {
+            requestAnimationFrame(() => this._fitMealHistCorners());
+            if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => this._fitMealHistCorners());
+        }
+    },
+
+    // Corner cell of the Meal History mini table: the Type and Name labels turn
+    // with the divider line (same angle), one above and one below it, centred on
+    // the line. Each label is placed so its letters keep the same gap to the
+    // line, whatever letters it has (a descender such as "yp" or none), and the
+    // same gap to the cell border on its own side.
+    _fitMealHistCorners() {
+        if (!this._mealHistCornerBound) {
+            this._mealHistCornerBound = true;
+            window.addEventListener('resize', () => {
+                if (document.querySelector('.amealhist-card.expanded .amh-corner')) this._fitMealHistCorners();
+            });
+        }
+        const GAP = 11; // gap from the letters to the line, same for both labels
+        document.querySelectorAll('.amealhist-mini .amh-corner').forEach(th => {
+            const w = th.clientWidth, h = th.clientHeight;
+            if (!w || !h) return;
+            const typeEl = th.querySelector('.amh-corner-type');
+            const nameEl = th.querySelector('.amh-corner-name');
+            if (!typeEl || !nameEl) return;
+            const a = Math.atan2(h, w);
+            const sa = Math.sin(a), ca = Math.cos(a);
+            const st = getComputedStyle(typeEl);
+            const box = parseFloat(st.fontSize) || 15; // line-height is 1, so box = font size
+            const ctx = this._amhCtx || (this._amhCtx = document.createElement('canvas').getContext('2d'));
+            // Measure the letters at 10x size, then divide back, so the rounded
+            // canvas ink numbers do not add a 1px error to the gap.
+            const K = 10;
+            ctx.font = `${st.fontStyle} ${st.fontWeight} ${box * K}px ${st.fontFamily}`;
+            // Ink edges, measured from the label centre (negative = above center).
+            const ink = el => {
+                const m = ctx.measureText(el.textContent || '');
+                const fa = (m.fontBoundingBoxAscent || box * K * 0.8) / K;
+                const fd = (m.fontBoundingBoxDescent || box * K * 0.2) / K;
+                const base = (fa - fd) / 2; // baseline below the box centre
+                const asc = (m.actualBoundingBoxAscent || box * K * 0.72) / K;
+                const desc = (m.actualBoundingBoxDescent || box * K * 0.2) / K;
+                return { top: base - asc, bottom: base + desc };
+            };
+            const tInk = ink(typeEl), nInk = ink(nameEl);
+            // Distance from the line to the label centre so the ink keeps GAP.
+            const pT = GAP + tInk.bottom;   // label above the line: ink bottom faces it
+            const pN = GAP - nInk.top;      // label below the line: ink top faces it
+            th.style.setProperty('--amh-deg', (a * 180 / Math.PI).toFixed(2) + 'deg');
+            th.style.setProperty('--amh-tx', (w / 2 + pT * sa).toFixed(1) + 'px');
+            th.style.setProperty('--amh-ty', (h / 2 - pT * ca).toFixed(1) + 'px');
+            th.style.setProperty('--amh-nx', (w / 2 - pN * sa).toFixed(1) + 'px');
+            th.style.setProperty('--amh-ny', (h / 2 + pN * ca).toFixed(1) + 'px');
+        });
     },
 
     _histMonthMatch(v, monthKey) {
@@ -5284,7 +5365,7 @@ https://u2l.ai/MessManager
                 const itemsHtml = (Array.isArray(v.items) && v.items.length)
                     ? `<div class="amealhist-detail-info"><strong>Items:</strong> ${this.esc(v.items.map(it => `${it.name || ''}${it.cost ? ' ৳' + it.cost : ''}`).join(', '))}</div>`
                     : '';
-                html += `<div class="amealhist-card" onclick="this.classList.toggle('expanded')">
+                html += `<div class="amealhist-card" onclick="App._toggleHistCard(this)">
                     <div class="amealhist-row">
                         <div class="amealhist-left">
                             <span class="amealhist-name">${this.esc(v.name || 'Expense')}</span>
@@ -5374,7 +5455,7 @@ https://u2l.ai/MessManager
                     if ((b.category || 'meal') !== cat) changes += `<div class="amealhist-detail-info"><strong>Category:</strong> ${b.category === 'utility' ? 'Rent, Utilities & Others' : 'Meal'} → ${catLabel}</div>`;
                     if ((b.date || '') !== (v.date || '')) changes += `<div class="amealhist-detail-info"><strong>Date:</strong> ${b.date || '—'} → ${v.date || '—'}</div>`;
                 }
-                html += `<div class="amealhist-card" onclick="this.classList.toggle('expanded')">
+                html += `<div class="amealhist-card" onclick="App._toggleHistCard(this)">
                     <div class="amealhist-row">
                         <div class="amealhist-left">
                             <span class="amealhist-name">${this.esc(who)}</span>
@@ -5437,7 +5518,7 @@ https://u2l.ai/MessManager
                 const flat = body.replace(/\s+/g, ' ').trim();
                 const preview = flat.length > 50 ? flat.slice(0, 50) + '…' : (flat || 'Notice');
                 const bodyLabel = edited ? 'New notice' : 'Deleted notice';
-                html += `<div class="amealhist-card" onclick="this.classList.toggle('expanded')">
+                html += `<div class="amealhist-card" onclick="App._toggleHistCard(this)">
                     <div class="amealhist-row">
                         <div class="amealhist-left">
                             <span class="anotice-hist-preview">${this.esc(preview)}</span>
@@ -5482,7 +5563,7 @@ https://u2l.ai/MessManager
                 const timeStr = d.toLocaleString('en', { hour: 'numeric', minute: '2-digit', hour12: true });
                 const catLabel = v.category === 'utility' ? 'Rent, Utilities & Others' : 'Meal';
                 const catColor = v.category === 'utility' ? '#7B1FA2' : '#0b3d91';
-                html += `<div class="amealhist-card" onclick="this.classList.toggle('expanded')">
+                html += `<div class="amealhist-card" onclick="App._toggleHistCard(this)">
                     <div class="amealhist-row">
                         <div class="amealhist-left">
                             <span class="amealhist-name">${this.esc(v.name || '?')}</span>
@@ -5534,7 +5615,7 @@ https://u2l.ai/MessManager
                 const memberName = (members[v.memberId] || {}).name || v.memberId || '?';
                 const catLabel = v.category === 'utility' ? 'Rent, Utilities & Others' : 'Meal';
                 const catColor = v.category === 'utility' ? '#7B1FA2' : '#0b3d91';
-                html += `<div class="amealhist-card" onclick="this.classList.toggle('expanded')">
+                html += `<div class="amealhist-card" onclick="App._toggleHistCard(this)">
                     <div class="amealhist-row">
                         <div class="amealhist-left">
                             <span class="amealhist-name">${this.esc(memberName)}</span>
