@@ -6,7 +6,7 @@
     <meta name="theme-color" content="#0a0a0a">
     <title>Mess Manager</title>
     <link rel="icon" type="image/png" href="app-icon.png?v=1.4.40">
-    <link rel="stylesheet" href="style.css?v=202612180142">
+    <link rel="stylesheet" href="style.css?v=202612222300">
     <link href="fonts/material-icons.css" rel="stylesheet">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -158,7 +158,7 @@
                             <img src="app-icon.png" alt="" class="adash-app-icon">
                             <div class="adash-banner-text">
                                 <h2>Mess Manager</h2>
-                                <p>Split the Mess Bill Fairly</p>
+                                <p>Split mess bills fairly.</p>
                             </div>
                         </div>
                         <div class="adash-banner-slide" id="banner-greeting">
@@ -242,7 +242,7 @@
                 <div class="adash-finance-card">
                 <div class="adash-finance">
                     <div class="adash-fin-label adash-fin-head"><span class="material-icons-round" style="font-size:18px;color:var(--primary-ink)">lunch_dining</span><strong data-lang-key="dash_meal">Meal</strong><button class="adash-elec-refresh" onclick="event.stopPropagation();App.refreshDashboardTotals()" title="Refresh"><span class="material-icons-round">refresh</span></button></div>
-                    <div class="adash-fin-box"><small data-lang-key="dash_deposit">Deposit</small><strong id="dash-deposit">৳ 0</strong></div>
+                    <div class="adash-fin-box"><small data-lang-key="dash_meal_deposit">Meal Deposit</small><strong id="dash-deposit">৳ 0</strong></div>
                     <div class="adash-fin-box"><small data-lang-key="dash_balance">Balance</small><strong id="dash-balance" class="pos">৳ 0</strong></div>
                     <div class="adash-fin-box"><small data-lang-key="dash_expense_per_meal">Meal Rate</small><strong id="dash-rate">৳ 0</strong></div>
                 </div>
@@ -250,7 +250,7 @@
                 <div class="adash-finance-card">
                 <div class="adash-finance">
                     <div class="adash-fin-label adash-fin-head"><span class="material-icons-round" style="font-size:18px;color:var(--primary-ink)">receipt_long</span><strong data-lang-key="dash_utility">Utility</strong><button class="adash-elec-refresh" onclick="event.stopPropagation();App.refreshDashboardTotals()" title="Refresh"><span class="material-icons-round">refresh</span></button></div>
-                    <div class="adash-fin-box"><small data-lang-key="dash_deposit">Deposit</small><strong id="dash-util-deposit">৳ 0</strong></div>
+                    <div class="adash-fin-box"><small data-lang-key="dash_util_deposit">Utility Deposit</small><strong id="dash-util-deposit">৳ 0</strong></div>
                     <div class="adash-fin-box"><small data-lang-key="dash_balance">Balance</small><strong id="dash-util-balance" class="pos">৳ 0</strong></div>
                     <div class="adash-analyse" onclick="App.navigate('monthly')"><span class="material-icons-round">auto_graph</span> <span data-lang-key="dash_analyse">Analyze</span></div>
                 </div>
@@ -269,17 +269,17 @@
                     <div class="adash-stats-head">
                         <span class="material-icons-round">groups</span>
                         <strong data-lang-key="dash_meal_summary">Meal Summary :</strong>
-                        <button class="adash-custom" id="msum-custom-btn" onclick="App.openMealSummaryCustomise()"><span>Customise table</span><span class="material-icons-round">tune</span></button>
+                        <button class="adash-custom" id="msum-custom-btn" onclick="App.openMealSummaryCustomise()"><span>Customize table</span><span class="material-icons-round">tune</span></button>
                     </div>
                     <div class="adash-table-wrap">
                         <table class="adash-table msum-table" id="dash-meal-summary">
                             <thead>
                                 <tr>
                                     <th data-lang-key="dash_table_name">Name</th>
-                                    <th><small>Meal+Special</small><span class="msum-h-total" data-lang-key="dash_table_total">Total</span><span class="msum-h-meal" data-lang-key="dash_meal">Meal</span></th>
-                                    <th><small>Meal+Special</small><span data-lang-key="dash_table_expense">Cost(৳)</span></th>
-                                    <th><small>Bazar+Money</small><span data-lang-key="dash_table_deposit">Deposit(৳)</span></th>
-                                    <th data-lang-key="dash_table_balance">Balance(৳)</th>
+                                    <th><small>Meal + Special</small><span class="msum-h-total" data-lang-key="dash_table_total">Total</span><span class="msum-h-meal" data-lang-key="dash_meal">Meal</span></th>
+                                    <th><small>Meal + Special</small><span data-lang-key="dash_table_expense">Cost (৳)</span></th>
+                                    <th><small>Bazar +</small><span data-lang-key="dash_ms_deposit">Deposit (৳)</span></th>
+                                    <th data-lang-key="dash_ms_balance">Balance (৳)</th>
                                 </tr>
                             </thead>
                             <tbody id="dash-member-rows">
@@ -293,18 +293,18 @@
                     <div class="adash-stats-head">
                         <span class="material-icons-round">receipt_long</span>
                         <strong data-lang-key="dash_util_others">Rent, Utilities & Others :</strong>
-                        <button class="adash-custom" id="util-custom-btn" onclick="App.openUtilitySummaryCustomise()"><span>Customise table</span><span class="material-icons-round">tune</span></button>
+                        <button class="adash-custom" id="util-custom-btn" onclick="App.openUtilitySummaryCustomise()"><span>Customize table</span><span class="material-icons-round">tune</span></button>
                     </div>
                     <div class="adash-table-wrap">
                         <table class="adash-table" id="dash-util-table">
                             <thead>
                                 <tr>
                                     <th data-lang-key="dash_table_name">Name</th>
-                                    <th data-lang-key="dash_table_rent">Rent(৳)</th>
-                                    <th data-lang-key="dash_table_cook">Cook(৳)</th>
-                                    <th data-lang-key="dash_table_util_others">Utilities(৳)</th>
+                                    <th data-lang-key="dash_table_rent">Rent (৳)</th>
+                                    <th data-lang-key="dash_table_cook">Khala (৳)</th>
+                                    <th data-lang-key="dash_table_util_others">Utilities (৳)</th>
                                     <th data-lang-key="dash_table_deposit">Deposit (৳)</th>
-                                    <th data-lang-key="dash_table_balance">Balance(৳)</th>
+                                    <th data-lang-key="dash_table_balance">Balance (৳)</th>
                                 </tr>
                             </thead>
                             <tbody id="dash-utility-rows">
@@ -329,7 +329,7 @@
                 <div class="aflat-head">
                     <div class="page-head-text">
                         <h2 data-lang-key="mm_title">Mess Management</h2>
-                        <p class="page-sub" data-lang-key="mm_sub">Members, permissions and your mess code.</p>
+                        <p class="page-sub" data-lang-key="mm_sub">Members, permissions, and your mess code.</p>
                     </div>
                     <button class="aflat-leave" onclick="App.leaveMess()"><span class="material-icons-round">logout</span> <span data-lang-key="mm_leave">Leave</span></button>
                 </div>
@@ -368,38 +368,38 @@
                 </div>
                 <div class="aflat-tabs">
                     <button class="aflat-tab active" data-tab="members" onclick="App.switchFlatTab('members')" data-lang-key="mm_tab_members">Members</button>
-                    <button class="aflat-tab" data-tab="peoples" onclick="App.switchFlatTab('peoples')" data-lang-key="mm_tab_peoples">Peoples</button>
+                    <button class="aflat-tab" data-tab="peoples" onclick="App.switchFlatTab('peoples')" data-lang-key="mm_tab_peoples">People</button>
                     <button class="aflat-tab" data-tab="permissions" onclick="App.switchFlatTab('permissions')" data-lang-key="mm_tab_perms">Permissions</button>
                 </div>
                 <div class="aflat-tab-content" id="flat-tab-members">
                     <div class="aflat-info-box green">
                         <span class="material-icons-round">restaurant</span>
-                        <p data-lang-key="mm_members_info">Members are the names your meals, cost and balances are counted against. Add everyone who eats in this mess — they do not need the app.</p>
+                        <p data-lang-key="mm_members_info">Meals, costs, and balances are tracked for each member. Add everyone who eats here — they don't need the app.</p>
                     </div>
                     <div class="aflat-add-row" id="flat-add-row">
                         <div class="aflat-input-wrap">
-                            <input type="text" id="flat-add-member-input" data-lang-ph="mm_add_member" placeholder="Add Member" maxlength="20">
+                            <input type="text" id="flat-add-member-input" data-lang-ph="mm_add_member" placeholder="Enter member name" maxlength="20">
                             <button class="aflat-clear-btn" onclick="document.getElementById('flat-add-member-input').value=''"><span class="material-icons-round">close</span></button>
                         </div>
-                        <button class="aflat-add-btn" onclick="App.addFlatMember()" data-lang-key="mm_add">ADD</button>
+                        <button class="aflat-add-btn" onclick="App.addFlatMember()" data-lang-key="mm_add">Add</button>
                     </div>
                     <p class="aflat-hint" id="flat-add-hint"><span data-lang-key="mm_add_hint">Unique name; letters, numbers & spaces only (e.g. Ziad1, Ziad2)</span> <span id="flat-name-count">0/20</span></p>
                     <div class="aflat-divider"></div>
-                    <p class="aflat-total"><span data-lang-key="mm_total">Total Mess Members</span>: <strong id="flat-member-count">0</strong></p>
+                    <p class="aflat-total"><span data-lang-key="mm_total">Total Members</span>: <strong id="flat-member-count">0</strong></p>
                     <div id="flat-member-list"></div>
                 </div>
                 <div class="aflat-tab-content" id="flat-tab-peoples" style="display:none">
                     <div class="aflat-info-box blue">
                         <span class="material-icons-round">smartphone</span>
-                        <p data-lang-key="mm_peoples_info">Peoples have the app and have joined this mess. Joining does not put anyone on the meal list — add them under Members for that.</p>
+                        <p data-lang-key="mm_peoples_info">People who have the app and joined this mess. Joining doesn't add someone to the meal list — add them under Members.</p>
                     </div>
-                    <p class="aflat-total"><span data-lang-key="mm_tab_peoples">Peoples</span> <strong id="flat-peoples-count">0</strong></p>
+                    <p class="aflat-total"><span data-lang-key="mm_tab_peoples">People</span> (<strong id="flat-peoples-count">0</strong>)</p>
                     <div id="flat-peoples-list"></div>
                 </div>
                 <div class="aflat-tab-content" id="flat-tab-permissions" style="display:none">
                     <div class="aflat-info-box orange">
                         <span class="material-icons-round">lock</span>
-                        <p data-lang-key="mm_perms_info">What each People is allowed to do — manage expenses, money, meals and the lists. Only Peoples appear here: a Member who has never opened the app has nothing to grant.</p>
+                        <p data-lang-key="mm_perms_info">What each person can do — manage expenses, deposits, meals, and lists. Only people who joined appear here; members who haven't opened the app have no permissions to grant.</p>
                     </div>
                     <div id="flat-permissions-list"></div>
                     <p class="aflat-perm-note"><span class="material-icons-round">info</span> <span data-lang-key="mm_perms_manager_note">The manager always has every permission, whether these are checked or not.</span></p>
@@ -408,7 +408,7 @@
             <div class="page" id="page-meals">
                     <div class="ameal-head">
                         <div class="page-head-text">
-                            <h2 data-lang-key="me_title">Meal Entry</h2>
+                            <h2 data-lang-key="me_title">Meal Records</h2>
                             <p class="page-sub" data-lang-key="me_sub">Meal counts for every member, day by day.</p>
                         </div>
                         <button class="icon-btn" onclick="App.navigate('mealhistory')"><span class="material-icons-round">history</span></button>
@@ -449,19 +449,53 @@
             </div>
             <div class="page" id="page-mealhistory">
                 <div class="ameal-head">
-                    <h2 data-lang-key="mr_title">Meal Records</h2>
+                    <h2 data-lang-key="mr_title">Meal History</h2>
                 </div>
-                <div class="ameal-month-row" onclick="App.toggleMonthMenu(this)" style="cursor:pointer"><span data-lang-key="me_current_month">Month:</span><span class="month-pick"><strong id="mealhist-month">-</strong><span class="material-icons-round">expand_more</span></span></div>
+                <div class="amhist-filters" id="mealhist-filters">
+                    <button class="amhist-filter" data-filter="added" onclick="App.setMealHistFilter('added')">Added</button>
+                    <button class="amhist-filter" data-filter="edited" onclick="App.setMealHistFilter('edited')">Edited</button>
+                    <button class="amhist-filter active" data-filter="deleted" onclick="App.setMealHistFilter('deleted')">Deleted</button>
+                </div>
                 <div id="mealhist-list"></div>
+            </div>
+            <div class="page" id="page-costhistory">
+                <div class="ameal-head">
+                    <h2>Expense History</h2>
+                </div>
+                <div class="amhist-filters" id="costhist-filters">
+                    <button class="amhist-filter" data-filter="edited" onclick="App.setCostHistFilter('edited')">Edited</button>
+                    <button class="amhist-filter active" data-filter="deleted" onclick="App.setCostHistFilter('deleted')">Deleted</button>
+                </div>
+                <div id="costhist-list"></div>
+            </div>
+            <div class="page" id="page-dephistory">
+                <div class="ameal-head">
+                    <h2>Deposit History</h2>
+                </div>
+                <div class="amhist-filters" id="dephist-filters">
+                    <button class="amhist-filter" data-filter="edited" onclick="App.setDepHistFilter('edited')">Edited</button>
+                    <button class="amhist-filter active" data-filter="deleted" onclick="App.setDepHistFilter('deleted')">Deleted</button>
+                </div>
+                <div id="dephist-list"></div>
+            </div>
+            <div class="page" id="page-noticehistory">
+                <div class="ameal-head">
+                    <h2>Notice History</h2>
+                </div>
+                <div class="amhist-filters" id="noticehist-filters">
+                    <button class="amhist-filter" data-filter="edited" onclick="App.setNoticeHistFilter('edited')">Edited</button>
+                    <button class="amhist-filter active" data-filter="deleted" onclick="App.setNoticeHistFilter('deleted')">Deleted</button>
+                </div>
+                <div id="noticehist-list"></div>
             </div>
 
             <div class="page" id="page-bazaar">
                 <div class="abazar-head">
                     <div class="page-head-text">
                         <h2 data-lang-key="el_title">Expense List</h2>
-                        <p class="page-sub" data-lang-key="el_sub">Every meal and utility cost this month.</p>
+                        <p class="page-sub" data-lang-key="el_sub">All meal, utility, and shared costs this month.</p>
                     </div>
-                    <button class="icon-btn" onclick="App.navigate('costtrash')"><span class="material-icons-round">delete</span></button>
+                    <button class="icon-btn" onclick="App.navigate('costhistory')" aria-label="Expense history"><span class="material-icons-round">history</span></button>
                 </div>
                 <div class="abazar-month-row" onclick="App.toggleMonthMenu(this)" style="cursor:pointer"><span data-lang-key="el_current_month">Month:</span><span class="month-pick"><strong id="abazar-month">-</strong><span class="material-icons-round">expand_more</span></span></div>
                 <div class="abazar-filters" id="abazar-filters">
@@ -514,10 +548,10 @@
             <div class="page" id="page-balance">
                 <div class="abazar-head">
                     <div class="page-head-text">
-                        <h2 data-lang-key="mm2_title">Money Management</h2>
-                        <p class="page-sub" data-lang-key="mm2_sub">Deposits and balance of every member.</p>
+                        <h2 data-lang-key="mm2_title">Member Deposits</h2>
+                        <p class="page-sub" data-lang-key="mm2_sub">Deposits and balances for every member.</p>
                     </div>
-                    <button class="icon-btn" onclick="App.navigate('deptrash')"><span class="material-icons-round">delete</span></button>
+                    <button class="icon-btn" onclick="App.navigate('dephistory')" aria-label="Deposit history"><span class="material-icons-round">history</span></button>
                 </div>
                 <div class="abazar-month-row" onclick="App.toggleMonthMenu(this)" style="cursor:pointer"><span data-lang-key="mm2_current_month">Month:</span><span class="month-pick"><strong id="abalance-month">-</strong><span class="material-icons-round">expand_more</span></span></div>
                 <div class="abazar-filters" id="abalance-filters">
@@ -592,6 +626,7 @@
             <div class="page" id="page-notices">
                 <div class="anotice-head">
                     <h2 data-lang-key="nb_title">Notice Board</h2>
+                    <button class="icon-btn" onclick="App.navigate('noticehistory')" aria-label="Notice history"><span class="material-icons-round">history</span></button>
                 </div>
                 <div class="anotice-board" id="notices-list">
                     <div class="anotice-empty">
@@ -632,7 +667,7 @@
                 <div class="aprof-head">
                     <div>
                         <h2 data-lang-key="prof_title">Settings</h2>
-                        <p class="aprof-head-sub">Manage your account, profile, mess preferences, and theme.</p>
+                        <p class="aprof-head-sub">Manage your account, preferences &amp; theme.</p>
                     </div>
                 </div>
                 <div class="aprof-card aprof-card-main">
@@ -772,7 +807,7 @@
             <button class="bottom-nav-item" data-page="members" onclick="App.navigate('members')"><span class="material-icons-round">home</span><span data-lang-key="nav_mess">Mess</span></button>
             <button class="bottom-nav-item" data-page="bazaar" onclick="App.navigate('bazaar')"><span class="material-icons-round">shopping_cart</span><span data-lang-key="nav_expense">Expense</span></button>
             <button class="bottom-nav-item" data-page="meals" onclick="App.navigate('meals')"><span class="material-icons-round">restaurant</span><span data-lang-key="nav_meal">Meal</span></button>
-            <button class="bottom-nav-item" data-page="balance" onclick="App.navigate('balance')"><span class="material-icons-round">account_balance_wallet</span><span data-lang-key="nav_money">Money</span></button>
+            <button class="bottom-nav-item" data-page="balance" onclick="App.navigate('balance')"><span class="material-icons-round">account_balance_wallet</span><span data-lang-key="nav_money">Deposit</span></button>
             <button class="bottom-nav-item" data-page="profile" onclick="App.navigate('profile')"><span class="material-icons-round">settings</span><span data-lang-key="nav_settings">Settings</span></button>
         </div>
     </nav>
@@ -781,6 +816,6 @@
     <script src="firebase-auth-compat.js" defer></script>
     <script src="firebase-database-compat.js" defer></script>
     <script src="firebase-config.js" defer></script>
-    <script src="app.js?v=202612180142" defer></script>
+    <script src="app.js?v=202612222300" defer></script>
 </body>
 </html>

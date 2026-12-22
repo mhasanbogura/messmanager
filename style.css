@@ -1668,6 +1668,9 @@ select.input-sm { cursor: pointer; }
 #app-screen.on-meals .topbar { display: none; }
 #app-screen.on-profile .topbar { display: none; }
 #app-screen.on-mealhistory .topbar { display: none; }
+#app-screen.on-costhistory .topbar,
+#app-screen.on-dephistory .topbar,
+#app-screen.on-noticehistory .topbar { display: none; }
 #app-screen.on-costtrash .topbar { display: none; }
 #app-screen.on-deptrash .topbar { display: none; }
 
@@ -1775,7 +1778,7 @@ select.input-sm { cursor: pointer; }
 .adash-notice .material-icons-round { color: #777; font-size: 22px; }
 .adash-notice div { flex: 1; min-width: 0; }
 .adash-notice strong { font-size: 16px; font-weight: 500; color: #555; display: block; }
-.adash-notice p { font-size: 16px; color: #222; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.adash-notice p { font-size: 16px; color: #222; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; white-space: normal; overflow: hidden; text-overflow: ellipsis; }
 .adash-notice .material-icons-round:last-child { color: #777; }
 
 .adash-today {
@@ -2157,22 +2160,102 @@ select.input-sm { cursor: pointer; }
 }
 .amealhist-card:hover { background: #fafafa; }
 .amealhist-row { display: flex; align-items: flex-start; gap: 8px; flex-wrap: wrap; }
-.amealhist-left { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; flex: 1; min-width: 0; }
+.amealhist-left { display: flex; align-items: center; column-gap: 4px; row-gap: 0; flex-wrap: wrap; flex: 1; min-width: 0; }
 .amealhist-right { display: flex; flex-direction: column; align-items: flex-end; flex-shrink: 0; }
 .amealhist-name { font-size: 15px; font-weight: 700; color: #1a1a1a; }
+.amealhist-daydate { font-size: 13px; font-weight: 700; line-height: 1.2; color: var(--text, #1a1a1a); }
 .amealhist-dot { width: 8px; height: 8px; border-radius: 50%; flex-shrink: 0; }
 .amealhist-dot.green { background: #2E9E44; }
 .amealhist-dot.red { background: #D32F2F; }
 .amealhist-type { font-size: 14px; font-weight: 600; }
-.amealhist-count { font-size: 13px; color: #777; }
+.amealhist-count { font-size: 13px; line-height: 1.2; color: #777; }
 .amealhist-user { font-size: 11px; color: #666; }
 .amealhist-date { font-size: 11px; color: #999; }
 .ameatlhist-chevron { font-size: 20px; color: #ccc; flex-shrink: 0; transition: transform .2s; }
 .amealhist-card.expanded .ameatlhist-chevron { transform: rotate(180deg); }
-.amealhist-detail { display: none; padding: 10px 0 0; border-top: 1px solid #eef1f6; margin-top: 10px; }
+.amealhist-detail { display: none; padding: 4px 0 0; border-top: 1px solid #eef1f6; margin-top: 6px; }
 .amealhist-card.expanded .amealhist-detail { display: block; }
 .amealhist-detail-row { display: flex; align-items: center; gap: 4px; font-size: 12px; color: #2E9E44; flex-wrap: wrap; }
 .amealhist-detail-info { font-size: 13px; color: #333; margin-top: 4px; }
+.anotice-hist-preview { font-size: 13px; font-weight: 700; color: #1a1a1a; max-width: 100%; display: -webkit-box; -webkit-line-clamp: 1; -webkit-box-orient: vertical; overflow: hidden; }
+.anotice-hist-body { white-space: pre-wrap; overflow-wrap: anywhere; word-break: break-word; margin-top: 2px; }
+/* Meal Records filter tabs: Added / Edited / Deleted (default Deleted). */
+.amhist-filters {
+    display: flex; gap: 4px; margin: 8px 12px 4px; padding: 4px;
+    background: var(--card); border: 1px solid var(--card-border);
+}
+.amhist-filter {
+    flex: 1; min-height: 38px; padding: 8px 10px; border: none;
+    background: transparent; color: var(--text-secondary, #5b6472);
+    font-family: inherit; font-size: 13px; font-weight: 600;
+    cursor: pointer; transition: all var(--transition);
+}
+.amhist-filter.active { background: rgba(11,61,145,.12); color: var(--primary); }
+[data-theme="dark"] .amhist-filter.active,
+[data-theme="oled"] .amhist-filter.active { background: rgba(124,178,247,.18); color: #7cb2f7; }
+[data-theme="dark"] .amealhist-detail-info,
+[data-theme="oled"] .amealhist-detail-info { color: #ccc; }
+/* Mini meal table inside the history dropdown, in the same grid style as the
+   Meal Entry table: same card frame, header gradient, cell gradient and lines. */
+.amealhist-mini {
+    margin-top: 0; overflow-x: auto; -webkit-overflow-scrolling: touch;
+    border: 1px solid #3f3f3f; border-radius: 10px; background: #fff;
+    box-shadow: var(--card-shadow-mm);
+}
+.ameal-table.amh-table { width: 100%; min-width: max-content; border-collapse: separate !important; border-spacing: 0 !important; background: #fff; }
+.ameal-table.amh-table thead th { height: 112px; padding: 0 2px !important; border-radius: 0 !important; }
+.ameal-table.amh-table tbody td { padding: 0; border-radius: 0 !important; }
+.amh-table tr > *:last-child { border-right: none !important; }
+.amh-table tbody tr:last-child td { border-bottom: none !important; }
+.amealhist-mini .ameal-table thead th.amh-corner {
+    width: 112px; min-width: 112px; position: relative; overflow: hidden;
+    background: linear-gradient(to top right, transparent calc(50% - 0.8px), #9aa6b8 calc(50% - 0.8px), #9aa6b8 calc(50% + 0.8px), transparent calc(50% + 0.8px)), linear-gradient(135deg, #eef2f7, #dfe5ee) !important;
+}
+.amh-corner span { position: absolute; font-size: 15px; font-weight: 700; color: var(--text); line-height: 1; white-space: nowrap; }
+.amh-corner-type { top: 20px; right: 12px; }
+.amh-corner-name { bottom: 18px; left: 12px; }
+.ameal-table thead th.amh-type-th { width: 46px; min-width: 46px; }
+.amh-type-th .amh-ico { display: block; font-size: 14px; line-height: 1; margin: 7px auto 5px; }
+.amh-type-th .amh-lbl {
+    display: inline-block; writing-mode: vertical-rl; text-orientation: mixed;
+    font-size: 11px; font-weight: 500; letter-spacing: .2px; line-height: 1;
+    white-space: nowrap;
+}
+/* Same type colors and emoji icons as the Meal Entry table labels. */
+.amh-type-th.amh-bf .amh-ico, .amh-type-th.amh-bf .amh-lbl { color: #e65100; }
+.amh-type-th.amh-lc .amh-ico, .amh-type-th.amh-lc .amh-lbl { color: #2E7D32; }
+.amh-type-th.amh-dn .amh-ico, .amh-type-th.amh-dn .amh-lbl { color: #1565C0; }
+.amh-type-th.amh-sp .amh-ico, .amh-type-th.amh-sp .amh-lbl { color: #6a1b9a; }
+.ameal-table tbody td.amh-member-td {
+    width: 112px; min-width: 112px; max-width: none; height: auto;
+    padding: 9px 10px !important; text-align: left !important; vertical-align: middle;
+    font-size: 13px; font-weight: 700; color: var(--text); overflow-wrap: anywhere;
+    background: linear-gradient(135deg, #eef2f7, #dfe5ee) !important;
+}
+.ameal-table tbody td.amh-val-td {
+    width: auto; min-width: 46px; max-width: none; height: 38px;
+    padding: 2px 3px !important; font-size: 12px; font-weight: 700; color: var(--text);
+}
+.amh-val-td.zero { color: #aaa; font-weight: 500; }
+.amh-chg { display: inline-flex; align-items: center; justify-content: center; white-space: nowrap; font-size: 11px; letter-spacing: -0.2px; }
+.amh-chg .from { color: #777; font-weight: 600; }
+.amh-chg .arw { color: #888; font-weight: 600; margin: 0 1px; }
+.amh-chg .to { color: #1565C0; font-weight: 700; }
+.amh-chg.del .from, .amh-chg.del .arw { color: #D32F2F; }
+.amh-unknown { padding: 8px 6px !important; text-align: left !important; font-size: 11px; color: #555; }
+[data-theme="dark"] .amealhist-mini, [data-theme="oled"] .amealhist-mini { border-color: #c7d0de; background: #0d0d0d; }
+[data-theme="oled"] .amealhist-mini .ameal-table thead th.amh-corner {
+    background: linear-gradient(to top right, transparent calc(50% - 0.8px), #6b768a calc(50% - 0.8px), #6b768a calc(50% + 0.8px), transparent calc(50% + 0.8px)), linear-gradient(135deg, #555, #333) !important;
+}
+[data-theme="oled"] .amh-corner span { color: #eee; }
+[data-theme="oled"] .ameal-table tbody td.amh-member-td { background: linear-gradient(135deg, #555, #333) !important; }
+[data-theme="dark"] .amh-val-td.zero, [data-theme="oled"] .amh-val-td.zero { color: #777; }
+[data-theme="dark"] .amh-chg .from, [data-theme="dark"] .amh-chg .arw,
+[data-theme="oled"] .amh-chg .from, [data-theme="oled"] .amh-chg .arw { color: #aaa; }
+[data-theme="dark"] .amh-chg .to, [data-theme="oled"] .amh-chg .to { color: #90caf9; }
+[data-theme="dark"] .amh-chg.del .from, [data-theme="dark"] .amh-chg.del .arw,
+[data-theme="oled"] .amh-chg.del .from, [data-theme="oled"] .amh-chg.del .arw { color: #ef9a9a; }
+[data-theme="dark"] .amh-unknown, [data-theme="oled"] .amh-unknown { color: #bbb; }
 .ameal-month-row {
     display: flex; align-items: center; justify-content: space-between;
     padding: 6px 16px; border-bottom: 1px solid #e0ddd5; margin: 0 12px;
@@ -2201,7 +2284,7 @@ select.input-sm { cursor: pointer; }
 .ameal-table thead th.am-col-view {
     position: sticky; left: 0; z-index: 4;
     text-align: center;
-    min-width: 160px; width: 160px;
+    min-width: 220px; width: 220px;
 }
 .ameal-table tbody td {
     text-align: center; border: 1px solid #ddd;
@@ -2211,18 +2294,19 @@ select.input-sm { cursor: pointer; }
 }
 .ameal-table tbody td.am-col-name {
     position: sticky; left: 0; z-index: 2;
-    width: 80px; min-width: 80px; max-width: 80px; height: auto;
-    font-weight: 700; font-size: 13px; color: #000; padding: 6px 4px;
+    width: 120px; min-width: 120px; max-width: 120px; height: auto;
+    font-weight: 700; font-size: 13px; color: #000; padding: 6px 6px;
     vertical-align: middle; text-align: center;
+    overflow: hidden; white-space: nowrap; text-overflow: ellipsis;
     background: linear-gradient(135deg, #e0e0e0, #ccc) !important;
 }
 .ameal-table tbody td.am-col-type {
-    position: sticky; left: 80px; z-index: 2;
+    position: sticky; left: 120px; z-index: 2;
     width: 100px; min-width: 100px; max-width: 100px; height: auto;
     text-align: left; padding: 3px 4px; vertical-align: middle;
     background: linear-gradient(135deg, #e0e0e0, #ccc) !important;
 }
-.ameal-table .ameal-mname { font-weight: 700; font-size: 13px; color: #000; line-height: 1.2; }
+.ameal-table .ameal-mname { font-weight: 700; font-size: 13px; color: #000; line-height: 1.2; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .ameal-table .ameal-mtotal { font-size: 10px; color: #555; }
 .ameal-table .ameal-row-label { display: grid; grid-template-columns: 15px 20px minmax(0, 1fr); align-items: center; column-gap: 4px; font-size: 11px; color: #333; white-space: nowrap; }
 .ameal-table .ameal-row-label.ameal-row-view { display: flex; justify-content: center; }
@@ -2706,17 +2790,19 @@ select.input-sm { cursor: pointer; }
     position: relative;
 }
 .anotice-head {
-    display: flex; align-items: center; gap: 10px;
-    padding: 12px 14px; min-height: 56px;
+    display: flex; align-items: center; justify-content: space-between; gap: 10px;
+    /* 8px + 40px history button + 8px = the 56px header the board height uses. */
+    padding: 8px 14px; min-height: 56px;
     margin: 0;
 }
-.anotice-head .icon-btn { color: var(--text); min-width: 36px; min-height: 36px; }
+.anotice-head .icon-btn { color: var(--text); min-width: 40px; min-height: 40px; }
 .anotice-head .icon-btn:hover { background: rgba(0,0,0,.08); }
 .anotice-head .material-icons-round { font-size: 24px; }
-.anotice-head h2 { font-size: 18px; font-weight: 700; color: var(--text); }
+.anotice-head h2 { font-size: 24px; font-weight: 700; line-height: 1.15; color: var(--text); }
 .anotice-board {
     background: #fff;
-    min-height: calc(100vh - 260px);
+    /* Fill the page down to just above the bottom nav bar. */
+    min-height: calc(100vh - 56px - var(--nav-top) - var(--g-btm) - var(--sat, 0px));
     padding: 20px 16px; margin: 0 12px;
     border-radius: 14px; border: 1px solid var(--card-border);
 }
@@ -2733,18 +2819,19 @@ select.input-sm { cursor: pointer; }
     box-shadow: 0 4px 10px rgba(0,0,0,.35);
     position: relative; color: #2b2b2b;
 }
-.anotice-card p { font-size: 18px; line-height: 1.55; }
+.anotice-card p {
+    font-size: 18px; line-height: 1.55;
+    /* Keep long text inside the card and keep typed line breaks. */
+    white-space: pre-wrap; overflow-wrap: anywhere; word-break: break-word;
+}
 .anotice-meta {
     display: flex; align-items: center; justify-content: space-between;
     margin-top: 10px; font-size: 13px; color: #999; font-family: 'Inter', sans-serif;
 }
-.anotice-del {
-    background: none; border: none; color: #bbb; cursor: pointer;
-    padding: 6px; border-radius: 8px; min-width: 36px; min-height: 36px;
-    display: inline-flex; align-items: center; justify-content: center;
-}
-.anotice-del:hover { color: #D32F2F; background: rgba(211,47,47,.08); }
-.anotice-del .material-icons-round { font-size: 20px; }
+.anotice-meta .anotice-byline { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.anotice-actions { display: inline-flex; align-items: center; gap: 8px; flex-shrink: 0; }
+/* Both card actions carry the .icon-btn class, so they share the dashboard's
+   icon-button look. */
 .anotice-fab {
     position: fixed; bottom: calc(var(--nav-top) + var(--g-btm)); right: 16px; z-index: 60;
     display: flex; align-items: center; gap: 10px;
@@ -2754,6 +2841,12 @@ select.input-sm { cursor: pointer; }
 }
 .anotice-fab:hover { background: linear-gradient(135deg, #FF7A70, #E53935); }
 .anotice-fab .material-icons-round { font-size: 26px; }
+/* Notice history dialog: read-only list of all notices, newest first. */
+.anotice-hist-list { max-height: 52vh; overflow-y: auto; display: flex; flex-direction: column; gap: 8px; }
+.anotice-hist-row { border: 1px solid var(--card-border, #dfe4ec); border-radius: 8px; padding: 8px 10px; background: var(--bg); }
+.anotice-hist-row p { font-size: 13px; line-height: 1.4; white-space: pre-wrap; overflow-wrap: anywhere; color: var(--text); }
+.anotice-hist-row small { display: block; margin-top: 4px; font-size: 10px; color: var(--text-secondary, #5b6472); }
+.anotice-hist-empty { margin: 0; padding: 14px 0; text-align: center; font-size: 13px; color: var(--text-secondary, #5b6472); }
 
 /* ==================== BAZAR DUTY ROSTER ==================== */
 #app-screen.on-duty .topbar { display: none; }
@@ -2851,9 +2944,13 @@ img, canvas { max-width: 100%; }
     .adash-table-wrap { margin: 0 10px; }
     .adash-stats-head { padding-left: 12px; padding-right: 12px; }
     /* notices */
-    .anotice-head { padding: 10px 12px; gap: 12px; }
+    .anotice-head { padding: 8px 12px; gap: 12px; }
     .anotice-board { padding: 16px 12px; }
     .anotice-empty { padding: 70px 20px 30px; }
+    /* Smaller byline on phones, so author and date fit beside the two buttons. */
+    .anotice-meta { font-size: 10px; gap: 6px; }
+    .anotice-actions { gap: 6px; }
+    .anotice-actions .icon-btn { min-width: 36px; min-height: 36px; }
     .anotice-fab { right: 12px; padding: 14px 20px; font-size: 18px; }
     /* duty */
     .aduty-head { padding: 10px 12px; gap: 12px; }
@@ -2874,7 +2971,7 @@ img, canvas { max-width: 100%; }
     .adash-duo { grid-template-columns: 1fr; }
     .adash-today-top > strong { font-size: 13px; }
     .adash-fin-box strong { font-size: 15px; }
-    .anotice-head h2, .aduty-head h2 { font-size: 21px; }
+    .aduty-head h2 { font-size: 21px; }
     .anotice-empty h3 { font-size: 22px; }
     .anotice-empty p { font-size: 16px; }
     .anotice-fab { font-size: 16px; padding: 12px 18px; }
@@ -3642,7 +3739,9 @@ img, canvas { max-width: 100%; }
 [data-theme="oled"] #page-dashboard, [data-theme="oled"] #page-members,
 [data-theme="oled"] #page-meals, [data-theme="oled"] #page-bazaar,
 [data-theme="oled"] #page-balance, [data-theme="oled"] #page-profile,
-[data-theme="oled"] #page-mealhistory, [data-theme="oled"] #page-costtrash,
+[data-theme="oled"] #page-mealhistory, [data-theme="oled"] #page-costhistory,
+[data-theme="oled"] #page-dephistory, [data-theme="oled"] #page-noticehistory,
+[data-theme="oled"] #page-costtrash,
 [data-theme="oled"] #page-deptrash, [data-theme="oled"] #page-addmeal,
 [data-theme="oled"] #page-bazarnote,
 [data-theme="oled"] #page-monthly, [data-theme="oled"] #page-duty,
@@ -3915,6 +4014,22 @@ body.conn-offline #app-screen.on-adddeposit .main-content { padding-bottom: calc
 .btn-modal-cancel:hover { background: rgba(127,127,127,.16); background-image: none; color: var(--text-secondary, #5b6472); }
 .btn-modal-add:active { background: rgba(37,99,235,.24); }
 .btn-modal-cancel:active { background: rgba(127,127,127,.22); }
+/* Notice modal: compact layout with subtitle and Cancel / Pin actions. */
+.modal.notice-mode { max-width: 340px; }
+.modal.notice-mode .modal-header { padding: 14px 16px 0; }
+.modal.notice-mode .modal-header h3 { font-size: 16px; }
+.modal.notice-mode .modal-body { padding: 4px 16px 12px; }
+.modal.notice-mode .anotice-modal-sub {
+    margin: 2px 0 10px; font-size: 12px; line-height: 1.35;
+    color: var(--text-secondary, #5b6472); font-weight: 400;
+}
+.modal.notice-mode .form-group { margin-bottom: 0; }
+.modal.notice-mode #notice-body { height: 80px; min-height: 80px; padding: 10px 12px; font-size: 14px; }
+.modal.notice-mode .modal-footer { padding: 0 16px 14px; }
+/* Same Cancel / primary buttons as the Settings > Account option popups. */
+.modal.notice-mode .modal-footer .modal-confirm-actions { margin-top: 0; gap: 8px; }
+.modal.notice-mode .modal-confirm-actions .btn-cancel,
+.modal.notice-mode .modal-confirm-actions .btn-primary-action { padding: 10px 14px; font-size: 14px; }
 
 /* Toast: compact centered pill at the bottom (Meter Manager style) */
 #toast-container { align-items: center; }
@@ -4875,7 +4990,7 @@ table, thead, tbody, tfoot, tr, th, td { border-radius: 0 !important; }
 /* The splash screen keeps its own shapes: a rounded app icon and a round
    loading ring. */
 .splash-icon { border-radius: 18px !important; }
-.spinner { border-radius: 50% !important; }
+.spinner, .ameal-spinner, [class*="spinner"], [class*="spinner"]::before, [class*="spinner"]::after, [class*="loading-ring"] { border-radius: 50% !important; }
 
 /* ==================== ONE PAGE HEADER ====================
    Every page title sits at the same place, uses the same larger size, and has

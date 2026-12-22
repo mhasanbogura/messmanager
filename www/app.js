@@ -182,17 +182,17 @@ const App = {
     // ── i18n ───────────────────────────────────────────────────
     _translations: {
         // Nav
-        nav_dashboard:'Dashboard',nav_mess:'Mess',nav_expense:'Expense',nav_meal:'Meal',nav_money:'Money',nav_settings:'Settings',
+        nav_dashboard:'Dashboard',nav_mess:'Mess',nav_expense:'Expense',nav_meal:'Meal',nav_money:'Deposit',nav_settings:'Settings',
         // Dashboard
         dash_greet_morning:'Good morning',dash_greet_afternoon:'Good afternoon',dash_greet_evening:'Good evening',
         dash_share:'Share',dash_manager:'Manager',dash_current_month:'Month',dash_notice:'Notice',
         dash_notice_preview:'Pin a notice for the whole house',dash_today:'Today is',dash_breakfast:'Breakfast',dash_lunch:'Lunch',dash_dinner:'Dinner',
-        dash_meal:'Meal',dash_deposit:'Deposit',dash_balance:'Balance',dash_expense_per_meal:'Meal Rate',
+        dash_meal:'Meal',dash_deposit:'Deposit',dash_meal_deposit:'Meal Deposit',dash_util_deposit:'Utility Deposit',dash_balance:'Balance',dash_expense_per_meal:'Meal Rate',
         dash_utility:'Utility',dash_expense_per_utility:'Expense per utility',dash_analyse:'Analyze',
         dash_electricity:'Electricity',dash_view_details:'View Details',
         dash_meal_summary:'Meal Summary',dash_util_others:'Rent, Utilities & Others',
-        dash_table_name:'Name',dash_table_total:'Total',dash_table_expense:'Cost(৳)',dash_table_deposit:'Deposit(৳)',dash_table_balance:'Balance(৳)',
-        dash_table_rent:'Rent(৳)',dash_table_cook:'Cook(৳)',dash_table_util_others:'Utilities(৳)',
+        dash_table_name:'Name',dash_table_total:'Total',dash_table_expense:'Cost (৳)',dash_table_deposit:'Deposit (৳)',dash_table_balance:'Balance (৳)',dash_ms_deposit:'Deposit (৳)',dash_ms_balance:'Balance (৳)',
+        dash_table_rent:'Rent (৳)',dash_table_cook:'Khala (৳)',dash_table_util_others:'Utilities (৳)',
         dash_no_data:'No data',
         // Expense Today
         dt_title:'Expense Today',dt_banner:'Expense today',dt_nobody:'Nobody assigned',
@@ -200,22 +200,22 @@ const App = {
         dt_no_dates:'No dates yet — tap edit to assign',dt_no_members:'No members',
         // Mess Management
         mm_title:'Mess Management',mm_leave:'Leave',mm_my_mess:'My Mess',mm_mess_id:'Mess ID',mm_edit:'Edit',
-        mm_tab_members:'Members',mm_tab_peoples:'Peoples',mm_tab_perms:'Permissions',
-        mm_members_info:'Members are the names your meals, cost and balances are counted against. Add everyone who eats in this mess — they do not need the app.',
-        mm_add_member:'Add Member',mm_add:'ADD',mm_add_hint:'Unique name; letters, numbers & spaces only (e.g. Ziad1, Ziad2)',
-        mm_total:'Total Mess Members',mm_no_members:'No members yet',
-        mm_peoples_info:'Peoples have the app and have joined this mess. Joining does not put anyone on the meal list — add them under Members for that.',
-        mm_no_peoples:'No peoples have joined yet',mm_role_manager:'Manager',mm_role_you:'You',
-        mm_perms_info:'What each People is allowed to do — manage expenses, money, meals and the lists. Only Peoples appear here: a member who has never opened the app has nothing to grant.',
+        mm_tab_members:'Members',mm_tab_peoples:'People',mm_tab_perms:'Permissions',
+        mm_members_info:"Meals, costs, and balances are tracked for each member. Add everyone who eats here — they don't need the app.",
+        mm_add_member:'Enter member name',mm_add:'Add',mm_add_hint:'Unique name; letters, numbers & spaces only (e.g. Ziad1, Ziad2)',
+        mm_total:'Total Members',mm_no_members:'No members yet',
+        mm_peoples_info:"People who have the app and joined this mess. Joining doesn't add someone to the meal list — add them under Members.",
+        mm_no_peoples:'No people have joined yet',mm_role_manager:'Manager',mm_role_you:'You',
+        mm_perms_info:"What each person can do — manage expenses, deposits, meals, and lists. Only people who joined appear here; members who haven't opened the app have no permissions to grant.",
         mm_perms_manager_note:'The manager always has every permission, whether these are checked or not.',
-        mm_perm_add_expense:'Manage Expenses',mm_perm_manage_money:'Manage Money',mm_perm_manage_meals:'Manage Meals',
+        mm_perm_add_expense:'Manage Expenses',mm_perm_manage_money:'Manage Deposits',mm_perm_manage_meals:'Manage Meals',
         mm_perm_manage_perms:'Manage Permissions',mm_perm_manage_people:'Manage People & Members',
-        mm_no_perms:'No peoples to set permissions for',
+        mm_no_perms:'No people to set permissions for',
         // Page subtitles under each page title
-        mm_sub:'Members, permissions and your mess code.',me_sub:'Meal counts for every member, day by day.',
-        el_sub:'Every meal and utility cost this month.',mm2_sub:'Deposits and balance of every member.',
+        mm_sub:'Members, permissions, and your mess code.',me_sub:'Meal counts for every member, day by day.',
+        el_sub:'All meal, utility, and shared costs this month.',mm2_sub:'Deposits and balances for every member.',
         // Meal Entry
-        me_title:'Meal Entry',me_current_month:'Month:',me_view:'View',
+        me_title:'Meal Records',me_current_month:'Month:',me_view:'View',
         me_breakfast:'Breakfast',me_lunch:'Lunch',me_dinner:'Dinner',me_add:'Add',
         me_no_members:'No members',me_error:'Error loading',
         // Add Meal
@@ -223,23 +223,23 @@ const App = {
         am_add_meal:'Add',am_total:'Total:',am_breakfast:'Breakfast',am_lunch:'Lunch',am_dinner:'Dinner',
         am_no_members:'No members',
         // Meal Records
-        mr_title:'Meal Records',mr_current_month:'Month:',mr_loading:'Loading...',
+        mr_title:'Meal History',mr_current_month:'Month:',mr_loading:'Loading...',
         mr_no_edits:'No meal edits this month',mr_removed_by:'Removed by:',mr_added_by:'Added by:',
         mr_meals:'meal(s)',mr_removed:'Removed',mr_added:'Added',mr_error:'Error loading',
         // Expense List
         el_title:'Expense List',el_current_month:'Month:',
         el_tab_meal:'Meal',el_tab_utility:'Rent, Utilities & Others',el_add:'Add',
-        el_no_items:'No cost items this month',el_item:'ITEM',el_money_from:'MONEY FROM',el_total:'TOTAL',
+        el_no_items:'No cost items this month',el_item:'ITEM',el_money_from:'PAID BY',el_total:'TOTAL',
         el_divided_to:'MEMBER',el_each:'EACH',el_delete:'Delete',el_edit:'Edit',
         el_each_label:'each',el_members:'member(s)',
         // Money Management
-        mm2_title:'Money Management',mm2_current_month:'Month:',
+        mm2_title:'Member Deposits',mm2_current_month:'Month:',
         mm2_tab_meal:'Meal',mm2_tab_utility:'Rent, Utilities & Others',mm2_add:'Add',
-        mm2_no_deposits:'No deposits this month',mm2_money_from:'MONEY FROM',mm2_amount:'AMOUNT',
+        mm2_no_deposits:'No deposits this month',mm2_money_from:'DEPOSITED BY',mm2_amount:'AMOUNT',
         mm2_delete:'Delete',mm2_edit:'Edit',
         // Add Expense
         ae_title:'Add Expense',ae_tab_meal:'Meal',ae_tab_utility:'Rent, Utilities & Others',
-        ae_money_from:'Money from:',ae_manager:'Manager',ae_done_by:'Done by:',
+        ae_money_from:'Paid by:',ae_manager:'Manager',ae_done_by:'Done by:',
         ae_item_name:'Item name',ae_expense:'Expense',ae_add_another:'Add another item',
         ae_add_from_text:'Add from Text',
         ae_ft_hint:'Enter items one per line or separate them with commas: Name · Qty+Unit · Expense. Qty and unit are optional. Example: চাল 5kg 300, ডাল 100',
@@ -249,7 +249,7 @@ const App = {
         ae_select_all:'Select all',ae_selected:'selected',ae_footer_hint:'total',ae_select_date:'Select expense date',
         // Add Deposit
         ad_title:'Add Deposit',ad_tab_meal:'Meal',ad_tab_utility:'Rent, Utilities & Others',
-        ad_money_from:'Money from:',ad_amount:'Enter Amount',ad_select_date:'Select deposit date',
+        ad_money_from:'Deposited by:',ad_amount:'Enter Amount',ad_select_date:'Select deposit date',
         // Deleted Expenses
         de_title:'Deleted Expenses',de_current_month:'Month:',de_loading:'Loading...',
         de_no_items:'No deleted costs this month',de_deleted_by:'Deleted by:',
@@ -301,7 +301,7 @@ const App = {
         prof_account:'ACCOUNT',prof_leave_mess:'Leave Mess',prof_logout:'Sign out',prof_reset_pwd:'Reset password',prof_delete:'Delete account',
         prof_more:'MORE',prof_share_app:'Share App',prof_get_app:'Get Android App',prof_about:'About App',prof_contact:'Contact Developer',
         prof_elec_card:'Electricity Card',prof_manage_elec:'Add DESCO/NESCO Account',
-        prof_version:'Version 1.7.24 (build 1105)',
+        prof_version:'Version 1.7.25 (build 1108)',
         prof_update:'Update App',prof_update_available:'Update available',prof_download:'Download App',
         // Duty editor
         de_assign_dates:'Assign dates',de_yours:'yours',de_taken:'taken (tap to take over)',de_done:'Done',
@@ -310,10 +310,10 @@ const App = {
         // View Settings
         vs_title:'View Settings',vs_select_rows:'Select which meal rows to show in the table:',
         // Edit Expense Modal
-        eem_title:'Edit Expense',eem_item_name:'Item name',eem_money_from:'Money from',
+        eem_title:'Edit Expense',eem_item_name:'Item name',eem_money_from:'Paid by',
         eem_date:'Date',eem_expense:'Expense (৳)',eem_cancel:'Cancel',eem_save:'Save',
         // Edit Deposit Modal
-        edm_title:'Edit Deposit',edm_money_from:'Money from',edm_date:'Date',
+        edm_title:'Edit Deposit',edm_money_from:'Deposited by',edm_date:'Date',
         edm_amount:'Amount (৳)',edm_category:'Category',edm_meal:'Meal',edm_utility:'Utility',
         edm_cancel:'Cancel',edm_save:'Save',
         // Auth
@@ -363,38 +363,38 @@ const App = {
     _bnText(key) {
         const map = {
             // Nav
-            nav_dashboard:'ড্যাশবোর্ড',nav_mess:'মেস',nav_expense:'খরচ',nav_meal:'খাবার',nav_money:'টাকা',nav_settings:'সেটিংস',
+            nav_dashboard:'ড্যাশবোর্ড',nav_mess:'মেস',nav_expense:'খরচ',nav_meal:'খাবার',nav_money:'জমা',nav_settings:'সেটিংস',
             // Dashboard
             dash_greet_morning:'সুপ্রভাত',dash_greet_afternoon:'শুভ অপরাহ্ন',dash_greet_evening:'শুভ সন্ধ্যা',
             dash_share:'শেয়ার',dash_manager:'ম্যানেজার',dash_current_month:'মাস',dash_notice:'নোটিশ',
             dash_notice_preview:'পুরো বাড়ির জন্য একটি নোটিশ দিন',dash_today:'আজ',dash_breakfast:'সকালের নাস্তা',dash_lunch:'দুপুরের খাবার',dash_dinner:'রাতের খাবার',
-            dash_meal:'খাবার',dash_deposit:'জমা',dash_balance:'ব্যালেন্স',dash_expense_per_meal:'প্রতি খাবারে খরচ',
+            dash_meal:'খাবার',dash_deposit:'জমা',dash_meal_deposit:'খাবার জমা',dash_util_deposit:'ইউটিলিটি জমা',dash_balance:'ব্যালেন্স',dash_expense_per_meal:'প্রতি খাবারে খরচ',
             dash_utility:'ইউটিলিটি',dash_expense_per_utility:'প্রতি ইউটিলিটিতে খরচ',dash_analyse:'বিশ্লেষণ',
             dash_electricity:'বিদ্যুৎ',dash_view_details:'বিস্তারিত দেখুন',
             dash_meal_summary:'খাবার সারসংক্ষেপ',dash_util_others:'ভাড়া, ইউটিলিটি ও অন্যান্য',
-            dash_table_name:'নাম',dash_table_total:'মোট',dash_table_expense:'খরচ(৳)',dash_table_deposit:'জমা(৳)',dash_table_balance:'ব্যালেন্স(৳)',
-            dash_table_rent:'ভাড়া(৳)',dash_table_cook:'রাঁধুনি(৳)',dash_table_util_others:'ইউটিলিটি(৳)',dash_no_data:'কোনো তথ্য নেই',
+            dash_table_name:'নাম',dash_table_total:'মোট',dash_table_expense:'খরচ (৳)',dash_table_deposit:'জমা (৳)',dash_table_balance:'ব্যালেন্স (৳)',dash_ms_deposit:'জমা (৳)',dash_ms_balance:'ব্যালেন্স (৳)',
+            dash_table_rent:'ভাড়া (৳)',dash_table_cook:'খালার বিল (৳)',dash_table_util_others:'ইউটিলিটি (৳)',dash_no_data:'কোনো তথ্য নেই',
             // Expense Today
             dt_title:'আজকের খরচ',dt_banner:'আজকের খরচ',dt_nobody:'কেউ নিয়োগ করা হয়নি',
             dt_unassigned:'নিয়োগবিহীন তারিখ',dt_all_assigned:'সব তারিখ নিয়োগ করা হয়েছে',dt_day:'দিন',
             dt_no_dates:'এখনো কোনো তারিখ নেই — সম্পাদনায় ক্লিক করে নিয়োগ করুন',dt_no_members:'কোনো সদস্য নেই',
             // Mess Management
             mm_title:'মেস ব্যবস্থাপনা',mm_leave:'ছাড়ুন',mm_my_mess:'আমার মেস',mm_mess_id:'মেস আইডি',mm_edit:'সম্পাদনা',
-            mm_tab_members:'সদস্যরা',mm_tab_peoples:'পিপলস',mm_tab_perms:'অনুমতি',
-            mm_members_info:'সদস্যরা হলেন যাদের নামে খাবার, খরচ এবং ব্যালেন্স হিসাব হয়। যারা এই মেসে খায় তাদের সবাইকে যোগ করুন — তাদের অ্যাপ লাগবে না।',
-            mm_add_member:'সদস্য যোগ করুন',mm_add:'যোগ',mm_add_hint:'অনন্য নাম; শুধু অক্ষর, সংখ্যা ও স্পেস (যেমন Ziad1, Ziad2)',
-            mm_total:'মোট মেস সদস্য',mm_no_members:'এখনো কোনো সদস্য নেই',
-            mm_peoples_info:'পিপলসরা অ্যাপ ব্যবহার করে এবং এই মেসে যোগ দিয়েছে। যোগ দেওয়া মানে কাউকে খাবার তালিকায় যোগ করা নয় — সেটির জন্য Members এ যোগ করুন।',
-            mm_no_peoples:'এখনো কোনো পিপলস যোগ দেয়নি',mm_role_manager:'ম্যানেজার',mm_role_you:'আপনি',
-            mm_perms_info:'প্রতিটি পিপলসকে কী করতে দেওয়া হবে — খরচ, টাকা ও খাবার পরিচালনা, তালিকা পরিচালনা। শুধু পিপলসরা এখানে দেখা যায়।',
+            mm_tab_members:'সদস্যরা',mm_tab_peoples:'পিপল',mm_tab_perms:'অনুমতি',
+            mm_members_info:'প্রতিটি সদস্যের খাবার, খরচ ও ব্যালেন্স হিসাব রাখা হয়। যারা এখানে খায় তাদের সবাইকে যোগ করুন — তাদের অ্যাপ লাগবে না।',
+            mm_add_member:'সদস্যের নাম লিখুন',mm_add:'যোগ',mm_add_hint:'অনন্য নাম; শুধু অক্ষর, সংখ্যা ও স্পেস (যেমন Ziad1, Ziad2)',
+            mm_total:'মোট সদস্য',mm_no_members:'এখনো কোনো সদস্য নেই',
+            mm_peoples_info:'যাদের অ্যাপ আছে এবং এই মেসে যোগ দিয়েছে। যোগ দিলে কেউ খাবার তালিকায় যোগ হয় না — সদস্যদের মধ্যে যোগ করুন।',
+            mm_no_peoples:'এখনো কোনো পিপল যোগ দেয়নি',mm_role_manager:'ম্যানেজার',mm_role_you:'আপনি',
+            mm_perms_info:'প্রতিটি মানুষ কী করতে পারবে — খরচ, জমা, খাবার ও তালিকা পরিচালনা। শুধু যোগ দেওয়া মানুষ এখানে দেখা যায়; যারা অ্যাপ খোলেনি তাদের অনুমতি দেওয়ার কিছু নেই।',
             mm_perms_manager_note:'ম্যানেজার সবসময় সব অনুমতি পান।',
-            mm_perm_add_expense:'খরচ পরিচালনা',mm_perm_manage_money:'টাকা পরিচালনা',mm_perm_manage_meals:'খাবার পরিচালনা',
-            mm_perm_manage_perms:'অনুমতি পরিচালনা',mm_perm_manage_people:'পিপলস ও সদস্য পরিচালনা',
-            mm_no_perms:'অনুমতি দেওয়ার জন্য কোনো পিপলস নেই',
+            mm_perm_add_expense:'খরচ পরিচালনা',mm_perm_manage_money:'জমা পরিচালনা',mm_perm_manage_meals:'খাবার পরিচালনা',
+            mm_perm_manage_perms:'অনুমতি পরিচালনা',mm_perm_manage_people:'পিপল ও সদস্য পরিচালনা',
+            mm_no_perms:'অনুমতি দেওয়ার জন্য কোনো পিপল নেই',
             mm_sub:'সদস্য, অনুমতি এবং আপনার মেস কোড।',me_sub:'প্রতিদিন সদস্যদের খাবারের হিসাব।',
             el_sub:'এই মাসের সব খাবার ও ইউটিলিটি খরচ।',mm2_sub:'প্রতিটি সদস্যের জমা ও ব্যালেন্স।',
             // Meal Entry
-            me_title:'খাবার এন্ট্রি',me_current_month:'মাস:',me_view:'দেখুন',
+            me_title:'খাবার রেকর্ড',me_current_month:'মাস:',me_view:'দেখুন',
             me_breakfast:'সকালের নাস্তা',me_lunch:'দুপুরের খাবার',me_dinner:'রাতের খাবার',me_add:'যোগ',
             me_no_members:'কোনো সদস্য নেই',me_error:'লোড হচ্ছে না',
             // Add Meal
@@ -402,19 +402,19 @@ const App = {
             am_add_meal:'যোগ',am_total:'মোট:',am_breakfast:'সকালের নাস্তা',am_lunch:'দুপুরের খাবার',am_dinner:'রাতের খাবার',
             am_no_members:'কোনো সদস্য নেই',
             // Meal Records
-            mr_title:'খাবার রেকর্ড',mr_current_month:'মাস:',mr_loading:'লোড হচ্ছে...',
+            mr_title:'খাবার ইতিহাস',mr_current_month:'মাস:',mr_loading:'লোড হচ্ছে...',
             mr_no_edits:'এই মাসে কোনো খাবার সম্পাদনা নেই',mr_removed_by:'সরানো হয়েছে:',mr_added_by:'যোগ করেছে:',
             mr_meals:'খাবার',mr_removed:'সরানো হয়েছে',mr_added:'যোগ হয়েছে',mr_error:'লোড হচ্ছে না',
             // Expense List
             el_title:'খরচ তালিকা',el_current_month:'মাস:',
             el_tab_meal:'খাবার',el_tab_utility:'ভাড়া, ইউটিলিটি ও অন্যান্য',el_add:'যোগ',
-            el_no_items:'এই মাসে কোনো খরচ নেই',el_item:'আইটেম',el_money_from:'টাকা দিয়েছে',el_total:'মোট',
+            el_no_items:'এই মাসে কোনো খরচ নেই',el_item:'আইটেম',el_money_from:'যিনি দিয়েছেন',el_total:'মোট',
             el_divided_to:'ভাগ করা হয়েছে',el_each:'প্রতি',el_delete:'মুছুন',el_edit:'সম্পাদনা',
             el_each_label:'প্রতি',el_members:'সদস্য',
             // Money Management
-            mm2_title:'টাকা ব্যবস্থাপনা',mm2_current_month:'মাস:',
+            mm2_title:'সদস্যদের জমা',mm2_current_month:'মাস:',
             mm2_tab_meal:'খাবার',mm2_tab_utility:'ভাড়া, ইউটিলিটি ও অন্যান্য',mm2_add:'যোগ',
-            mm2_no_deposits:'এই মাসে কোনো জমা নেই',mm2_money_from:'টাকা দিয়েছে',mm2_amount:'পরিমাণ',
+            mm2_no_deposits:'এই মাসে কোনো জমা নেই',mm2_money_from:'যিনি জমা দিয়েছেন',mm2_amount:'পরিমাণ',
             mm2_delete:'মুছুন',mm2_edit:'সম্পাদনা',
             // Add Expense
             ae_title:'খরচ যোগ',ae_tab_meal:'খাবার',ae_tab_utility:'ভাড়া, ইউটিলিটি ও অন্যান্য',
@@ -480,7 +480,7 @@ const App = {
             prof_account:'অ্যাকাউন্ট',prof_leave_mess:'মেস ছাড়ুন',prof_logout:'সাইন আউট',prof_reset_pwd:'পাসওয়ার্ড রিসেট',prof_delete:'অ্যাকাউন্ট মুছুন',
             prof_more:'আরও',prof_share_app:'অ্যাপ শেয়ার',prof_get_app:'অ্যান্ড্রয়েড অ্যাপ নিন',prof_about:'অ্যাপ সম্পর্কে',prof_contact:'ডেভেলপারের সাথে যোগাযোগ',
             prof_elec_card:'বিদ্যুৎ কার্ড',prof_manage_elec:'DESCO/NESCO অ্যাকাউন্ট যোগ করুন',
-            prof_version:'ভার্সন 1.7.24 (বিল্ড 1105)',
+            prof_version:'ভার্সন 1.7.25 (বিল্ড 1108)',
             prof_update:'অ্যাপ আপডেট',prof_update_available:'আপডেট পাওয়া গেছে',prof_download:'ডাউনলোড অ্যাপ',
             // Duty editor
             de_assign_dates:'তারিখ নির্ধারণ',de_yours:'আপনার',de_taken:'নেওয়া হয়েছে (ক্লিক করে নিন)',de_done:'সম্পন্ন',
@@ -2055,7 +2055,7 @@ const App = {
         document.getElementById('app-screen').classList.toggle('on-bazarnote', page === 'bazarnote');
         document.getElementById('app-screen').classList.toggle('on-monthly', page === 'monthly');
         document.getElementById('app-screen').classList.toggle('on-electricity', page === 'electricity');
-        const titles = { dashboard: this.t('nav_dashboard'), members: this.t('mm_title'), meals: this.t('me_title'), bazaar: this.t('el_title'), balance: this.t('mm2_title'), notices: this.t('nb_title'), monthly: this.t('an_title'), profile: this.t('prof_title'), duty: this.t('dt_title'), bazarnote: this.t('bn_title'), mealhistory: this.t('mr_title'), costtrash: this.t('de_title'), deptrash: this.t('dt2_title') };
+        const titles = { dashboard: this.t('nav_dashboard'), members: this.t('mm_title'), meals: this.t('me_title'), bazaar: this.t('el_title'), balance: this.t('mm2_title'), notices: this.t('nb_title'), monthly: this.t('an_title'), profile: this.t('prof_title'), duty: this.t('dt_title'), bazarnote: this.t('bn_title'), mealhistory: this.t('mr_title'), costhistory: 'Expense History', dephistory: 'Deposit History', noticehistory: 'Notice History', costtrash: this.t('de_title'), deptrash: this.t('dt2_title') };
         const hideTopbar = [];
         document.getElementById('page-title').textContent = titles[page] || page.charAt(0).toUpperCase() + page.slice(1);
         document.querySelector('.topbar').style.display = '';
@@ -2080,6 +2080,9 @@ const App = {
         document.getElementById('app-screen').classList.toggle('on-addcost', page === 'addcost');
         document.getElementById('app-screen').classList.toggle('on-adddeposit', page === 'adddeposit');
         document.getElementById('app-screen').classList.toggle('on-mealhistory', page === 'mealhistory');
+        document.getElementById('app-screen').classList.toggle('on-costhistory', page === 'costhistory');
+        document.getElementById('app-screen').classList.toggle('on-dephistory', page === 'dephistory');
+        document.getElementById('app-screen').classList.toggle('on-noticehistory', page === 'noticehistory');
         document.getElementById('app-screen').classList.toggle('on-costtrash', page === 'costtrash');
         document.getElementById('app-screen').classList.toggle('on-deptrash', page === 'deptrash');
         document.getElementById('app-screen').classList.toggle('on-meals', page === 'meals');
@@ -2097,7 +2100,10 @@ const App = {
         if (page === 'profile') this.loadProfile();
         if (page === 'bazarnote') this.loadBazarNote();
         if (page === 'monthly') this.loadMonthly();
-        if (page === 'mealhistory') this.loadMealHistory();
+        if (page === 'mealhistory') { this._mealHistFilter = 'deleted'; this.loadMealHistory(); }
+        if (page === 'costhistory') { this._costHistFilter = 'deleted'; this.loadCostHistory(); }
+        if (page === 'dephistory') { this._depHistFilter = 'deleted'; this.loadDepHistory(); }
+        if (page === 'noticehistory') { this._noticeHistFilter = 'deleted'; this.loadNoticeHistory(); }
         if (page === 'costtrash') this.loadCostTrash();
         if (page === 'deptrash') this.loadDepTrash();
         this.applyLanguage();
@@ -2124,21 +2130,64 @@ const App = {
                 return `<div class="anotice-card">
                     <p>${this.esc(n.body || '')}</p>
                     <div class="anotice-meta">
-                        <span>${this.esc(n.author || '')}${when ? ' · ' + when : ''}</span>
-                        <button class="anotice-del" onclick="App.deleteNotice('${n.key}')"><span class="material-icons-round">delete</span></button>
+                        <span class="anotice-byline">${this.esc(n.author || '')}${when ? ' · ' + when : ''}</span>
+                        <span class="anotice-actions">
+                            <button class="icon-btn anotice-edit" onclick="App.editNotice('${n.key}')" aria-label="Edit"><span class="material-icons-round">edit</span></button>
+                            <button class="icon-btn anotice-del" onclick="App.deleteNotice('${n.key}')" aria-label="Delete"><span class="material-icons-round">delete</span></button>
+                        </span>
                     </div>
                 </div>`;
             }).join('');
         } catch (e) { console.error('loadNotices error:', e); }
     },
 
-    showNoticeModal() {
-        document.getElementById('modal-title').textContent = 'Pin a notice';
-        document.getElementById('modal-body').innerHTML = `
-            <div class="form-group"><label style="color:#888">Notice for the whole house</label>
-            <textarea id="notice-body" rows="4" placeholder="Write the notice here..."></textarea></div>`;
-        document.getElementById('modal-footer').innerHTML = `<button class="btn-modal-add" onclick="App.saveNotice()">Pin</button>`;
+    async openNoticeHistory() {
+        this.navigate('noticehistory');
+        return;
+        document.getElementById('modal-title').textContent = 'Notice history';
+        let rows = '';
+        try {
+            const noticeData = this._applyPending(`messes/${this.messId}/notices`, await this._dbGet(`messes/${this.messId}/notices`, 'notices'));
+            const arr = Object.entries(noticeData || {}).map(([key, v]) => Object.assign({ key }, v || {}))
+                .sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
+            rows = arr.length ? arr.map(n => {
+                const when = n.createdAt ? new Date(n.createdAt).toLocaleString('en-US', { day: 'numeric', month: 'short', year: 'numeric', hour: 'numeric', minute: '2-digit', hour12: true }) : '';
+                return `<div class="anotice-hist-row">
+                    <p>${this.esc(n.body || '')}</p>
+                    <small>${this.esc(n.author || '')}${when ? ' · ' + when : ''}</small>
+                </div>`;
+            }).join('') : '<p class="anotice-hist-empty">No notices yet</p>';
+        } catch (e) { rows = '<p class="anotice-hist-empty">Could not load history</p>'; }
+        document.getElementById('modal-body').innerHTML = `<div class="anotice-hist-list">${rows}</div>`;
+        document.getElementById('modal-footer').innerHTML = `<div class="modal-confirm-actions"><button class="btn-primary-action" onclick="App.closeModal()">Close</button></div>`;
         this.openModal();
+        document.getElementById('modal').classList.add('notice-mode');
+    },
+
+    showNoticeModal(editKey, currentBody) {
+        this._editingNoticeKey = editKey || null;
+        const editing = !!editKey;
+        this._noticeOrigBody = editing ? (currentBody || '') : '';
+        if (!editing) this._noticeOrigAuthor = '';
+        document.getElementById('modal-title').textContent = editing ? 'Edit notice' : 'Pin a notice';
+        document.getElementById('modal-body').innerHTML = `
+            <p class="anotice-modal-sub">Visible to the whole house</p>
+            <div class="form-group">
+            <textarea id="notice-body" rows="3" placeholder="Write your notice here..."></textarea></div>`;
+        document.getElementById('notice-body').value = currentBody || '';
+        document.getElementById('modal-footer').innerHTML = `<div class="modal-confirm-actions"><button class="btn-cancel" onclick="App.closeModal()">Cancel</button><button class="btn-primary-action" onclick="App.saveNotice()">${editing ? 'Save' : 'Pin'}</button></div>`;
+        this.openModal();
+        document.getElementById('modal').classList.add('notice-mode');
+    },
+
+    async editNotice(key) {
+        let body = '';
+        this._noticeOrigAuthor = '';
+        try {
+            const noticeData = this._applyPending(`messes/${this.messId}/notices`, await this._dbGet(`messes/${this.messId}/notices`, 'notices'));
+            if (noticeData && noticeData[key]) { body = noticeData[key].body || ''; this._noticeOrigAuthor = noticeData[key].author || ''; }
+        } catch (e) {}
+        this.showNoticeModal(key, body);
     },
 
     async saveNotice() {
@@ -2146,26 +2195,61 @@ const App = {
         const body = document.getElementById('notice-body').value.trim();
         if (!body) { this.toast('Write something first', 'error'); return; }
         const offline = this._offline();
-        this._saveWrite(`messes/${this.messId}/notices`, {
-            body,
-            author: this.currentUser?.displayName || 'Manager',
-            createdAt: Date.now()
-        }, 'push');
+        const editKey = this._editingNoticeKey;
+        this._editingNoticeKey = null;
+        if (editKey) {
+            const oldBody = this._noticeOrigBody || '';
+            const author = this._noticeOrigAuthor || this.currentUser?.displayName || 'Manager';
+            const userName = this.currentUser?.displayName || 'Manager';
+            // An offline-only row is changed in the queue; a server row is updated.
+            if (!this._editPendingWrite(editKey, { body })) {
+                this._saveWrite(`messes/${this.messId}/notices/${editKey}`, { body, editedAt: Date.now() }, 'update');
+            }
+            if (body !== oldBody) {
+                this._saveWrite(`messes/${this.messId}/noticeHistory`, {
+                    action: 'edited', noticeKey: editKey, body, previousBody: oldBody,
+                    author, user: userName, createdAt: Date.now()
+                }, 'push');
+            }
+            this._noticeOrigBody = '';
+            this._noticeOrigAuthor = '';
+        } else {
+            this._saveWrite(`messes/${this.messId}/notices`, {
+                body,
+                author: this.currentUser?.displayName || 'Manager',
+                createdAt: Date.now()
+            }, 'push');
+        }
         this.closeModal();
         this._cacheClearAll();
         this.loadNotices();
         if (offline) this.toast('Saved offline. Syncs when online', 'info');
-        else this.toast('Notice pinned!', 'success');
+        else this.toast(editKey ? 'Notice updated' : 'Notice pinned!', 'success');
     },
 
     async deleteNotice(key) {
         if (!confirm('Remove this notice?')) return;
+        const userName = this.currentUser?.displayName || 'Manager';
+        let n = null;
+        try {
+            const noticeData = this._applyPending(`messes/${this.messId}/notices`, await this._dbGet(`messes/${this.messId}/notices`, 'notices'));
+            if (noticeData && noticeData[key]) n = noticeData[key];
+        } catch (e) {}
+        const logDel = async () => {
+            if (!n) return;
+            await this._saveWrite(`messes/${this.messId}/noticeHistory`, {
+                action: 'removed', noticeKey: key, body: n.body || '', author: n.author || '',
+                user: userName, createdAt: Date.now()
+            }, 'push');
+        };
         if (this._dropPendingWrite(key)) {
+            await logDel();
             this._cacheClearAll(); this.loadNotices(); this.toast('Notice removed', 'success');
             return;
         }
         try {
             await this._saveWrite(`messes/${this.messId}/notices/${key}`, null, 'remove');
+            await logDel();
             this._cacheClearAll(); this.loadNotices(); this.toast('Notice removed', 'success');
         } catch (e) { this.toast(this.errText(e), 'error'); }
     },
@@ -2794,11 +2878,11 @@ const App = {
             const allKeys = Object.keys(members);
             const mids = allKeys.filter(id => !id.startsWith('member_') && (members[id] || {}).status !== 'pending');
             mids.sort((a, b) => ((members[a] || {}).name || '').localeCompare((members[b] || {}).name || ''));
-            if (!mids.length) { div.innerHTML = '<p class="empty-state" style="padding:20px;text-align:center;color:#999">No peoples to set permissions for</p>'; return; }
+            if (!mids.length) { div.innerHTML = '<p class="empty-state" style="padding:20px;text-align:center;color:#999">No people to set permissions for</p>'; return; }
             const pSnap = await db.ref(`messes/${this.messId}/permissions`).once('value');
             const perms = pSnap.val() || {};
             const permKeys = ['bazarEntry', 'moneyManage', 'mealEntry', 'togglePerms', 'manage'];
-            const permLabels = ['Manage Expenses', 'Manage Money', 'Manage Meals', 'Manage Permissions', 'Manage People & Members'];
+            const permLabels = ['Manage Expenses', 'Manage Deposits', 'Manage Meals', 'Manage Permissions', 'Manage People & Members'];
             const colors = ['#E53935','#1565C0','#2E7D32','#FF9800','#7B1FA2','#00838F'];
             const iAmAdmin = this.userRole === 'admin';
             const iCanToggle = iAmAdmin || this.canDo('togglePerms');
@@ -3259,12 +3343,14 @@ https://u2l.ai/MessManager
             document.getElementById('dash-lunch').textContent = ln;
             document.getElementById('dash-dinner').textContent = dn;
 
-            let preview = 'Pin a notice for the whole house';
+            // Set after applyLanguage() at the end of this function: the element
+            // has data-lang-key, so applyLanguage() would write the empty default
+            // over the pinned notice.
+            let noticePreview = '';
             if (noticesData && Object.keys(noticesData).length) {
                 const entries = Object.entries(noticesData).sort((a, b) => ((a[1]?.createdAt || 0) - (b[1]?.createdAt || 0)));
-                if (entries.length) { const v = entries[entries.length - 1][1]; preview = v.body || v.title || preview; }
+                if (entries.length) { const v = entries[entries.length - 1][1]; noticePreview = v.body || v.title || ''; }
             }
-            document.getElementById('dash-notice-preview').textContent = preview;
 
             let bazTotal = 0;
             let specialExpenseTotal = 0;
@@ -3483,6 +3569,7 @@ https://u2l.ai/MessManager
             utilRows.innerHTML = utilHtml || '<tr><td colspan="6" class="empty-state">No data</td></tr>';
             this._applyUtilityPrefs();
             this.applyLanguage();
+            if (noticePreview) document.getElementById('dash-notice-preview').textContent = noticePreview;
             this.loadJoinRequests(members);
             this._hideSplash();
         } catch (e) { dashFailed = true; console.error('loadDashboard error:', e); this._hideSplash(); }
@@ -4008,7 +4095,7 @@ https://u2l.ai/MessManager
                 requestAnimationFrame(() => {
                     // The View header spans both sticky columns, so its width is
                     // the full left offset that the day cells scroll under.
-                    const stickyTotal = scroll.querySelector('th.am-col-view')?.offsetWidth || 180;
+                    const stickyTotal = scroll.querySelector('th.am-col-view')?.offsetWidth || 220;
                     const viewWidth = scroll.clientWidth - stickyTotal;
                     const cellCenter = todayTh.offsetLeft + todayTh.offsetWidth / 2 - stickyTotal;
                     scroll.scrollLeft = Math.max(0, cellCenter - viewWidth / 2);
@@ -4116,14 +4203,17 @@ https://u2l.ai/MessManager
         const memberNames = this._aamMembers.map(m => m.name);
         if (!this._aamSpecialMoneyBy) this._aamSpecialMoneyBy = 'Manager';
         this._aamData = {};
+        this._aamOriginal = {};
         this._aamOrphans = [];
         const existing = await this._mealsForDay(this._aamDate);
         this._aamMembers.forEach(m => {
             const em = existing[m.name] || {};
-            this._aamData[m.name] = {
+            const vals = {
                 breakfast: em.breakfast || 0, lunch: em.lunch || 0,
                 dinner: em.dinner || 0, special: em.special || 0
             };
+            this._aamData[m.name] = Object.assign({}, vals);
+            this._aamOriginal[m.name] = vals;
         });
         const curNameSet = new Set(this._aamMembers.map(m => m.name));
         Object.keys(existing)
@@ -4425,7 +4515,7 @@ https://u2l.ai/MessManager
     async aamSave() {
         if (!this.messId || !this._aamData) return;
         const dateKey = this._aamDate;
-        let normalMeals = 0, normalMembers = 0, specialMeals = 0, specialMembers = 0;
+        let normalMeals = 0, normalMembers = 0, specialMeals = 0, specialMembers = 0, removedMembers = 0;
         const offline = this._offline();
         const writes = [];
         const userName = this.currentUser?.displayName || 'Unknown';
@@ -4441,25 +4531,49 @@ https://u2l.ai/MessManager
             if (c > 0) { specialCounts[name] = c; specialCountTotal += c; }
         });
         if (specialAmount > 0 && !specialCountTotal) { this.toast('Set special meal count to divide the cost', 'error'); return; }
+        const orig = this._aamOriginal || {};
         for (const [name, m] of Object.entries(this._aamData)) {
-            if (m.breakfast || m.lunch || m.dinner || m.special) {
-                const mealPayload = { lunch: m.lunch, dinner: m.dinner, breakfast: m.breakfast };
-                if (m.special !== undefined) mealPayload.special = m.special || 0;
-                writes.push(this._saveWrite(`messes/${this.messId}/meals/${dateKey}/${name}`, mealPayload, 'update'));
-                const meals = [];
-                if (m.breakfast) meals.push('Breakfast');
-                if (m.lunch) meals.push('Lunch');
-                if (m.dinner) meals.push('Dinner');
-                if (m.special) meals.push('Special');
+            const after = { breakfast: m.breakfast || 0, lunch: m.lunch || 0, dinner: m.dinner || 0, special: m.special || 0 };
+            const before = orig[name] || { breakfast: 0, lunch: 0, dinner: 0, special: 0 };
+            const oldTotal = (before.breakfast || 0) + (before.lunch || 0) + (before.dinner || 0) + (before.special || 0);
+            const newTotal = after.breakfast + after.lunch + after.dinner + after.special;
+            if (!oldTotal && !newTotal) continue;
+            const changed = [];
+            if (after.breakfast !== (before.breakfast || 0)) changed.push('Breakfast');
+            if (after.lunch !== (before.lunch || 0)) changed.push('Lunch');
+            if (after.dinner !== (before.dinner || 0)) changed.push('Dinner');
+            if (after.special !== (before.special || 0)) changed.push('Special');
+            const mealPayload = { lunch: after.lunch, dinner: after.dinner, breakfast: after.breakfast, special: after.special };
+            writes.push(this._saveWrite(`messes/${this.messId}/meals/${dateKey}/${name}`, mealPayload, 'update'));
+            if (oldTotal > 0) {
+                // Compare with the saved counts for this date.
+                // Log only when a count changed; skip when the save has no change.
+                if (changed.length) {
+                    if (newTotal === 0) {
+                        writes.push(this._saveWrite(`messes/${this.messId}/mealHistory`, {
+                            member: name, date: dateKey, type: changed.join(', '),
+                            count: oldTotal, before, after,
+                            action: 'removed', user: userName, createdAt: Date.now()
+                        }, 'push'));
+                        removedMembers++;
+                    } else {
+                        writes.push(this._saveWrite(`messes/${this.messId}/mealHistory`, {
+                            member: name, date: dateKey, type: changed.join(', '),
+                            count: newTotal, previous: oldTotal, before, after,
+                            action: 'edited', user: userName, createdAt: Date.now()
+                        }, 'push'));
+                    }
+                }
+            } else if (newTotal > 0) {
                 writes.push(this._saveWrite(`messes/${this.messId}/mealHistory`, {
-                    member: name, date: dateKey, type: meals.join(', '),
-                    count: (m.breakfast || 0) + (m.lunch || 0) + (m.dinner || 0) + (m.special || 0),
+                    member: name, date: dateKey, type: changed.join(', '),
+                    count: newTotal, before, after,
                     action: 'added', user: userName, createdAt: Date.now()
                 }, 'push'));
-                const nb = (m.breakfast || 0) + (m.lunch || 0) + (m.dinner || 0);
-                if (nb) { normalMeals += nb; normalMembers++; }
-                if (m.special) { specialMeals += m.special; specialMembers++; }
             }
+            const nb = after.breakfast + after.lunch + after.dinner;
+            if (nb) { normalMeals += nb; normalMembers++; }
+            if (after.special) { specialMeals += after.special; specialMembers++; }
         }
         if (specialAmount > 0) {
             if (!this.canDo('bazarEntry')) {
@@ -4490,7 +4604,7 @@ https://u2l.ai/MessManager
 
             }
         }
-        if (!normalMembers && !specialMembers) { this.toast('Set at least one meal', 'error'); return; }
+        if (!normalMembers && !specialMembers && !removedMembers) { this.toast('Set at least one meal', 'error'); return; }
         // Close first and write afterwards: the form never waits on the network.
         try { this.closeModal(); } catch (e) {}
         this._skipCache.add('meals_month');
@@ -4501,6 +4615,7 @@ https://u2l.ai/MessManager
             const msgs = [];
             if (normalMembers) msgs.push(`Saved ${plural(normalMeals, 'meal')} for ${plural(normalMembers, 'member')}.`);
             if (specialMembers) msgs.push(`Saved ${plural(specialMeals, 'special meal')} for ${plural(specialMembers, 'member')}.`);
+            if (removedMembers) msgs.push(`Removed meals for ${plural(removedMembers, 'member')}.`);
             Promise.allSettled(writes).then(() => msgs.forEach(m => this.toast(m, 'success')));
         }
         this.navigate('meals');
@@ -4536,7 +4651,8 @@ https://u2l.ai/MessManager
             await this._saveWrite(`messes/${this.messId}/meals/${dateKey}/${memberName}/${mealType}`, 0, 'set');
             await this._saveWrite(`messes/${this.messId}/mealHistory`, ({
                 member: memberName, date: dateKey, type: typeLabel,
-                count: currentVal, action: 'removed', user: userName, createdAt: Date.now()
+                count: currentVal, counts: { [mealType]: currentVal },
+                action: 'removed', user: userName, createdAt: Date.now()
             }));
             this.toast(`${typeLabel} deleted for ${memberName}`, 'success');
             this._skipCache.add('meals_month');
@@ -4554,7 +4670,8 @@ https://u2l.ai/MessManager
             await this._saveWrite(`messes/${this.messId}/meals/${dateKey}/${memberName}/special`, 0, 'set');
             await this._saveWrite(`messes/${this.messId}/mealHistory`, ({
                 member: memberName, date: dateKey, type: 'Special',
-                count: count, action: 'removed', user: userName, createdAt: Date.now()
+                count: count, counts: { special: count },
+                action: 'removed', user: userName, createdAt: Date.now()
             }));
             this.toast(`Special meal deleted for ${memberName}`, 'success');
             this._skipCache.add('meals_month');
@@ -4741,7 +4858,7 @@ https://u2l.ai/MessManager
                     <span class="toggle"><input type="checkbox" id="util-${r.k}" ${p[r.k] ? 'checked' : ''}><span class="toggle-slider"></span></span>
                 </label>`).join('')}
             </div>`;
-        document.getElementById('modal-title').textContent = 'Customise table';
+        document.getElementById('modal-title').textContent = 'Customize table';
         document.getElementById('modal-footer').innerHTML = '';
         document.getElementById('modal-overlay').classList.add('active');
         rows.forEach(r => {
@@ -4779,7 +4896,7 @@ https://u2l.ai/MessManager
                     <span class="toggle"><input type="checkbox" id="msum-${r.k}" ${p[r.k] ? 'checked' : ''}><span class="toggle-slider"></span></span>
                 </label>`).join('')}
             </div>`;
-        document.getElementById('modal-title').textContent = 'Customise table';
+        document.getElementById('modal-title').textContent = 'Customize table';
         document.getElementById('modal-footer').innerHTML = '';
         document.getElementById('modal-overlay').classList.add('active');
         rows.forEach(r => {
@@ -4871,53 +4988,477 @@ https://u2l.ai/MessManager
         document.getElementById('view-sp').onchange = apply;
     },
 
+    _mealHistFilter: 'deleted',
+    setMealHistFilter(filter) {
+        if (!['added', 'edited', 'deleted'].includes(filter)) return;
+        this._mealHistFilter = filter;
+        document.querySelectorAll('#mealhist-filters .amhist-filter').forEach(b => b.classList.toggle('active', b.dataset.filter === filter));
+        this.loadMealHistory();
+    },
+
+    // Full meal history for all dates: Added / Edited / Deleted tabs, newest first.
     async loadMealHistory() {
         if (!this.messId) return;
-        const sm = this.getSelMonth();
-        const month = sm.key;
-        document.getElementById('mealhist-month').textContent = this.fmtMonth(sm.date);
+        const filter = this._mealHistFilter || 'deleted';
+        document.querySelectorAll('#mealhist-filters .amhist-filter').forEach(b => b.classList.toggle('active', b.dataset.filter === filter));
         const div = document.getElementById('mealhist-list');
         div.innerHTML = '<p class="empty-state">Loading...</p>';
         try {
             const histData = this._applyPending(`messes/${this.messId}/mealHistory`, await this._dbGet(`messes/${this.messId}/mealHistory`, 'mealHistory'));
+            const norm = v => (v && v.action === 'removed') ? 'deleted' : (v && v.action === 'edited' ? 'edited' : 'added');
+            const viewHide = this._mealViewHide() || {};
+            const typeCols = [
+                ['breakfast', 'Breakfast', '☕', 'amh-bf'],
+                ['lunch', 'Lunch', '🍔', 'amh-lc'],
+                ['dinner', 'Dinner', '🍽', 'amh-dn'],
+                ['special', 'Special', '⭐', 'amh-sp']
+            ];
+            // Hidden meal types (View settings) do not show in history.
+            const visibleTypes = typeCols.filter(c => !viewHide[c[0]]);
+            const hiddenLabels = new Set(typeCols.filter(c => viewHide[c[0]]).map(c => c[1].toLowerCase()));
+            const visTypeStr = v => (v.type || '').split(',').map(s => s.trim()).filter(s => s && !hiddenLabels.has(s.toLowerCase())).join(', ');
+            // Only show history for the selected month.
+            const selMonth = this.getSelMonth();
+            const monthKey = selMonth.key;
             const entries = Object.entries(histData)
-                .filter(([, v]) => v.date && v.date.startsWith(month))
+                .filter(([, v]) => {
+                    if (!v || norm(v) !== filter) return false;
+                    if (!v.date || !String(v.date).startsWith(monthKey)) return false;
+                    // A record that only touches hidden meal types stays out of history.
+                    if ((v.type || '').trim() && !visTypeStr(v)) return false;
+                    return true;
+                })
                 .sort((a, b) => (b[1].createdAt || 0) - (a[1].createdAt || 0));
-            if (!entries.length) { div.innerHTML = '<p class="empty-state">No meal edits this month</p>'; return; }
-            let html = '';
+            if (!entries.length) {
+                const none = { added: 'No added meals this month', edited: 'No edited meals this month', deleted: 'No deleted meals this month' };
+                div.innerHTML = `<p class="empty-state">${none[filter]}</p>`;
+                return;
+            }
+            // All members for the mini table, and saved meals for each entry date.
+            let membersObj = {};
+            try { membersObj = (await this._cachedMembers()) || {}; } catch (e) { membersObj = {}; }
+            const baseMembers = Object.keys(membersObj)
+                .filter(id => id.startsWith('member_'))
+                .map(id => (membersObj[id] || {}).name || 'Unknown')
+                .sort((a, b) => a.localeCompare(b));
+            const dayCache = {};
+            for (const [, v] of entries) {
+                if (!v.date || dayCache[v.date] !== undefined) continue;
+                try { dayCache[v.date] = (await this._mealsForDay(v.date)) || {}; } catch (e) { dayCache[v.date] = {}; }
+            }
+            const countMap = o => ({
+                breakfast: o.breakfast || 0, lunch: o.lunch || 0,
+                dinner: o.dinner || 0, special: o.special || 0
+            });
+            const legacyCounts = v => {
+                const labels = (v.type || '').split(',').map(s => s.trim().toLowerCase()).filter(Boolean);
+                if (labels.length === 1 && typeCols.some(c => c[0] === labels[0])) {
+                    const o = { breakfast: 0, lunch: 0, dinner: 0, special: 0 };
+                    o[labels[0]] = v.count || 0;
+                    return o;
+                }
+                return null;
+            };
+            // Edited box: old→new (e.g. 1→2, 1→0). Deleted box: old→ (empty after arrow).
+            const chgHtml = (from, to, del) => `<span class="amh-chg${del ? ' del' : ''}"><span class="from">${from}</span><span class="arw">→</span>${del ? '' : `<span class="to">${to}</span>`}</span>`;
+            const valCell = (html, cls) => `<td class="amh-val-td${cls || ''}">${html}</td>`;
+
+            // One card per meal date and user: same date changes by different users stay separate.
+            const groups = {};
             entries.forEach(([k, v]) => {
-                const d = new Date(v.createdAt || 0);
-                const dateStr = d.toLocaleString('en', { day: 'numeric', month: 'short', year: 'numeric' });
-                const timeStr = d.toLocaleString('en', { hour: 'numeric', minute: '2-digit', hour12: true });
-                const typeColor = (v.type || '').includes('Lunch') ? '#2E7D32' : (v.type || '').includes('Dinner') ? '#1565C0' : '#E65100';
-                const actionIcon = v.action === 'removed' ? 'remove_circle' : 'check_circle';
-                const actionColor = v.action === 'removed' ? '#D32F2F' : typeColor;
+                const dk = `${v.date || ''}|${v.user || ''}`;
+                if (!groups[dk]) groups[dk] = [];
+                groups[dk].push([k, v]);
+            });
+            const dayGroups = Object.keys(groups).map(gk => {
+                const items = groups[gk].slice().sort((a, b) => (a[1].createdAt || 0) - (b[1].createdAt || 0));
+                const latest = items[items.length - 1][1];
+                return { dateKey: latest.date || '', items, latest, latestAt: latest.createdAt || 0 };
+            }).sort((a, b) => b.latestAt - a.latestAt);
+            let html = '';
+            dayGroups.forEach(g => {
+                const dateKey = g.dateKey;
+                const items = g.items; // oldest to newest
+                const latest = g.latest;
+                const act = norm(latest);
+                const actColor = act === 'deleted' ? '#D32F2F' : act === 'edited' ? '#1565C0' : '#2E7D32';
+                const actLabel = act === 'deleted' ? 'Deleted' : act === 'edited' ? 'Edited' : 'Added';
+                const actVerb = act === 'deleted' ? 'Deleted by:' : act === 'edited' ? 'Edited by:' : 'Added by:';
+                const created = new Date(latest.createdAt || 0);
+                const dateStr = created.toLocaleString('en', { day: 'numeric', month: 'short', year: 'numeric' });
+                const timeStr = created.toLocaleString('en', { hour: 'numeric', minute: '2-digit', hour12: true });
+                const mealDate = dateKey ? new Date(dateKey + 'T00:00:00').toLocaleDateString('en', { day: 'numeric', month: 'short', year: 'numeric' }) : '';
+                const users = [...new Set(items.map(([, v]) => v.user).filter(Boolean))];
+                const userStr = users.length ? users.join(', ') : '?';
+                const changedMembers = [...new Set(items.map(([, v]) => v.member).filter(Boolean))];
+                const typeLabels = [];
+                items.forEach(([, v]) => {
+                    visTypeStr(v).split(',').map(s => s.trim()).forEach(s => { if (s && !typeLabels.includes(s)) typeLabels.push(s); });
+                });
+                const shownType = typeLabels.join(', ') || '?';
+                const typeColor = shownType.includes('Lunch') ? '#2E7D32' : shownType.includes('Dinner') ? '#1565C0' : shownType.includes('Special') ? '#6a1b9a' : '#E65100';
+                // Day data by member and type.
+                const editByMember = {};
+                const delByMember = {};
+                const addByMember = {};
+                const legacyTotals = {};
+                items.forEach(([, v]) => {
+                    const m = v.member || '?';
+                    if (act === 'edited') {
+                        if (v.before && v.after) {
+                            const b = countMap(v.before), a = countMap(v.after);
+                            if (!editByMember[m]) editByMember[m] = { before: b, after: a };
+                            else editByMember[m].after = a;
+                        } else if (!editByMember[m] && !legacyTotals[m]) {
+                            legacyTotals[m] = { count: v.count || 0 };
+                        }
+                    } else if (act === 'deleted') {
+                        const c = v.before ? countMap(v.before) : (v.counts ? countMap(v.counts) : legacyCounts(v));
+                        if (c) {
+                            if (!delByMember[m]) delByMember[m] = countMap({});
+                            ['breakfast', 'lunch', 'dinner', 'special'].forEach(t => {
+                                if (c[t]) delByMember[m][t] = (delByMember[m][t] || 0) + c[t];
+                            });
+                        } else if (!delByMember[m] && !legacyTotals[m]) {
+                            legacyTotals[m] = { count: v.count || 0 };
+                        }
+                    } else {
+                        const c = v.after ? countMap(v.after) : (v.counts ? countMap(v.counts) : legacyCounts(v));
+                        if (c) addByMember[m] = c;
+                        else if (!addByMember[m] && !legacyTotals[m]) legacyTotals[m] = { count: v.count || 0 };
+                    }
+                });
+                // Total meals touched on this day for the active tab.
+                let dayMealCount = 0;
+                if (act === 'edited') {
+                    Object.values(editByMember).forEach(ed => { visibleTypes.forEach(c => { dayMealCount += ed.after[c[0]] || 0; }); });
+                } else if (act === 'deleted') {
+                    Object.values(delByMember).forEach(dm => { visibleTypes.forEach(c => { dayMealCount += dm[c[0]] || 0; }); });
+                } else {
+                    Object.values(addByMember).forEach(am => { visibleTypes.forEach(c => { dayMealCount += am[c[0]] || 0; }); });
+                }
+                Object.values(legacyTotals).forEach(x => { dayMealCount += x.count || 0; });
+                // Columns = all members (Name); rows = visible meal types (Type).
+                const day = dayCache[dateKey] || {};
+                const members = baseMembers.slice();
+                const addMember = n => { if (n && n !== 'Manager' && !members.includes(n)) members.push(n); };
+                changedMembers.forEach(addMember);
+                Object.keys(day).forEach(n => {
+                    if (n === 'Manager' || members.includes(n)) return;
+                    const dm = day[n] || {};
+                    if ((dm.breakfast || 0) + (dm.lunch || 0) + (dm.dinner || 0) + (dm.special || 0) > 0) members.push(n);
+                });
+                if (!members.length) members.push('?');
+                const memberRows = members.map(name => {
+                    const baseMap = countMap(day[name] || {});
+                    const cells = visibleTypes.map((c, colIdx) => {
+                        const key = c[0];
+                        let cellHtml = '', cls = '';
+                        if (act === 'edited') {
+                            const ed = editByMember[name];
+                            if (ed) {
+                                const b = ed.before[key] || 0, a = ed.after[key] || 0;
+                                if (b !== a) cellHtml = chgHtml(b, a);
+                                else cellHtml = a || '';
+                            } else if (baseMap[key]) {
+                                cellHtml = baseMap[key];
+                            } else if (legacyTotals[name] && colIdx === 0) {
+                                cellHtml = legacyTotals[name].count || '';
+                            }
+                        } else if (act === 'deleted') {
+                            const dm = delByMember[name];
+                            const n = dm ? (dm[key] || 0) : 0;
+                            if (n) {
+                                cellHtml = chgHtml(n, 0, true); cls = ' del';
+                            } else if (baseMap[key]) {
+                                cellHtml = baseMap[key];
+                            } else if (legacyTotals[name] && colIdx === 0) {
+                                cellHtml = chgHtml(legacyTotals[name].count || 0, 0, true); cls = ' del';
+                            }
+                        } else {
+                            const am = addByMember[name];
+                            if (am) {
+                                const n = am[key] || 0;
+                                if (n) cellHtml = n;
+                                else if (baseMap[key]) cellHtml = baseMap[key];
+                            } else if (baseMap[key]) {
+                                cellHtml = baseMap[key];
+                            } else if (legacyTotals[name] && colIdx === 0) {
+                                cellHtml = legacyTotals[name].count || '';
+                            }
+                        }
+                        return valCell(cellHtml, cls || (cellHtml ? '' : ' zero'));
+                    }).join('');
+                    return `<tr><td class="amh-member-td">${this.esc(name)}</td>${cells}</tr>`;
+                }).join('');
+                const typeHeads = visibleTypes.map(c => `<th class="amh-type-th ${c[3]}"><span class="amh-ico">${c[2]}</span><span class="amh-lbl">${c[1]}</span></th>`).join('');
+                const miniHtml = visibleTypes.length ? `<div class="amealhist-mini"><table class="ameal-table amh-table"><thead><tr>
+                        <th class="amh-corner"><span class="amh-corner-type">Type</span><span class="amh-corner-name">Name</span></th>
+                        ${typeHeads}
+                    </tr></thead><tbody>${memberRows}</tbody></table></div>` : '';
                 html += `<div class="amealhist-card" onclick="this.classList.toggle('expanded')">
                     <div class="amealhist-row">
                         <div class="amealhist-left">
-                            <span class="amealhist-name">${this.esc(v.member || '?')}</span>
-                            <span class="amealhist-dot" style="background:${actionColor}"></span>
-                            <span class="amealhist-type" style="color:${typeColor}">${this.esc(v.type || '?')}</span>
-                            <span class="amealhist-count">${v.count || 0} meal${v.count !== 1 ? 's' : ''}</span>
+                            <span class="amealhist-daydate">Meal date: ${mealDate || '—'}</span>
+                            <span class="amealhist-count">· ${dayMealCount} meal${dayMealCount === 1 ? '' : 's'}</span>
                         </div>
                         <div class="amealhist-right">
-                            <span class="amealhist-user">${v.action === 'removed' ? 'Removed by:' : 'Added by:'} ${this.esc(v.user || '?')}</span>
+                            <span class="amealhist-user" style="color:${actColor}">${actVerb} ${this.esc(userStr)}</span>
                             <span class="amealhist-date">${dateStr} ${timeStr}</span>
                         </div>
                         <span class="material-icons-round ameatlhist-chevron">expand_more</span>
                     </div>
                     <div class="amealhist-detail">
-                        <div class="amealhist-detail-row">
-                            <span class="amealhist-dot ${v.action === 'removed' ? 'red' : 'green'}"></span>
-                            <span>${v.action === 'removed' ? 'Removed' : 'Added'} by: <strong>${this.esc(v.user || '?')}</strong></span>
-                            <span> · ${dateStr} ${timeStr}</span>
-                        </div>
-                        <div class="amealhist-detail-info">${this.esc(v.type || '?')} — ${v.count || 0} meal(s)</div>
+                        ${miniHtml}
                     </div>
                 </div>`;
             });
             div.innerHTML = html;
         } catch (e) { console.error('loadMealHistory error:', e); div.innerHTML = '<p class="empty-state">Error loading</p>'; }
+    },
+
+    _histMonthMatch(v, monthKey) {
+        if (v && v.date) return String(v.date).startsWith(monthKey);
+        const at = (v && (v.deletedAt || v.createdAt)) || 0;
+        if (!at) return false;
+        try { return new Date(at).toISOString().startsWith(monthKey); } catch (e) { return false; }
+    },
+    _syncHistTabs(id, filter) {
+        document.querySelectorAll('#' + id + ' .amhist-filter').forEach(b => {
+            b.classList.toggle('active', (b.getAttribute('data-filter') || '') === filter);
+        });
+    },
+    _costHistFilter: 'deleted',
+    setCostHistFilter(filter) {
+        if (filter !== 'edited' && filter !== 'deleted') return;
+        this._costHistFilter = filter;
+        this._syncHistTabs('costhist-filters', filter);
+        this.loadCostHistory();
+    },
+    async loadCostHistory() {
+        if (!this.messId) return;
+        const filter = this._costHistFilter || 'deleted';
+        this._syncHistTabs('costhist-filters', filter);
+        const div = document.getElementById('costhist-list');
+        if (!div) return;
+        div.innerHTML = '<p class="empty-state">Loading...</p>';
+        try {
+            const monthKey = this.getSelMonth().key;
+            const edited = filter === 'edited';
+            const path = edited ? `messes/${this.messId}/costHistory` : `messes/${this.messId}/costTrash`;
+            const data = this._applyPending(path, (await this._dbGet(path, edited ? 'costHistory' : 'costTrash')) || {});
+            const rows = Object.entries(data || {}).map(([k, v]) => Object.assign({ _key: k }, v || {}))
+                .filter(v => this._histMonthMatch(v, monthKey))
+                .sort((a, b) => ((b.createdAt || b.deletedAt || 0) - (a.createdAt || a.deletedAt || 0)));
+            if (!rows.length) { div.innerHTML = `<p class="empty-state">No ${filter} expenses this month</p>`; return; }
+            const actColor = edited ? '#1565C0' : '#D32F2F';
+            const actVerb = edited ? 'Edited by:' : 'Deleted by:';
+            const money = n => '৳' + Number(n || 0).toLocaleString('en-US', { maximumFractionDigits: 2 });
+            let html = '';
+            rows.forEach(v => {
+                const when = v.createdAt || v.deletedAt || Date.now();
+                const d = new Date(when);
+                const dateStr = d.toLocaleString('en', { day: 'numeric', month: 'short', year: 'numeric' });
+                const timeStr = d.toLocaleString('en', { hour: 'numeric', minute: '2-digit', hour12: true });
+                const user = edited ? (v.user || '?') : (v.deletedBy || '?');
+                const cat = v.category === 'utility' ? 'utility' : 'bazar';
+                const catLabel = cat === 'utility' ? 'Rent, Utilities & Others' : 'Meal';
+                const cost = Number(v.cost || 0);
+                const prevCost = Number(v.previousCost != null ? v.previousCost : (v.before && v.before.cost) || 0);
+                const expDate = v.date ? new Date(v.date + 'T00:00:00').toLocaleDateString('en', { day: 'numeric', month: 'short', year: 'numeric' }) : '—';
+                const costChanged = edited && Math.round(prevCost * 100) !== Math.round(cost * 100);
+                const amountTop = costChanged ? `${money(prevCost)} → ${money(cost)}` : money(cost);
+                const amountDetail = amountTop;
+                const b = v.before || null;
+                const curName = v.name || 'Expense';
+                const itemLine = (edited && b && b.name && b.name !== v.name)
+                    ? `${this.esc(b.name)} → ${this.esc(curName)}` : this.esc(curName);
+                const curFrom = v.memberId || (b && b.memberId) || '—';
+                const moneyFromLine = (edited && b && b.memberId && String(b.memberId) !== String(v.memberId || ''))
+                    ? `${this.esc(b.memberId)} → ${this.esc(v.memberId || '—')}` : this.esc(curFrom);
+                let changes = '';
+                if (edited && b) {
+                    if ((b.category || 'bazar') !== cat) changes += `<div class="amealhist-detail-info"><strong>Type:</strong> ${b.category === 'utility' ? 'Rent, Utilities & Others' : 'Meal'} → ${catLabel}</div>`;
+                    if ((b.date || '') !== (v.date || '')) changes += `<div class="amealhist-detail-info"><strong>Date:</strong> ${b.date || '—'} → ${v.date || '—'}</div>`;
+                }
+                const itemsHtml = (Array.isArray(v.items) && v.items.length)
+                    ? `<div class="amealhist-detail-info"><strong>Items:</strong> ${this.esc(v.items.map(it => `${it.name || ''}${it.cost ? ' ৳' + it.cost : ''}`).join(', '))}</div>`
+                    : '';
+                html += `<div class="amealhist-card" onclick="this.classList.toggle('expanded')">
+                    <div class="amealhist-row">
+                        <div class="amealhist-left">
+                            <span class="amealhist-name">${this.esc(v.name || 'Expense')}</span>
+                            <span class="amealhist-dot" style="background:${actColor}"></span>
+                            <span class="amealhist-type" style="color:${actColor};font-size:13px">${amountTop}</span>
+                            <span class="amealhist-count">${catLabel}</span>
+                        </div>
+                        <div class="amealhist-right">
+                            <span class="amealhist-user" style="color:${actColor}">${actVerb} ${this.esc(user)}</span>
+                            <span class="amealhist-date">${dateStr} ${timeStr}</span>
+                        </div>
+                        <span class="material-icons-round ameatlhist-chevron">expand_more</span>
+                    </div>
+                    <div class="amealhist-detail">
+                        <div class="amealhist-detail-info"><strong>Item:</strong> ${itemLine}</div>
+                        <div class="amealhist-detail-info"><strong>Paid by:</strong> ${moneyFromLine}</div>
+                        <div class="amealhist-detail-info"><strong>Expense date:</strong> ${expDate}</div>
+                        <div class="amealhist-detail-info"><strong>Amount:</strong> ${amountDetail}</div>
+                        <div class="amealhist-detail-info"><strong>Type:</strong> ${catLabel}</div>
+                        ${changes}
+                        ${itemsHtml}
+                    </div>
+                </div>`;
+            });
+            div.innerHTML = html;
+        } catch (e) { console.error('loadCostHistory error:', e); div.innerHTML = '<p class="empty-state">Error loading</p>'; }
+    },
+    _depHistFilter: 'deleted',
+    setDepHistFilter(filter) {
+        if (filter !== 'edited' && filter !== 'deleted') return;
+        this._depHistFilter = filter;
+        this._syncHistTabs('dephist-filters', filter);
+        this.loadDepHistory();
+    },
+    async loadDepHistory() {
+        if (!this.messId) return;
+        const filter = this._depHistFilter || 'deleted';
+        this._syncHistTabs('dephist-filters', filter);
+        const div = document.getElementById('dephist-list');
+        if (!div) return;
+        div.innerHTML = '<p class="empty-state">Loading...</p>';
+        try {
+            const monthKey = this.getSelMonth().key;
+            const edited = filter === 'edited';
+            const path = edited ? `messes/${this.messId}/depHistory` : `messes/${this.messId}/depTrash`;
+            const [data, members] = await Promise.all([
+                this._dbGet(path, edited ? 'depHistory' : 'depTrash'),
+                this._cachedMembers()
+            ]);
+            const all = this._applyPending(path, data || {});
+            if (members) this._depMembers = members;
+            const memMap = members || {};
+            const whoName = raw => {
+                const s = String(raw || '');
+                if (memMap[s] && memMap[s].name) return memMap[s].name;
+                return s || '?';
+            };
+            const rows = Object.entries(all || {}).map(([k, v]) => Object.assign({ _key: k }, v || {}))
+                .filter(v => this._histMonthMatch(v, monthKey))
+                .sort((a, b) => ((b.createdAt || b.deletedAt || 0) - (a.createdAt || a.deletedAt || 0)));
+            if (!rows.length) { div.innerHTML = `<p class="empty-state">No ${filter} deposits this month</p>`; return; }
+            const actColor = edited ? '#1565C0' : '#D32F2F';
+            const actVerb = edited ? 'Edited by:' : 'Deleted by:';
+            const money = n => '৳' + Number(n || 0).toLocaleString('en-US', { maximumFractionDigits: 2 });
+            let html = '';
+            rows.forEach(v => {
+                const when = v.createdAt || v.deletedAt || Date.now();
+                const d = new Date(when);
+                const dateStr = d.toLocaleString('en', { day: 'numeric', month: 'short', year: 'numeric' });
+                const timeStr = d.toLocaleString('en', { hour: 'numeric', minute: '2-digit', hour12: true });
+                const user = edited ? (v.user || '?') : (v.deletedBy || '?');
+                const who = whoName(v.memberId);
+                const cat = v.category === 'utility' ? 'utility' : 'meal';
+                const catLabel = cat === 'utility' ? 'Rent, Utilities & Others' : 'Meal';
+                const amount = Number(v.amount || 0);
+                const prevAmount = Number(v.previousAmount != null ? v.previousAmount : (v.before && v.before.amount) || 0);
+                const depDate = v.date ? new Date(v.date + 'T00:00:00').toLocaleDateString('en', { day: 'numeric', month: 'short', year: 'numeric' }) : '—';
+                const amountChanged = edited && Math.round(prevAmount * 100) !== Math.round(amount * 100);
+                const amountTop = amountChanged ? `${money(prevAmount)} → ${money(amount)}` : money(amount);
+                const amountDetail = amountTop;
+                const b = v.before || null;
+                const bWho = (edited && b && b.memberId) ? whoName(b.memberId) : '';
+                const moneyFromLine = (bWho && bWho !== who)
+                    ? `${this.esc(bWho)} → ${this.esc(who)}` : this.esc(who);
+                let changes = '';
+                if (edited && b) {
+                    if ((b.category || 'meal') !== cat) changes += `<div class="amealhist-detail-info"><strong>Category:</strong> ${b.category === 'utility' ? 'Rent, Utilities & Others' : 'Meal'} → ${catLabel}</div>`;
+                    if ((b.date || '') !== (v.date || '')) changes += `<div class="amealhist-detail-info"><strong>Date:</strong> ${b.date || '—'} → ${v.date || '—'}</div>`;
+                }
+                html += `<div class="amealhist-card" onclick="this.classList.toggle('expanded')">
+                    <div class="amealhist-row">
+                        <div class="amealhist-left">
+                            <span class="amealhist-name">${this.esc(who)}</span>
+                            <span class="amealhist-dot" style="background:${actColor}"></span>
+                            <span class="amealhist-type" style="color:${actColor};font-size:13px">${amountTop}</span>
+                            <span class="amealhist-count">${catLabel}</span>
+                        </div>
+                        <div class="amealhist-right">
+                            <span class="amealhist-user" style="color:${actColor}">${actVerb} ${this.esc(user)}</span>
+                            <span class="amealhist-date">${dateStr} ${timeStr}</span>
+                        </div>
+                        <span class="material-icons-round ameatlhist-chevron">expand_more</span>
+                    </div>
+                    <div class="amealhist-detail">
+                        <div class="amealhist-detail-info"><strong>Deposited by:</strong> ${moneyFromLine}</div>
+                        <div class="amealhist-detail-info"><strong>Deposit date:</strong> ${depDate}</div>
+                        <div class="amealhist-detail-info"><strong>Amount:</strong> ${amountDetail}</div>
+                        <div class="amealhist-detail-info"><strong>Category:</strong> ${catLabel}</div>
+                        ${changes}
+                    </div>
+                </div>`;
+            });
+            div.innerHTML = html;
+        } catch (e) { console.error('loadDepHistory error:', e); div.innerHTML = '<p class="empty-state">Error loading</p>'; }
+    },
+    _noticeHistFilter: 'deleted',
+    setNoticeHistFilter(filter) {
+        if (filter !== 'edited' && filter !== 'deleted') return;
+        this._noticeHistFilter = filter;
+        this._syncHistTabs('noticehist-filters', filter);
+        this.loadNoticeHistory();
+    },
+    async loadNoticeHistory() {
+        if (!this.messId) return;
+        const filter = this._noticeHistFilter || 'deleted';
+        this._syncHistTabs('noticehist-filters', filter);
+        const div = document.getElementById('noticehist-list');
+        if (!div) return;
+        div.innerHTML = '<p class="empty-state">Loading...</p>';
+        try {
+            const edited = filter === 'edited';
+            const path = `messes/${this.messId}/noticeHistory`;
+            const data = this._applyPending(path, (await this._dbGet(path, 'noticeHistory')) || {});
+            const norm = v => (v && (v.action === 'removed' || v.action === 'deleted')) ? 'deleted' : 'edited';
+            const rows = Object.entries(data || {}).map(([k, v]) => Object.assign({ _key: k }, v || {}))
+                .filter(v => v && norm(v) === filter)
+                .sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
+            if (!rows.length) { div.innerHTML = `<p class="empty-state">No ${filter} notices yet</p>`; return; }
+            const actColor = edited ? '#1565C0' : '#D32F2F';
+            const actVerb = edited ? 'Edited by:' : 'Deleted by:';
+            let html = '';
+            rows.forEach(v => {
+                const when = v.createdAt || 0;
+                const d = new Date(when);
+                const dateStr = d.toLocaleString('en', { day: 'numeric', month: 'short', year: 'numeric' });
+                const timeStr = d.toLocaleString('en', { hour: 'numeric', minute: '2-digit', hour12: true });
+                const user = v.user || '?';
+                const body = v.body || '';
+                const prevBody = v.previousBody || '';
+                const flat = body.replace(/\s+/g, ' ').trim();
+                const preview = flat.length > 50 ? flat.slice(0, 50) + '…' : (flat || 'Notice');
+                const bodyLabel = edited ? 'New notice' : 'Deleted notice';
+                html += `<div class="amealhist-card" onclick="this.classList.toggle('expanded')">
+                    <div class="amealhist-row">
+                        <div class="amealhist-left">
+                            <span class="anotice-hist-preview">${this.esc(preview)}</span>
+                            <span class="amealhist-dot" style="background:${actColor}"></span>
+                            <span class="amealhist-type" style="color:${actColor};font-size:13px">${edited ? 'Edited' : 'Deleted'}</span>
+                        </div>
+                        <div class="amealhist-right">
+                            <span class="amealhist-user" style="color:${actColor}">${actVerb} ${this.esc(user)}</span>
+                            <span class="amealhist-date">${dateStr} ${timeStr}</span>
+                        </div>
+                        <span class="material-icons-round ameatlhist-chevron">expand_more</span>
+                    </div>
+                    <div class="amealhist-detail">
+                        ${edited && prevBody && prevBody !== body ? `<div class="amealhist-detail-info"><strong>Before:</strong><div class="anotice-hist-body">${this.esc(prevBody)}</div></div>` : ''}
+                        <div class="amealhist-detail-info"><strong>${bodyLabel}:</strong><div class="anotice-hist-body">${this.esc(body)}</div></div>
+                        ${v.author ? `<div class="amealhist-detail-info"><strong>Author:</strong> ${this.esc(v.author)}</div>` : ''}
+                    </div>
+                </div>`;
+            });
+            div.innerHTML = html;
+        } catch (e) { console.error('loadNoticeHistory error:', e); div.innerHTML = '<p class="empty-state">Error loading</p>'; }
     },
 
     async loadCostTrash() {
@@ -5432,7 +5973,7 @@ https://u2l.ai/MessManager
             const buyer = isUtil ? (i.splitWith || '') : ((members[i.memberId] || {}).name || i.memberId || '');
             const d = new Date((i.date || '').slice(0, 10) + 'T00:00:00');
             const dateStr = isNaN(d) ? '' : `${d.getDate()} ${this.shortMon(d)}, ${d.getFullYear()}`;
-            const line = [dateStr, buyer ? 'Money from: ' + this.esc(buyer) : ''].filter(Boolean).join(' · ');
+            const line = [dateStr, buyer ? 'Paid by: ' + this.esc(buyer) : ''].filter(Boolean).join(' · ');
             /* A bill item opens nothing: the total row holds Delete and Edit. */
             return `<div class="abazar-flat-item">
                 <div class="abazar-flat-head"${isUtil ? '' : ' onclick="App.toggleBazarItem(this)"'}> 
@@ -5504,7 +6045,7 @@ https://u2l.ai/MessManager
                     <span class="material-icons-round">expand_more</span>
                 </div>
                 <div class="abazar-day-items${isUtility ? ' abazar-util-grid' : ''}" style="${expanded?'':'display:none'}">
-                    <div class="abazar-day-items-head${isUtility ? ' abazar-util-grid' : ''}"><span>ITEM</span>${isUtility ? '<span>MEMBER</span><span>EACH</span>' : '<span>MONEY FROM</span>'}<span>TOTAL</span></div>
+                    <div class="abazar-day-items-head${isUtility ? ' abazar-util-grid' : ''}"><span>ITEM</span>${isUtility ? '<span>MEMBER</span><span>EACH</span>' : '<span>PAID BY</span>'}<span>TOTAL</span></div>
                     ${isUtility ? (() => {
                         let html2 = '';
                         const utilItems = dayItems.filter(i => (i.category || 'bazar') === 'utility');
@@ -5628,6 +6169,18 @@ https://u2l.ai/MessManager
         } else {
             const oldTotalCents = Math.round(found.reduce((s, f) => s + (parseFloat(f.val.cost) || 0), 0) * 100);
             const newTotalCents = Math.round(newItems.reduce((s, it) => s + (parseFloat(it.cost) || 0), 0) * 100);
+            if (oldTotalCents !== newTotalCents) {
+                const fv = found[0].val || {};
+                const label = fv.name || 'Special Meal';
+                const cat = fv.category || 'bazar';
+                await this._saveWrite(`messes/${this.messId}/costHistory`, {
+                    action: 'edited', group: true, name: label,
+                    category: cat, cost: newTotalCents / 100, previousCost: oldTotalCents / 100,
+                    before: { name: label, cost: oldTotalCents / 100, memberId: fv.memberId || '', date: fv.date || '', category: cat },
+                    after: { name: label, cost: newTotalCents / 100, memberId: fv.memberId || '', date: fv.date || '', category: cat },
+                    date: fv.date || '', memberId: fv.memberId || '', user: userName, createdAt: Date.now()
+                }, 'push');
+            }
             let leftCents = newTotalCents;
             for (let i = 0; i < found.length; i++) {
                 const f = found[i];
@@ -5675,10 +6228,26 @@ https://u2l.ai/MessManager
         if (total <= 0) { this.toast('Enter amount', 'error'); return; }
         const each = Math.round(total / keys.length * 100) / 100;
         const userName = this.currentUser?.displayName || 'Unknown';
+        const info = (this._bzGroupInfo || {})[this._editGroupId] || null;
+        const first = (this._allBazar || []).find(([kk]) => keys.includes(kk));
+        const fv = first ? (first[1] || {}) : {};
+        const prevTotal = parseFloat(info ? info.total : fv.cost) || 0;
+        const totalChanged = !!info && Math.round(prevTotal * 100) !== Math.round(total * 100);
         const editData = { cost: each, editedBy: userName, editedAt: Date.now() };
         for (const key of keys) {
             if (this._editPendingWrite(key, editData)) continue;
             await this._saveWrite(`messes/${this.messId}/bazarItems/${key}`, editData, 'update');
+        }
+        if (totalChanged) {
+            const label = info.label || fv.name || 'Expense';
+            const cat = fv.category || 'bazar';
+            this._saveWrite(`messes/${this.messId}/costHistory`, {
+                action: 'edited', itemKey: this._editGroupId, group: true, name: label,
+                category: cat, cost: total, previousCost: prevTotal,
+                before: { name: label, cost: prevTotal, memberId: fv.memberId || '', date: fv.date || '', category: cat },
+                after: { name: label, cost: total, memberId: fv.memberId || '', date: fv.date || '', category: cat },
+                date: fv.date || '', memberId: fv.memberId || '', user: userName, createdAt: Date.now()
+            }, 'push');
         }
         this.closeModal();
         this._cacheClearAll();
@@ -5795,6 +6364,7 @@ https://u2l.ai/MessManager
         memberId = v.memberId ?? memberId ?? '';
         date = v.date ?? date ?? '';
         category = v.category ?? category ?? 'bazar';
+        this._editBzOriginal = { name, cost: parseFloat(cost) || 0, memberId, date, category };
         const qty = v.qty ?? '';
         const unit = v.unit ?? 'kg';
         this._editBzCategory = category;
@@ -5809,7 +6379,7 @@ https://u2l.ai/MessManager
         document.getElementById('modal-body').innerHTML = `
             <div class="form-group"><label>Item name</label><input type="text" id="edit-bz-name" data-name-list="bz-item-name-list" value="${this.esc(name)}"></div>
             ${isBazar ? `<div class="form-group"><label>Quantity (optional)</label><div style="display:flex;gap:8px"><input type="number" min="0" step="any" id="edit-bz-qty" value="${this.esc(qty)}" placeholder="e.g. 1 / 1.5" style="flex:1"><select id="edit-bz-unit" style="max-width:100px">${units.map(u => `<option value="${u}" ${u === unit ? 'selected' : ''}>${u}</option>`).join('')}<option value="" ${!unit ? 'selected' : ''}>-</option></select></div></div>` : ''}
-            <div class="form-group"><label>Money from</label><select id="edit-bz-member">${missingOpt}${names.map(n => `<option value="${n}" ${n === currentName ? 'selected' : ''}>${n}</option>`).join('')}</select></div>
+            <div class="form-group"><label>Paid by</label><select id="edit-bz-member">${missingOpt}${names.map(n => `<option value="${n}" ${n === currentName ? 'selected' : ''}>${n}</option>`).join('')}</select></div>
             <div class="form-group"><label>Date</label>
                 <div class="aam-select" style="cursor:pointer" onclick="App.editBzPickDate()">
                     <span class="aam-date-icon"><span class="material-icons-round">calendar_today</span></span>
@@ -5844,7 +6414,30 @@ https://u2l.ai/MessManager
         const memberId = memberName;
         const userName = this.currentUser?.displayName || 'Unknown';
         const editData = { name, qty, unit, cost, memberId, date, category: newCategory, editedBy: userName, editedAt: Date.now() };
+        const orig = this._editBzOriginal || null;
+        this._editBzOriginal = null;
+        const prev = orig || {};
+        const prevCat = prev.category ?? category ?? 'bazar';
+        const prevCost = parseFloat(prev.cost) || 0;
+        const changed = !!orig && (
+            String(prev.name || '') !== String(name) ||
+            Math.round(prevCost * 100) !== Math.round(cost * 100) ||
+            String(prev.memberId || '') !== String(memberId) ||
+            String(prev.date || '') !== String(date) ||
+            String(prevCat || '') !== String(newCategory)
+        );
+        const logEdit = () => {
+            if (!changed) return;
+            this._saveWrite(`messes/${this.messId}/costHistory`, {
+                action: 'edited', itemKey: key, name,
+                category: newCategory, cost, previousCost: prevCost,
+                before: { name: prev.name || '', cost: prevCost, memberId: prev.memberId || '', date: prev.date || '', category: prevCat },
+                after: { name, cost, memberId, date, category: newCategory },
+                date, memberId, user: userName, createdAt: Date.now()
+            }, 'push');
+        };
         if (this._editPendingWrite(key, editData)) {
+            logEdit();
             this.closeModal();
             this._cacheClearAll();
             this.loadBazarList();
@@ -5852,6 +6445,7 @@ https://u2l.ai/MessManager
             return;
         }
         await this._saveWrite(`messes/${this.messId}/bazarItems/${key}`, editData, 'update');
+        logEdit();
         this.closeModal();
         this._cacheClearAll();
         this.loadBazarList();
@@ -6011,7 +6605,7 @@ https://u2l.ai/MessManager
                     <span class="material-icons-round">expand_more</span>
                 </div>
                 <div class="abazar-day-items abazar-dep-grid" style="${expanded?'':'display:none'}">
-                    <div class="abazar-day-items-head abazar-dep-grid"><span>MONEY FROM</span><span>AMOUNT</span></div>
+                    <div class="abazar-day-items-head abazar-dep-grid"><span>DEPOSITED BY</span><span>AMOUNT</span></div>
                     ${dayDeps.map(i => `<div class="abazar-item-row abazar-dep-grid" onclick="App.toggleBazarItem(this)">
                         <span class="abazar-item-name">${this.esc((members[i.memberId]||{}).name || i.memberId || '-')}</span>
                         <span class="abazar-item-cost">৳${this.fmtNum(parseFloat(i.amount)||0)} <span class="material-icons-round">expand_more</span></span>
@@ -6058,9 +6652,10 @@ https://u2l.ai/MessManager
         const names = Object.entries(members).filter(([id]) => id.startsWith('member_')).map(([, m]) => m.name || 'Unknown');
         const missingOpt = (currentName && !names.includes(currentName)) ? `<option value="${this.esc(currentName)}" selected disabled>${this.esc(currentName)} (deleted)</option>` : '';
         const dateVal = date || new Date().toISOString().slice(0,10);
+        this._editDepOriginal = { memberId: currentName, amount: parseFloat(amount) || 0, category: category || 'meal', date: dateVal };
         document.getElementById('modal-title').textContent = 'Edit Deposit';
         document.getElementById('modal-body').innerHTML = `
-            <div class="form-group"><label>Money from</label><select id="edit-dep-member">${missingOpt}${names.map(n => `<option value="${n}" ${n === currentName ? 'selected' : ''}>${n}</option>`).join('')}</select></div>
+            <div class="form-group"><label>Deposited by</label><select id="edit-dep-member">${missingOpt}${names.map(n => `<option value="${n}" ${n === currentName ? 'selected' : ''}>${n}</option>`).join('')}</select></div>
             <div class="form-group"><label>Date</label>
                 <div class="aam-select" style="cursor:pointer" onclick="App.editDepPickDate()">
                     <span class="aam-date-icon"><span class="material-icons-round">calendar_today</span></span>
@@ -6088,7 +6683,27 @@ https://u2l.ai/MessManager
         if (amount === 0) { this.toast('Enter amount', 'error'); return; } // negatives allowed (adjustment entries)
         const userName = this.currentUser?.displayName || 'Unknown';
         const editData = { memberId: memberName, amount, category, date, editedBy: userName, editedAt: Date.now() };
+        const orig = this._editDepOriginal || null;
+        this._editDepOriginal = null;
+        const prev = orig || {};
+        const prevAmount = parseFloat(prev.amount) || 0;
+        const changed = !!orig && (
+            String(prev.memberId || '') !== String(memberName) ||
+            Math.round(prevAmount * 100) !== Math.round(amount * 100) ||
+            String(prev.category || '') !== String(category) ||
+            String(prev.date || '') !== String(date)
+        );
+        const logEdit = () => {
+            if (!changed) return;
+            this._saveWrite(`messes/${this.messId}/depHistory`, {
+                action: 'edited', memberId: memberName, amount, previousAmount: prevAmount,
+                before: { memberId: prev.memberId || '', amount: prevAmount, category: prev.category || 'meal', date: prev.date || '' },
+                after: { memberId: memberName, amount, category, date },
+                category, date, user: userName, createdAt: Date.now()
+            }, 'push');
+        };
         if (this._editPendingWrite(key, editData)) {
+            logEdit();
             this.closeModal();
             this._cacheClearAll();
             this.loadManagerMoney();
@@ -6096,6 +6711,7 @@ https://u2l.ai/MessManager
             return;
         }
         await this._saveWrite(`messes/${this.messId}/deposits/${key}`, editData, 'update');
+        logEdit();
         this.closeModal();
         this._cacheClearAll();
         this.loadManagerMoney();
@@ -6132,7 +6748,7 @@ https://u2l.ai/MessManager
             <div class="dep-label" data-lang-key="ae_select_date">Select expense date</div>
             <div class="dep-date" style="cursor:pointer" onclick="App.bzPickDate()"><span class="material-icons-round">calendar_month</span> <span id="bz-date-text">${dateStr}</span><span class="material-icons-round" style="margin-left:auto;font-size:18px;color:#999">expand_more</span></div>
             <div id="bz-bazar-section">
-                <div class="dep-label">Money from:</div>
+                <div class="dep-label">Paid by:</div>
                 <div class="dep-chips" id="bz-money-chips">
                     <button class="dep-chip active" data-name="Manager" onclick="App.bzPickMoney(this)">Manager</button>
                     ${names.map(n => `<button class="dep-chip" data-name="${n}" onclick="App.bzPickMoney(this)">${n}</button>`).join('')}
@@ -6235,7 +6851,7 @@ https://u2l.ai/MessManager
             <div class="dep-label" data-lang-key="ae_select_date">Select expense date</div>
             <div class="dep-date" style="cursor:pointer" onclick="App.bzPickDate()"><span class="material-icons-round">calendar_month</span> <span id="bz-date-text">${dateStr}</span><span class="material-icons-round" style="margin-left:auto;font-size:18px;color:#999">expand_more</span></div>
             <div id="bz-bazar-section">
-                <div class="dep-label">Money from:</div>
+                <div class="dep-label">Paid by:</div>
                 <div class="dep-chips" id="bz-money-chips">
                     <button class="dep-chip active" data-name="Manager" onclick="App.bzPickMoney(this)">Manager</button>
                     ${names.map(n => `<button class="dep-chip" data-name="${n}" onclick="App.bzPickMoney(this)">${n}</button>`).join('')}
@@ -6287,7 +6903,7 @@ https://u2l.ai/MessManager
             </div>`;
         document.getElementById('modal-footer').innerHTML = `
             <div class="dep-footer-row">
-                <span class="dep-footer-hint" id="bz-footer-left">Money from: Manager  total</span>
+                <span class="dep-footer-hint" id="bz-footer-left">Paid by: Manager  total</span>
                 <span class="dep-footer-total" id="bz-footer-total">৳ 0</span>
             </div>
             <div class="dep-footer-btns">
@@ -7005,7 +7621,7 @@ https://u2l.ai/MessManager
         if (this._bzTab === 'bazar') {
             const items = this._bzItems.filter(i => i.name || i.cost);
             sum = items.reduce((s, i) => s + (parseFloat(i.cost) || 0), 0);
-            if (left) { left.textContent = `Money from: ${this._bzMoneyBy || 'none'}  total`; left.style.display = ''; }
+            if (left) { left.textContent = `Paid by: ${this._bzMoneyBy || 'none'}  total`; left.style.display = ''; }
             if (total) { total.textContent = '৳ ' + this.fmtNum(sum); total.style.display = ''; }
         } else {
             sum = parseFloat(this._bzUtilAmount) || 0;
@@ -7024,7 +7640,7 @@ https://u2l.ai/MessManager
         if (this._bzTab === 'bazar') {
             const items = this._bzItems.filter(i => i.name && i.cost);
             if (!items.length) { this.toast('Add at least one item', 'error'); return false; }
-            if (!this._bzMoneyBy) { this.toast('Money from: pick a name', 'error'); return false; }
+            if (!this._bzMoneyBy) { this.toast('Paid by: pick a name', 'error'); return false; }
             if (!this._bzDoneBy) { this.toast('Pick who did the shopping', 'error'); return false; }
             for (const item of items) {
                 writes.push(this._saveWrite(`messes/${this.messId}/bazarItems`, {
@@ -7176,7 +7792,7 @@ https://u2l.ai/MessManager
             </div>
             <div class="dep-label" data-lang-key="ad_select_date">Select deposit date</div>
             <div class="dep-date" style="position:relative;cursor:pointer" onclick="App.depPickDate()"><span class="material-icons-round">calendar_month</span> <span id="dep-date-text">${dateStr}</span><span class="material-icons-round" style="margin-left:auto;font-size:18px;color:#999">expand_more</span></div>
-            <div class="dep-label">Money from:</div>
+            <div class="dep-label">Deposited by:</div>
             <div class="dep-chips" id="dep-chips">
                 ${names.map(n => `<button class="dep-chip" data-name="${n}" onclick="App.depPick(this)">${n}</button>`).join('')}
             </div>
@@ -7187,7 +7803,7 @@ https://u2l.ai/MessManager
         if (!this.checkPerm('moneyManage')) return;
         const memberName = this._depSelected;
         const amount = parseFloat(document.getElementById('dep-amount')?.value) || 0;
-        if (!memberName) { this.toast('Money from: pick a name', 'error'); return; }
+        if (!memberName) { this.toast('Deposited by: pick a name', 'error'); return; }
         if (!amount) { this.toast('Enter an amount', 'error'); return; }
         const category = this._depCategory || 'meal';
         const addedBy = this.currentUser?.displayName || 'Unknown';
@@ -7218,14 +7834,14 @@ https://u2l.ai/MessManager
             </div>
             <div class="dep-label" data-lang-key="ad_select_date">Select deposit date</div>
             <div class="dep-date" style="position:relative;cursor:pointer" onclick="App.depPickDate()"><span class="material-icons-round">calendar_month</span> <span id="dep-date-text">${dateStr}</span><span class="material-icons-round" style="margin-left:auto;font-size:18px;color:#999">expand_more</span></div>
-            <div class="dep-label">Money from:</div>
+            <div class="dep-label">Deposited by:</div>
             <div class="dep-chips" id="dep-chips">
                 ${names.map(n => `<button class="dep-chip" data-name="${n}" onclick="App.depPick(this)">${n}</button>`).join('')}
             </div>
             <div class="dep-input-wrap"><span class="dep-taka">৳</span><input class="dep-input" id="dep-amount" type="number" placeholder="Enter Amount" oninput="App.depUpdateFooter()"></div>`;
         document.getElementById('modal-footer').innerHTML = `
             <div class="dep-footer-row">
-                <span class="dep-footer-hint" id="dep-footer-left">Money from: none</span>
+                <span class="dep-footer-hint" id="dep-footer-left">Deposited by: none</span>
                 <span class="dep-footer-total" id="dep-footer-total">৳ 0</span>
             </div>
             <div class="dep-footer-btns">
@@ -7253,7 +7869,7 @@ https://u2l.ai/MessManager
         const total = document.getElementById('dep-footer-total');
         const left = document.getElementById('dep-footer-left');
         if (total) total.textContent = '৳ ' + this.fmtNum(amt);
-        if (left) left.textContent = `Money from: ${this._depSelected || 'none'}  total`;
+        if (left) left.textContent = `Deposited by: ${this._depSelected || 'none'}  total`;
         const headerTotal = document.getElementById('dep-header-total');
         if (headerTotal) headerTotal.textContent = '৳ ' + this.fmtNum(amt);
     },
@@ -7272,7 +7888,7 @@ https://u2l.ai/MessManager
         if (!this.checkPerm('moneyManage')) return;
         const memberName = this._depSelected;
         const amount = parseFloat(document.getElementById('dep-amount')?.value) || 0;
-        if (!memberName) { this.toast('Money from: pick a name', 'error'); return; }
+        if (!memberName) { this.toast('Deposited by: pick a name', 'error'); return; }
         if (!amount) { this.toast('Enter an amount', 'error'); return; }
         const category = this._depCategory || 'meal';
         const addedBy = this.currentUser?.displayName || 'Unknown';
@@ -7664,6 +8280,9 @@ https://u2l.ai/MessManager
             members: () => this.loadFlat(),
             bazarnote: () => this.loadBazarNote(),
             mealhistory: () => this.loadMealHistory(),
+            costhistory: () => this.loadCostHistory(),
+            dephistory: () => this.loadDepHistory(),
+            noticehistory: () => this.loadNoticeHistory(),
             profile: () => this.loadProfile(),
             addmeal: () => this.loadAddMeal(),
             addcost: () => this.loadAddCost(),
@@ -9969,7 +10588,7 @@ https://u2l.ai/MessManager
         document.getElementById('confirm-yes').onclick = () => { document.getElementById('modal-overlay').classList.remove('active'); cb(true); };
         document.getElementById('confirm-no').onclick = () => { document.getElementById('modal-overlay').classList.remove('active'); cb(false); };
     },
-    openModal() { const m = document.getElementById('modal'); m.classList.remove('confirm-mode', 'mm-pick-modal', 'rename-mode'); document.getElementById('modal-overlay').classList.add('active'); },
+    openModal() { const m = document.getElementById('modal'); m.classList.remove('confirm-mode', 'mm-pick-modal', 'rename-mode', 'notice-mode'); document.getElementById('modal-overlay').classList.add('active'); },
     closeModal() { this._elecDetailsOpen = false; try { this.nameSuggestHide(); } catch (e) {} document.getElementById('modal-overlay').classList.remove('active'); },
     openDialog(title, bodyHtml, actions = [], canClose = true) {
         document.getElementById('dlg').classList.remove('dlg-update');
